@@ -1,36 +1,38 @@
 /**
- * aiStateManager.js - Deep Module for AI State Management
+ * aiStateManager.ts - Deep Module for AI State Management
  * 
  * Provides a clean interface (seam) for managing the state of Master AI,
  * Editor AI, and Sidebar AI. Emits 'app:aiStateChanged' events for UI adapters.
  */
 
-class AiStateManager extends EventTarget {
-  constructor() {
-    super();
-    this.state = {
-      master: false,
-      editor: false,
-      sidebar: false,
-      modelConfigured: false
-    };
-  }
+export interface AiState {
+  master: boolean;
+  editor: boolean;
+  sidebar: boolean;
+  modelConfigured: boolean;
+}
+
+export class AiStateManager extends EventTarget {
+  private state: AiState = {
+    master: false,
+    editor: false,
+    sidebar: false,
+    modelConfigured: false
+  };
 
   /**
    * Initializes the AI state with the current model configuration.
-   * @param {boolean} modelConfigured 
    */
-  init(modelConfigured) {
-    this.state.modelConfigured = !!modelConfigured;
+  init(modelConfigured: boolean): void {
+    this.state.modelConfigured = Boolean(modelConfigured);
     this._emitChange();
   }
 
   /**
    * Sets the model configured state (e.g., when a user downloads/imports a model)
-   * @param {boolean} isConfigured 
    */
-  setModelConfigured(isConfigured) {
-    this.state.modelConfigured = !!isConfigured;
+  setModelConfigured(isConfigured: boolean): void {
+    this.state.modelConfigured = Boolean(isConfigured);
     // If we lose the model configuration, disable everything
     if (!this.state.modelConfigured) {
       this.state.master = false;
@@ -44,13 +46,12 @@ class AiStateManager extends EventTarget {
    * Toggles the Master AI state.
    * Invariant: If Master turns ON, child AIs turn ON.
    * Invariant: If Master turns OFF, child AIs turn OFF.
-   * @param {boolean} enabled 
    */
-  setMasterAi(enabled) {
+  setMasterAi(enabled: boolean): void {
     if (enabled && !this.state.modelConfigured) {
       throw new Error("Cannot enable Master AI: No model configured.");
     }
-    this.state.master = !!enabled;
+    this.state.master = Boolean(enabled);
     
     // Sync children
     if (this.state.master) {
@@ -67,46 +68,63 @@ class AiStateManager extends EventTarget {
   /**
    * Toggles Editor AI.
    * Invariant: Cannot turn ON if Master is OFF.
-   * @param {boolean} enabled 
    */
-  setEditorAi(enabled) {
+  setEditorAi(enabled: boolean): void {
     if (enabled && !this.state.master) {
       throw new Error("Cannot enable Editor AI: Master AI is OFF.");
     }
-    this.state.editor = !!enabled;
+    this.state.editor = Boolean(enabled);
     this._emitChange();
   }
 
   /**
    * Toggles Sidebar Suggest AI.
    * Invariant: Cannot turn ON if Master is OFF.
-   * @param {boolean} enabled 
    */
-  setSidebarAi(enabled) {
+  setSidebarAi(enabled: boolean): void {
     if (enabled && !this.state.master) {
       throw new Error("Cannot enable Sidebar AI: Master AI is OFF.");
     }
-    this.state.sidebar = !!enabled;
+    this.state.sidebar = Boolean(enabled);
     this._emitChange();
   }
 
   /**
    * Returns an immutable copy of the current state.
-   * @returns {Readonly<{master: boolean, editor: boolean, sidebar: boolean, modelConfigured: boolean}>}
    */
-  getState() {
+  getState(): Readonly<AiState> {
     return Object.freeze({ ...this.state });
   }
 
   /**
-   * Internal helper to dispatch state change events to UI adapters.
+   * Checks if Master AI is currently enabled.
    */
-  _emitChange() {
-    this.dispatchEvent(new CustomEvent('app:aiStateChanged', { 
-      detail: this.getState() 
-    }));
+  isMasterAiEnabled(): boolean {
+    return this.state.master;
+  }
+
+  /**
+   * Checks if Editor AI is currently enabled.
+   */
+  isEditorAiEnabled(): boolean {
+    return this.state.editor;
+  }
+
+  /**
+   * Checks if Sidebar AI is currently enabled.
+   */
+  isSidebarAiEnabled(): boolean {
+    return this.state.sidebar;
+  }
+
+  private _emitChange(): void {
+    const detail = { state: this.getState() };
+    this.dispatchEvent(new CustomEvent('app:aiStateChanged', { detail }));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('app:aiStateChanged', { detail }));
+    }
   }
 }
 
-// Export a singleton instance
-export const aiManager = new AiStateManager();
+export const aiStateManager = new AiStateManager();
+export const aiManager = aiStateManager;

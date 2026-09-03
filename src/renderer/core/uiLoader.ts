@@ -10,10 +10,10 @@ import updateModalHtml from '../components/updateModal.html?raw';
 import aiSetupModalHtml from '../components/aiSetupModal.html?raw';
 
 /**
- * Dynamically injects heavy HTML components into the DOM after the initial render.
+ * Dynamically injects lazy HTML components into the DOM after the initial render.
  * This significantly improves the initial startup speed by reducing parsing and rendering time.
  */
-export function injectLazyUIComponents() {
+export function injectLazyUIComponents(): void {
   const mainAppContainer = document.querySelector('.app-container');
   const workspaceContainer = document.querySelector('.workspace');
 
@@ -38,7 +38,6 @@ export function injectLazyUIComponents() {
   document.body.insertAdjacentHTML('beforeend', updateModalHtml);
   document.body.insertAdjacentHTML('beforeend', aiSetupModalHtml);
 
-  // Dispatch an event so that other modules (like statusManager or uiManager)
-  // know the DOM nodes are now available for binding.
+  // Dispatch an event so that other modules know the DOM nodes are now available for binding.
   window.dispatchEvent(new Event('uiComponentsLoaded'));
 }

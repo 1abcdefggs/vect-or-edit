@@ -33,8 +33,9 @@ export const STORAGE_KEYS = {
   AUTO_SAVE: 'editor_auto_save',
   CONTEXT_MENU_PATTERN: 'vect_context_menu_pattern',
   SUGGEST_DISPLAY_TARGET: 'vect_suggest_display_target',
-  AI_SETUP_COMPLETED: 'vect_ai_setup_completed'
-};
+  AI_SETUP_COMPLETED: 'vect_ai_setup_completed',
+  LOCAL_EMBEDDING_MODEL: 'vect_local_embedding_model'
+} as const;
 
 export const TIMINGS = {
   SEARCH_DEBOUNCE_MS: 200,
@@ -42,7 +43,7 @@ export const TIMINGS = {
   COPIED_TOOLTIP_RESET_MS: 1500,
   AUTO_SAVE_BASE_MS: 1500,
   AUTO_SAVE_HIGH_LOAD_MS: 4000
-};
+} as const;
 
 export const DEFAULTS = {
   MIN_SCORE_PCT: 50,
@@ -63,10 +64,10 @@ export const DEFAULTS = {
   LOG_COLLAPSED_ON_STARTUP: false,
   CONTEXT_MENU_PATTERN: 'patternA',
   SUGGEST_DISPLAY_TARGET: 'sidebar'
-};
+} as const;
 
 export const LOG_COLORS = {
   ERROR: 'var(--error-color, #ef4444)',
   WARN: 'var(--warn-color, #f59e0b)',
-  INFO: 'var(--accent-color, #38bdf8)'
-};
+  INFO: 'var(--info-color, #38bdf8)'
+} as const;
