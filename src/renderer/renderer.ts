@@ -1,10 +1,10 @@
-import { icons } from './core/icons.js';
-import { initStartupFlow } from './core/startupManager.js';
-import { loadLocales } from './core/i18n.js';
+import { icons } from './core/icons';
+import { initStartupFlow } from './core/startupManager';
+import { loadLocales } from './core/i18n';
 import { initSettings, loadSettingsFromBackend } from './ui/settings.js';
 import { initQuickDictionary } from './search/dictionary.js';
 import { initEditor, updateEditorOptions, initMemoryMonitor, applyEditorCanvasTone } from './editor/editorManager.js';
-import { setLedStatus, initAllLedTooltips } from './core/statusManager.js';
+import { setLedStatus, initAllLedTooltips } from './core/statusManager';
 import { initVectorSearch } from './search/vectorSearch.js';
 import { initUpdateChecker } from './ui/updateChecker.js';
 import { initSidebarResizer } from './ui/layout/sidebarResizer.js';
@@ -13,8 +13,7 @@ import { initAiControls } from './ui/ai/aiToolbarController.js';
 import { initSystemConsole } from './ui/console/systemConsoleManager.js';
 import { bindAppActionEvents } from './ui/actions/appActionEvents.js';
 import { initZoomControls } from './ui/zoomController.js';
-
-import { injectLazyUIComponents } from './core/uiLoader.js';
+import { injectLazyUIComponents } from './core/uiLoader';
 
 export { setLedStatus };
 

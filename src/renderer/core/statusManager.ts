@@ -10,11 +10,13 @@
  * 7. AI-MODEL (Embeddings Transformers Worker)
  */
 
-import { icons } from './icons.js';
-import { t } from './i18n.js';
+import { t } from './i18n';
+
+export type SubsystemType = 'bin' | 'kb' | 'conf' | 'thm' | 'i18n' | 'monaco' | 'ai';
+export type SubsystemStatus = boolean | 'ready' | 'pending' | 'error';
 
 // Track all 7 subsystem readiness states
-const subsystemState = {
+const subsystemState: Record<SubsystemType, boolean> = {
   bin: false,    // 1. Rust Binary
   kb: false,     // 2. Knowledge Base & HNSW
   conf: false,   // 3. User Config
@@ -24,7 +26,7 @@ const subsystemState = {
   ai: false      // 7. AI Model
 };
 
-const badgeMap = {
+const badgeMap: Record<SubsystemType, string> = {
   bin: 'badgeLedBin',
   kb: 'badgeLedKb',
   conf: 'badgeLedConf',
@@ -34,10 +36,15 @@ const badgeMap = {
   ai: 'badgeLedAi'
 };
 
-// Lazy-loaded cache for DOM elements to prevent redundant lookups
-const domCache = new Map();
+interface CachedBadge {
+  badge: HTMLElement;
+  dot: HTMLElement | null;
+}
 
-function getCachedBadges(type) {
+// Lazy-loaded cache for DOM elements to prevent redundant lookups
+const domCache = new Map<string, any>();
+
+function getCachedBadges(type: SubsystemType): CachedBadge[] {
   if (domCache.has(type)) {
     return domCache.get(type);
   }
@@ -48,10 +55,12 @@ function getCachedBadges(type) {
   const bottomEl = document.getElementById(badgeId);
   const startupEl = document.getElementById(startupBadgeId);
 
-  const badges = [bottomEl, startupEl].filter(Boolean).map(badge => ({
-    badge,
-    dot: badge.querySelector('.status-led-dot')
-  }));
+  const badges: CachedBadge[] = [bottomEl, startupEl]
+    .filter((el): el is HTMLElement => Boolean(el))
+    .map(badge => ({
+      badge,
+      dot: badge.querySelector<HTMLElement>('.status-led-dot')
+    }));
 
   domCache.set(type, badges);
   return badges;
@@ -60,32 +69,30 @@ function getCachedBadges(type) {
 /**
  * Main Status & Diagnostic Setter
  * Updates the 7-stage HTML badge indicators in the top SYSTEM LOG RUNTIME bar
- * @param {string} type - Subsystem key ('bin', 'kb', 'conf', 'thm', 'i18n', 'monaco', 'ai')
- * @param {boolean|string} status - true/'ready', false/'pending', or 'error'
- * @param {string} [tooltipText] - Detailed tooltip info
  */
-const lastTooltips = {};
+const lastTooltips: Partial<Record<SubsystemType, string>> = {};
 
-export function setLedStatus(type, status, tooltipText) {
+export function setLedStatus(type: SubsystemType | string, status: SubsystemStatus, tooltipText?: string): void {
   if (typeof document === 'undefined') return;
 
+  const subType = type as SubsystemType;
+
   if (tooltipText !== undefined) {
-    lastTooltips[type] = tooltipText;
+    lastTooltips[subType] = tooltipText;
   } else {
-    tooltipText = lastTooltips[type] || '';
+    tooltipText = lastTooltips[subType] || '';
   }
 
   const isReady = status === true || status === 'ready';
   const isError = status === 'error';
-  const isPending = !isReady && !isError; // false or 'pending'
 
-  if (type in subsystemState) {
-    subsystemState[type] = isReady;
+  if (subType in subsystemState) {
+    subsystemState[subType] = isReady;
   }
 
-  const cachedBadges = getCachedBadges(type);
+  const cachedBadges = getCachedBadges(subType);
 
-  const tooltipExplanations = {
+  const tooltipExplanations: Record<string, { desc: string; active: string }> = {
     bin: { desc: t('tt_desc_bin') || "Core search and analysis engine (Rust).", active: t('tt_active_bin') || "Automatically starts and connects." },
     kb: { desc: t('tt_desc_kb') || "Search index for specialized dictionaries and past documents.", active: t('tt_active_kb') || "Load dictionary JSON from [+Slot] in the sidebar." },
     conf: { desc: t('tt_desc_conf') || "User settings (font size, etc.).", active: t('tt_active_conf') || "Opens the settings screen and saves them." },
@@ -113,7 +120,7 @@ export function setLedStatus(type, status, tooltipText) {
     }
     if (tooltipText) {
       let fullTitle = tooltipText;
-      const info = tooltipExplanations[type];
+      const info = tooltipExplanations[subType];
       if (info) {
         fullTitle += `\n\n${t('tt_meaning') || '[Meaning]'}\n${info.desc}`;
         if (!isReady) {
@@ -127,12 +134,12 @@ export function setLedStatus(type, status, tooltipText) {
   });
 
   if (tooltipText) {
-    // Also log it so it streams to the console panel for the user to see the pipeline progression
     const prefix = isReady ? '[OK]' : (isError ? '[ERROR]' : '[PENDING]');
     const msg = `[Pipeline] ${prefix} ${tooltipText}`;
-    console.log(msg);
-    if (window.appendSystemLog) {
-      window.appendSystemLog(msg, isError ? 'error' : (isReady ? 'success' : 'info'));
+    // Suppress spamming log lines during download progress (handled by progress bar row)
+    const isDownloadingProgress = subType === 'ai' && tooltipText.includes('Downloading');
+    if ((window as any).appendSystemLog && !isDownloadingProgress) {
+      (window as any).appendSystemLog(msg, isError ? 'error' : (isReady ? 'success' : 'info'));
     }
 
     // Cache the loader text if not cached
@@ -149,7 +156,7 @@ export function setLedStatus(type, status, tooltipText) {
 /**
  * Get current snapshot of all 7 subsystem states
  */
-export function getSubsystemStates() {
+export function getSubsystemStates(): Record<SubsystemType, boolean> {
   return { ...subsystemState };
 }
 
@@ -157,7 +164,7 @@ export function getSubsystemStates() {
  * Initializes all LED badges with their localized pending state
  * so they instantly get the formatted data-instant-tooltip.
  */
-export function initAllLedTooltips() {
+export function initAllLedTooltips(): void {
   setLedStatus('conf', 'pending', '1. CONFIG: Loading...');
   setLedStatus('thm', 'pending', '2. THEME: Loading...');
   setLedStatus('i18n', 'pending', '3. LOCALE: Loading...');
@@ -170,7 +177,7 @@ export function initAllLedTooltips() {
 // Ensure tooltip translations update when language changes
 if (typeof window !== 'undefined') {
   window.addEventListener('app:languageChanged', () => {
-    Object.keys(subsystemState).forEach(type => {
+    (Object.keys(subsystemState) as SubsystemType[]).forEach(type => {
       setLedStatus(type, subsystemState[type], lastTooltips[type]);
     });
   });

@@ -1,17 +1,17 @@
-import { setLedStatus } from './statusManager.js';
-import { STORAGE_KEYS, DEFAULTS } from './constants.js';
+import { setLedStatus } from './statusManager';
+import { STORAGE_KEYS, DEFAULTS } from './constants';
 import jaLocale from '../locales/ja.json';
 import enLocale from '../locales/en.json';
 
-const LOCALES = {
-  ja: jaLocale,
-  en: enLocale
+const LOCALES: Record<string, Record<string, string>> = {
+  ja: jaLocale as Record<string, string>,
+  en: enLocale as Record<string, string>
 };
 
-export let i18n = {};
-export let currentLang = DEFAULTS.APP_LANG;
+export let i18n: Record<string, string> = {};
+export let currentLang: string = DEFAULTS.APP_LANG;
 
-export async function loadLocales() {
+export async function loadLocales(): Promise<void> {
   try {
     const savedLang = localStorage.getItem(STORAGE_KEYS.APP_LANG);
     const systemLang = (navigator.language || DEFAULTS.APP_LANG).split('-')[0];
@@ -31,24 +31,24 @@ export async function loadLocales() {
   }
 }
 
-export async function changeLanguage(langCode) {
+export async function changeLanguage(langCode: string): Promise<void> {
   localStorage.setItem(STORAGE_KEYS.APP_LANG, langCode);
   await loadLocales();
 }
 
-export function t(key, params = {}) {
+export function t(key: string, params: Record<string, any> = {}): string {
   const template = i18n[key] ?? key;
   return String(template).replace(/\{{1,2}\s*(\w+)\s*\}{1,2}/g, (_, p) => {
-    return params[p] !== undefined ? params[p] : '';
+    return params[p] !== undefined ? String(params[p]) : '';
   });
 }
 
-export function applyI18n() {
-  document.querySelectorAll('[data-i18n]').forEach(el => {
+export function applyI18n(): void {
+  document.querySelectorAll<HTMLElement>('[data-i18n]').forEach(el => {
     try {
       const key = el.getAttribute('data-i18n');
-      if (i18n[key]) {
-        if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+      if (key && i18n[key]) {
+        if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
           el.placeholder = i18n[key];
         } else {
           el.textContent = i18n[key];
@@ -59,10 +59,10 @@ export function applyI18n() {
     }
   });
 
-  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+  document.querySelectorAll<HTMLElement>('[data-i18n-title]').forEach(el => {
     try {
       const key = el.getAttribute('data-i18n-title');
-      if (i18n[key]) {
+      if (key && i18n[key]) {
         el.title = i18n[key];
       }
     } catch (e) {
@@ -70,10 +70,10 @@ export function applyI18n() {
     }
   });
 
-  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+  document.querySelectorAll<HTMLElement>('[data-i18n-placeholder]').forEach(el => {
     try {
       const key = el.getAttribute('data-i18n-placeholder');
-      if (i18n[key]) {
+      if (key && i18n[key] && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) {
         el.placeholder = i18n[key];
       }
     } catch (e) {

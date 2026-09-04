@@ -33,9 +33,10 @@ describe('VectOrEditOr (vect-or-edit) Core Validation Tests', () => {
 
   it('should strictly define UI guideline tokens in style.css', () => {
     const stylePath = path.resolve(__dirname, '../src/renderer/style.css');
+    const variablesPath = path.resolve(__dirname, '../src/renderer/css/variables.css');
     expect(fs.existsSync(stylePath)).toBe(true);
 
-    const cssContent = fs.readFileSync(stylePath, 'utf8');
+    const cssContent = fs.readFileSync(stylePath, 'utf8') + '\n' + (fs.existsSync(variablesPath) ? fs.readFileSync(variablesPath, 'utf8') : '');
 
     // Verify adherence to vect-or-ui-guidelines
     expect(cssContent).toContain('--radius-md: 8px');
