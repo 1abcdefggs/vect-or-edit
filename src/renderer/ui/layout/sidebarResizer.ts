@@ -1,5 +1,91 @@
 import { loadLayoutSize, saveLayoutSize } from './layoutMemory.js';
 import { SIDEBAR_PANE, clampPaneWidth, isStoredPaneWidthValid } from './paneLimits.js';
+import { showChoiceModal } from '../notifications/confirmModal.js';
+import { t } from '../../core/i18n.js';
+
+// The width the user chose (module level, so the dictionary widening can read and restore it)
+let preferredWidth: number = SIDEBAR_PANE.defaultWidth;
+// Set while the sidebar is widened for a dictionary: the width to restore
+let widenedFrom: number | null = null;
+const WIDEN_POLICY_KEY = 'vect.sidebarWidenPolicy';
+
+function applySidebarWidth(width: number): void {
+  document.documentElement.style.setProperty(SIDEBAR_PANE.cssVar, `${width}px`);
+  const monaco = (window as any).monacoEditorInstance;
+  if (monaco) monaco.layout();
+}
+
+function setRestoreButtonVisible(visible: boolean): void {
+  const btn = document.getElementById('btnSidebarRestoreWidth');
+  if (btn) btn.hidden = !visible;
+}
+
+/** Doubles the sidebar width (grows to the left). The editor keeps its minimum, as with a drag. */
+function widenSidebar(): void {
+  const sidebar = document.getElementById('suggestionSidebar');
+  if (!sidebar || widenedFrom !== null) return;
+  const current = sidebar.getBoundingClientRect().width;
+  widenedFrom = current;
+  preferredWidth = clampPaneWidth(SIDEBAR_PANE, current * 2, window.innerWidth);
+  applySidebarWidth(preferredWidth);
+  setRestoreButtonVisible(true);
+}
+
+/** Restores the width from before the dictionary widening */
+function restoreSidebar(): void {
+  if (widenedFrom === null) return;
+  preferredWidth = clampPaneWidth(SIDEBAR_PANE, widenedFrom, window.innerWidth);
+  widenedFrom = null;
+  applySidebarWidth(preferredWidth);
+  saveLayoutSize(SIDEBAR_PANE.storageKey, preferredWidth);
+  setRestoreButtonVisible(false);
+}
+
+/**
+ * Called when a dictionary is loaded. The policy (set by the user at close, default "always") decides:
+ * always widen, never widen, or ask first.
+ */
+export async function widenSidebarForDictionary(): Promise<void> {
+  let policy = 'always';
+  try {
+    policy = localStorage.getItem(WIDEN_POLICY_KEY) || 'always';
+  } catch {
+    // Storage blocked: use the default
+  }
+  if (policy === 'never') return;
+  if (policy === 'ask') {
+    const choice = await showChoiceModal({
+      title: t('sidebar_widen_title'),
+      message: t('sidebar_widen_message'),
+      choices: [{ id: 'widen', text: t('sidebar_widen_action'), primary: true }],
+    });
+    if (choice !== 'widen') return;
+  }
+  widenSidebar();
+}
+
+/**
+ * The close of the widened view: restores the width now and stores what to do next time.
+ * Cancel keeps the widened width and changes nothing.
+ */
+export async function closeWidenedSidebar(): Promise<void> {
+  const choice = await showChoiceModal({
+    title: t('sidebar_restore_title'),
+    message: t('sidebar_restore_message'),
+    choices: [
+      { id: 'always', text: t('sidebar_restore_always'), primary: true },
+      { id: 'never', text: t('sidebar_restore_never') },
+      { id: 'ask', text: t('sidebar_restore_ask') },
+    ],
+  });
+  if (choice === null) return;
+  try {
+    localStorage.setItem(WIDEN_POLICY_KEY, choice);
+  } catch {
+    // Storage blocked: the choice lasts until the app closes
+  }
+  restoreSidebar();
+}
 
 export function initSidebarResizer(): void {
   const resizer = document.getElementById('sidebarResizer');
@@ -11,7 +97,7 @@ export function initSidebarResizer(): void {
   const parsed = loadLayoutSize(SIDEBAR_PANE.storageKey);
   const savedWidth = parsed !== null && isStoredPaneWidthValid(SIDEBAR_PANE, parsed) ? parsed : SIDEBAR_PANE.defaultWidth;
   // The width the user chose. A window resize clamps the applied width to it, so a later, wider window restores it.
-  let preferredWidth = savedWidth;
+  preferredWidth = savedWidth;
   const targetWidth = clampPaneWidth(SIDEBAR_PANE, preferredWidth, window.innerWidth);
   const STARTUP_SWEEP_ENABLED = true;
   if (!STARTUP_SWEEP_ENABLED) {
@@ -36,6 +122,8 @@ export function initSidebarResizer(): void {
   }, { once: true });
   window.setTimeout(endSweep, 1200);
   }
+
+  document.getElementById('btnSidebarRestoreWidth')?.addEventListener('click', () => { void closeWidenedSidebar(); });
 
   let isDragging = false;
   let startX = 0;

@@ -1,3 +1,17 @@
+/* Right sidebar type scale, scoped to the sidebar only (the editor keeps the global tokens).
+   Body text (--fs-12, --fs-13) is 16px; hints are 14px; headings grow with the same steps. */
+#suggestionSidebar {
+  --fs-10: 0.875rem;
+  --fs-11: 0.875rem;
+  --fs-12: 1rem;
+  --fs-13: 1rem;
+  --fs-14: 1.0625rem;
+  --fs-16: 1.125rem;
+  --fs-18: 1.25rem;
+  --fs-20: 1.375rem;
+  --fs-24: 1.625rem;
+}
+
 .workspace-resizer::before {
   content: '';
   position: absolute;
@@ -108,6 +122,11 @@ body.resizing-sidebar .workspace-resizer {
   line-height: 1.5;
 }
 
+/* Text under a heading starts where the heading text starts: icon (--icon-size) + label gap (10px) + heading padding (2px) */
+.sidebar-fold {
+  --sidebar-title-inset: calc(var(--icon-size) + 10px + 2px);
+}
+
 /* A flat section of the right panel with a minus at the right end of its heading (same toggle as the module cards; app/appActionEvents.js) */
 .sidebar-fold__head {
   display: flex;
@@ -122,13 +141,98 @@ body.resizing-sidebar .workspace-resizer {
   padding: 0 2px;
 }
 
-.sidebar-fold__title {
-  font-size: var(--fs-12);
-  color: var(--text-muted);
-  letter-spacing: 0.04em;
+/* Every heading of the right panel: label at the left, minus at the right (Embedding model and Collection share one place) */
+/* Vector features title in the top row: no side padding, so its text starts right after the collapse button (owner 2026-11-30) */
+.sidebar-header .semantic-module-title {
+  padding: 0;
 }
 
+/* Gap 10px: icon (24px, starts at the 2px heading padding) + 10px puts the title at 36px, the same x as "Vector features" (28px toggle + 8px gap) */
+.sidebar-fold__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Heading icons share the size of the collapse button icon (--icon-size, 24px).
+   !important and the extra class level beat module-cards.css, which forces card-title icons to --icon-size-ui (18px) */
+.sidebar-band .sidebar-fold__head .sidebar-fold__icon,
+.sidebar-band .sidebar-fold__head .collection-group-icon,
+.sidebar-fold .sidebar-fold__head .sidebar-fold__icon {
+  font-size: var(--icon-size) !important;
+}
+
+.sidebar-fold__icon {
+  font-size: var(--icon-size);
+  color: var(--accent-color, #38bdf8);
+  flex-shrink: 0;
+}
+
+
 .sidebar-fold.collapsed > .sidebar-fold__body {
+  display: none;
+}
+
+/* Guidelines | Knowledge tabs: one line, the chosen part's body shows (dictionary.js setSidebarTab) */
+.sidebar-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 2px 6px;
+}
+
+.sidebar-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted, inherit);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sidebar-tab.active {
+  border-color: var(--accent-color, #38bdf8);
+  color: var(--accent-color, #38bdf8);
+}
+
+.tab-knowledge #guidelineModuleCard,
+.tab-guideline #knowledgeModuleCard {
+  display: none;
+}
+
+.sidebar-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.sidebar-tab__icon {
+  font-size: var(--icon-size);
+}
+
+/* The restore button keeps its label on one line; it is not one of the equal tabs */
+#btnSidebarRestoreWidth {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* An empty Guidelines or Knowledge card has nothing to fold, so its minus button is hidden (dictionary.js) */
+.semantic-module-card.no-items > .semantic-module-header .semantic-module-toggle {
+  display: none;
+}
+
+/* With the tabs, the tab name is the card's name: the card heading shows only its buttons (the count badge stays) */
+#sidebarCollectionBand.tab-guideline #guidelineModuleCard .semantic-module-title,
+#sidebarCollectionBand.tab-knowledge #knowledgeModuleCard .semantic-module-title > :not(#knowledgeSlotsCountBadge) {
+  display: none;
+}
+
+/* After a dictionary is added with the switch ON, the Collection description is hidden (dictionary.js) */
+.sidebar-dict-added .sidebar-collection-desc {
   display: none;
 }
 
@@ -150,12 +254,19 @@ body.resizing-sidebar .workspace-resizer {
   opacity: 0.6;
 }
 
+/* Model name on the first line (full width), Change button on the line below */
 .sidebar-model-row {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-direction: row;
+  align-items: center;
   gap: 8px;
-  padding-right: 12px;
+  padding: 0 12px;
+}
+
+.sidebar-model-row select {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
 }
 
 .sidebar-model-row .sidebar-module-status {
@@ -163,11 +274,86 @@ body.resizing-sidebar .workspace-resizer {
   overflow-wrap: anywhere;
 }
 
-.sidebar-model-row .settings-btn {
+/* Change button beside the model select (same row); it opens the model list of the settings page */
+.sidebar-model-change {
   flex: none;
 }
 
-/* Label and value pairs of the embedding model block (model dropdown, dimensions) */
+/* Icon and label at the default sidebar width (360px) or wider; below it the label alone stays, the icon goes first */
+.sidebar-model-change__icon {
+  display: none;
+  font-size: var(--icon-size-ui);
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+@container suggestion-sidebar (width >= 358px) {
+  .sidebar-model-change__icon {
+    display: inline-block;
+  }
+}
+
+/* Body of the embedding model block: starts under the heading, aligned with the heading text (after the icon and its gap) */
+.sidebar-band--model .sidebar-fold__body {
+  padding: 8px 2px 0 var(--sidebar-title-inset);
+}
+
+.sidebar-band--model .sidebar-model-row,
+.sidebar-band--model .sidebar-model-field,
+.sidebar-band--model .sidebar-module-status {
+  padding-inline: 0;
+}
+
+/* How it works: the explanation at body size (16px), with 8px above and twice that (16px) below, like the bands */
+#sidebarHowSection .sidebar-fold__body {
+  padding: 8px 2px 32px var(--sidebar-title-inset);
+}
+
+#sidebarHowSection .sidebar-module-status {
+  font-size: var(--fs-16);
+  padding: 0;
+}
+
+/* Embedding switch states: the body classes are set by syncSidebarEmbedState (ui/ai/aiToolbarController.js).
+   An inactive block is greyed and says why in text (grey alone is not enough). */
+.sidebar-embed-off-note,
+.sidebar-collection-note {
+  display: none;
+}
+
+body.sidebar-embed-off .sidebar-embed-off-note {
+  display: block;
+  font-size: var(--fs-14);
+  line-height: 1.5;
+}
+
+body.sidebar-embed-nomodel .sidebar-collection-note {
+  display: block;
+}
+
+/* Band explanations (Collection notes and the model OFF note) share one size: --fs-14 */
+.sidebar-band > .sidebar-module-status {
+  font-size: var(--fs-14);
+  line-height: 1.5;
+}
+
+/* Notes that sit under a heading (outside its body) start at the heading text too */
+.sidebar-band > .sidebar-embed-off-note,
+.sidebar-band > .sidebar-collection-desc,
+.sidebar-band > .sidebar-collection-desc-off,
+.sidebar-band > .sidebar-collection-note {
+  padding-inline: var(--sidebar-title-inset) 12px;
+}
+
+body.sidebar-embed-off #sidebarModelBand .sidebar-fold__label,
+body.sidebar-embed-off #sidebarModelBand .sidebar-fold__icon,
+body.sidebar-collection-inactive #sidebarCollectionBand .sidebar-fold__label,
+body.sidebar-collection-inactive #sidebarCollectionBand .sidebar-fold__icon,
+body.sidebar-collection-inactive #sidebarCollectionBand .collection-group-icon {
+  color: var(--text-muted);
+}
+
+/* Label and value pair of the Dimensions line in the embedding model block */
 .sidebar-model-field {
   display: flex;
   align-items: center;
@@ -180,24 +366,6 @@ body.resizing-sidebar .workspace-resizer {
 .sidebar-model-field__label {
   color: var(--text-muted);
   min-width: 4.5em;
-}
-
-/* An item name (MODEL): capitals and one step larger than the values beside it */
-.sidebar-model-field__label--item {
-  font-size: var(--fs-14);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.sidebar-model-row .sidebar-model-field {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-}
-
-.sidebar-model-row .sidebar-model-field select {
-  min-width: 0;
-  flex: 1;
 }
 
 .sidebar-module-status[hidden] {
@@ -324,4 +492,44 @@ body.chat-in-sidebar .llm-dock-label {
   padding: var(--spacing-md);
   color: var(--text-main);
   font-size: var(--fs-13);
+}
+
+/* Three bands in the right panel, dark theme only. Top = the card colour; middle = a 4% white overlay on it;
+   bottom = an 8% overlay (about 4% brighter than the middle). The light theme keeps one colour. */
+/* Outer inset of the panel: 0 for now (owner decision 2026-11-30; the earlier check wanted 8px). The bands add none */
+.suggestion-sidebar .semantic-control-container {
+  padding-inline: 0;
+}
+
+/* Spacing inside each band (padding only, no negative margin: a margin would widen the area outside the band).
+   The container has no gap, so the band colour runs up to its neighbour. Bottom padding is twice the top one:
+   the space below a band marks the boundary to the next block. */
+.sidebar-band {
+  padding: 8px 0 32px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sidebar-band--model { background: rgba(255, 255, 255, 0.04); }
+  :root:not([data-theme="light"]) .sidebar-band--collection { background: rgba(255, 255, 255, 0.08); }
+}
+
+:root[data-theme="dark"] .sidebar-band--model { background: rgba(255, 255, 255, 0.04); }
+:root[data-theme="dark"] .sidebar-band--collection { background: rgba(255, 255, 255, 0.08); }
+
+/* OFF swaps the explanation text: the ON text is hidden and the OFF sentence shows in its place */
+.sidebar-how-off-desc,
+.sidebar-collection-desc-off { display: none; }
+body.sidebar-embed-off .sidebar-how-off-desc { display: block; }
+body.sidebar-embed-off #sidebarHowSection .sidebar-module-status:not(.sidebar-how-off-desc) { display: none; }
+body.sidebar-embed-off .sidebar-collection-desc-off { display: block; }
+body.sidebar-embed-off .sidebar-collection-desc { display: none; }
+
+/* Right sidebar text uses the brand face (Source Serif 4, same as the header). Icons set their own icon face, so they are unchanged. */
+#suggestionSidebar {
+  font-family: var(--font-brand);
+}
+
+/* How it works: the heading row (icon, title, minus) is not shown; its height stays so the explanation keeps its place */
+#sidebarHowSection .sidebar-fold__head > * {
+  visibility: hidden;
 }

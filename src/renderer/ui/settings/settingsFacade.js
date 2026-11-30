@@ -9,7 +9,7 @@ import { STORAGE_KEYS, DEFAULTS } from '../../core/constants.js';
 import { DOCUMENT_FORMATS } from '../../../shared/documentFormat';
 import { NAME_TOKENS, composeName, sanitizeNameTokens } from '../../../shared/documentName';
 import { EDITOR_DEFAULTS } from '../../editor/options/editorDefaults.js';
-import { importDictionary } from '../../search/dictionary.js';
+import { importDictionary, countDictionariesForModel } from '../../search/dictionary.js';
 import { applyEditorCanvasTone, exportWorkspaceBundle, importWorkspaceBundle, hasUnsavedTabs, refreshLinter, updateAutoSaveUI } from '../../editor/editorManager.js';
 import { syncSettingsToBackend } from './settingsState.js';
 import { setSettingRowLocked } from './settingsLocks.js';
@@ -32,7 +32,7 @@ import { clearApiKeyFor, isApiKeyConfigured, refreshApiKeyStatus, saveApiKey } f
 import { bindSaveLocationControls } from './saveLocation.js';
 import { getDefaultDocumentFormat, getDefaultNameTokens } from '../../editor/tabs/tabState.js';
 import { confirmClose } from '../notifications/closeGuard.js';
-import { showConfirmModal } from '../notifications/confirmModal.js';
+import { showConfirmModal, showChoiceModal } from '../notifications/confirmModal.js';
 import { resetApp } from './resetApp.js';
 import { initWindowFeatureSettings } from './windowFeatureSettings.js';
 import { initChoiceControls } from './choiceControls.js';
@@ -1256,14 +1256,26 @@ export function initSettings(updateEditorCb) {
         return opt;
       }));
       sidebarSelect.value = modelId;
-      sidebarSelect.onchange = () => {
-        if (sidebarSelect.value !== getActiveModelId()) useEmbeddingModel(sidebarSelect.value);
+      sidebarSelect.onchange = async () => {
+        const next = sidebarSelect.value;
+        if (next === getActiveModelId()) return;
+        // Show how many dictionaries stay usable before switching; cancel restores the current model
+        const { usable, total } = await countDictionariesForModel(next);
+        const choice = await showChoiceModal({
+          title: t('sidebar_switch_model_title'),
+          message: t('sidebar_switch_model_detail', { usable, total }),
+          choices: [{ id: 'switch', text: t('sidebar_switch_model_action'), primary: true }],
+        });
+        if (choice === 'switch') useEmbeddingModel(next);
+        else sidebarSelect.value = getActiveModelId();
       };
     }
     const sidebarDimEl = document.getElementById('sidebarEmbeddingModelDims');
     if (sidebarDimEl) {
       const dim = getEmbeddingModel(modelId)?.dim;
       sidebarDimEl.textContent = dim ? String(dim) : '';
+      const dimRow = document.getElementById('sidebarEmbeddingModelDimsRow');
+      if (dimRow) dimRow.hidden = !dim;
     }
   };
   renderKnowledgeModelName();
