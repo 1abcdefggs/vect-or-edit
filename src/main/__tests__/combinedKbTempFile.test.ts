@@ -32,7 +32,8 @@ describe('combined_knowledge_base.json hand-off file', () => {
     let received = '';
     engine.loadKnowledgeBaseFromString.mockImplementation(async (json: string) => { received = json; return 1; });
     expect(await km.reloadCombinedKnowledgeIndex()).toBe(1);
-    expect(JSON.parse(received)).toEqual([{ id: 'a', vector: [1, 0] }]);
+    // Each item carries the id of the dictionary it came from (slotId), for the per-dictionary threshold and limit
+    expect(JSON.parse(received)).toEqual([{ id: 'a', slotId: 's1', vector: [1, 0] }]);
     expect(engine.loadKnowledgeBase).not.toHaveBeenCalled();
     expect(fs.existsSync(tempFile())).toBe(false);
   });

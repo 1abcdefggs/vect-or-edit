@@ -1,6 +1,7 @@
 import { removeContextMenu } from '../editor/ui/contextMenuManager.js';
 import { readStorage } from '../core/storage.js';
 import { getQuickMatches } from './dictionary.js';
+import { applySlotFilters } from './slotFilters.js';
 import { STORAGE_KEYS, TIMINGS, DEFAULTS } from '../core/constants.js';
 
 import { 
@@ -58,7 +59,7 @@ export function triggerSearchAndRender(query) {
   const minScore = getMinScore();
   const provider = readStorage(STORAGE_KEYS.AI_PROVIDER) || DEFAULTS.AI_PROVIDER;
 
-  const quickResults = getQuickMatches(query, limit).filter(r => (r.score || 0) >= minScore);
+  const quickResults = applySlotFilters(getQuickMatches(query, limit), minScore);
   const resultsList = getResultsListEl();
   if (quickResults.length > 0) {
     renderResults(quickResults, true);
@@ -94,7 +95,7 @@ export function triggerSearchAndRender(query) {
           const queryLimit = Math.max(limit, 8);
           const response = await window.engineAPI.searchVector(vector, queryLimit);
           if (response?.success && Array.isArray(response.data) && response.data.length > 0) {
-            const filtered = response.data.filter(r => (r.score || 0) >= minScore);
+            const filtered = applySlotFilters(response.data, minScore);
             renderResults(filtered.length >= 3 ? filtered : response.data.slice(0, queryLimit), false);
             return;
           }
@@ -122,7 +123,7 @@ export function triggerSearchAndRender(query) {
         const queryLimit = Math.max(limit, 8);
         const response = await window.engineAPI.searchVector(vector, queryLimit);
         if (response?.success && Array.isArray(response.data) && response.data.length > 0) {
-          const filtered = response.data.filter(r => (r.score || 0) >= minScore);
+          const filtered = applySlotFilters(response.data, minScore);
           const vectorResults = filtered.length >= 3 ? filtered : response.data.slice(0, Math.min(queryLimit, Math.max(3, filtered.length)));
           renderResults(suggestion ? [suggestion, ...vectorResults] : vectorResults, false);
           return;
