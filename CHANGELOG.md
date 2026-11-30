@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.113] - 2026-12-01
+
+### Added
+
+- Knowledge: Guidelines and Knowledge are tabs in the Collection, with icons; the card title is hidden under the tab
+- Knowledge: a dictionary info panel opens after a dictionary is added; it has a Close button and shows every header field from the file
+- Knowledge: per-dictionary score threshold and result limit, set in the info panel; the global value is the default
+- Knowledge: the sidebar widens to twice its width when a dictionary is loaded; a restore button closes the widened view and stores the next-time choice (always, never, ask)
+- Knowledge: changing the embedding model asks for confirmation and shows the number of usable dictionaries
+
+### Changed
+
+- Knowledge: after a dictionary is added, the How section and the model section fold, and the collection description hides
+- Sidebar: body text in the right sidebar is 16px, with smaller hints and larger headings
+- Knowledge: empty Guidelines and Knowledge cards hide their collapse button
+
+### Fixed
+
+- Knowledge: the restore button no longer shows raw icon text or wraps its label
+
 ## [0.3.112] - 2026-11-27
 
 ### Changed
