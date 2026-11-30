@@ -149,6 +149,8 @@ export function initAiControls() {
       activeAiModelStatusDot.style.color = state.embed ? 'var(--success-color, #10b981)' : 'var(--text-muted, #94a3b8)';
     }
 
+    syncSidebarEmbedState(state);
+
     if (state.llm || state.embed) {
       document.body.classList.add('ai-active');
       document.body.classList.remove('ai-standby');
@@ -172,10 +174,37 @@ export function initAiControls() {
     }
   }
 
+  // Right panel with the embedding switch OFF: How it works opens (it explains the feature), the model block folds and
+  // says why it is off. ON: How it works folds (already read), the model block opens. Set on each switch change.
+  // OFF: How it works open, model and Collection closed and grey. ON with no model set: model open, Collection closed
+  // and grey (it opens when a model is set). ON with a model: model and Collection open.
+  function syncSidebarEmbedState(state) {
+    const off = !state.embed;
+    const noModel = !off && !state.embedConfigured;
+    const collectionInactive = off || noModel;
+    document.body.classList.toggle('sidebar-embed-off', off);
+    document.body.classList.toggle('sidebar-embed-nomodel', noModel);
+    document.body.classList.toggle('sidebar-collection-inactive', collectionInactive);
+    // How it works opens when OFF and is left as the user set it when ON (it stays open after switching ON)
+    // After a dictionary is added with the switch ON (dictionary.js sets sidebar-dict-added), How and the model block stay folded
+    const dictAdded = document.body.classList.contains('sidebar-dict-added');
+    const sections = [
+      ...(off ? [[document.getElementById('sidebarHowSection'), false]] : dictAdded ? [[document.getElementById('sidebarHowSection'), true]] : []),
+      [document.getElementById('sidebarModelBand'), off || dictAdded],
+      [document.getElementById('sidebarCollectionBand'), collectionInactive],
+    ];
+    for (const [el, collapsed] of sections) {
+      if (!el) continue;
+      el.classList.toggle('collapsed', collapsed);
+      el.querySelector('.semantic-module-toggle')?.setAttribute('aria-expanded', String(!collapsed));
+    }
+  }
+
   updateSidebarEmbeddingLabel();
   drawAiSwitch(btnEditorAiToggle, aiManager.getState().llm);
   const sidebarEmbedButton = document.getElementById('btnSidebarEmbeddingModel');
   paintEmbedSwitch(sidebarEmbedButton, aiManager.getState().embed);
+  syncSidebarEmbedState(aiManager.getState());
   // The model download reports its progress as app:aiModelProgress; the switch is "preparing" until the model is ready or failed
   window.addEventListener('app:aiModelProgress', (e) => {
     const status = e.detail?.status;

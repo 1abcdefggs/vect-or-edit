@@ -276,7 +276,11 @@ function selectSlotsForIndex(loaded: LoadedSlot[]): any[] {
       console.warn(`[App] ${l.slot.name} left out of the vector index (${v.compat.reason})`);
       return;
     }
-    items.push(...(v.cutTo ? l.items.map((it: any) => ({ ...it, vector: truncateAndNormalize(it.vector, v.cutTo as number) })) : l.items));
+    // slotId tags each item with its dictionary, so the renderer can apply a per-dictionary threshold and limit
+    const slotId = l.slot.id;
+    items.push(...(v.cutTo
+      ? l.items.map((it: any) => ({ ...it, slotId, vector: truncateAndNormalize(it.vector, v.cutTo as number) }))
+      : l.items.map((it: any) => ({ ...it, slotId }))));
   });
   return items;
 }

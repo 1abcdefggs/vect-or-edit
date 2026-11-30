@@ -5,9 +5,11 @@ import { i18n, t } from '../core/i18n.js';
 import { confirmClose } from '../ui/notifications/closeGuard.js';
 import { setLoadedSlotCount } from './searchUi.js';
 import { getActiveModelId, getEmbeddingModel } from './embeddingModels.js';
+import { getSlotFilter, setSlotFilter } from './slotFilters.js';
+import { widenSidebarForDictionary } from '../ui/layout/sidebarResizer.js';
 import { showToast } from '../ui/notifications/toastManager.js';
 import { setSettingRowLocked, setDictionaryCount } from '../ui/settings/settingsLocks.js';
-import { versionConflicts } from '../../shared/slotCompat';
+import { versionConflicts, decideSlots } from '../../shared/slotCompat';
 
 /** The version line of one slot row; a second loaded version of the same name is said in text, not by colour */
 function slotVersionNote(slot, conflictingNames) {
@@ -86,18 +88,19 @@ async function renderSlotInfo(container, slot) {
     note.textContent = slotText('kb_info_note', 'Header only. The entries are not shown here.');
   }
 
+  // Every header field the file carries, under the name the dictionary format gives it (nothing is picked or hidden here)
   const h = res.header || {};
-  const yesNo = (v) => (v === null || v === undefined ? null : (v ? 'yes' : 'no'));
+  const fmtValue = (v) => {
+    if (v === null || v === undefined || v === '') return null;
+    if (typeof v === 'boolean') return v ? 'yes' : 'no';
+    if (typeof v === 'object') return JSON.stringify(v);
+    return String(v);
+  };
   const rows = res.encrypted ? [
     [slotText('kb_info_items', 'Items'), res.itemCount],
   ] : [
-    [slotText('kb_info_domain', 'Domain'), h.domain],
-    [slotText('kb_info_version', 'Version'), h.version],
-    [slotText('ep_dimensions', 'Dimensions'), h.dimension],
-    [slotText('kb_info_metric', 'Metric'), h.metric],
+    ...Object.keys(h).map((key) => [key, fmtValue(h[key])]),
     [slotText('kb_info_items', 'Items'), res.itemCount],
-    [slotText('kb_info_fidelity', 'Fidelity'), h.fidelity_score == null ? null : `${h.fidelity_score} %`],
-    [slotText('kb_info_sanitized', 'Sanitized'), yesNo(h.is_sanitized)],
   ];
 
   const table = document.createElement('table');
@@ -179,19 +182,67 @@ export function setKnowledgeItems(kbItems) {
 }
 
 /** The settings page's Guidelines and Knowledge cards say in text whether anything is loaded (not only by colour) */
+// Empty collection cards show their explanation as a hover tooltip on the card header (no visible list).
+// The header's own tooltip is kept as the base and restored once the card has content.
+function setCardHoverHint(card, hintKeys) {
+  const header = card?.querySelector('.semantic-module-header');
+  if (!header) return;
+  if (header.dataset.baseTitle === undefined) header.dataset.baseTitle = header.title;
+  header.title = hintKeys ? hintKeys.map((key) => t(key)).join('\n') : header.dataset.baseTitle;
+}
+
+/** Guidelines | Knowledge tabs of the Collection: one part's body shows at a time */
+function setSidebarTab(name) {
+  const band = document.getElementById('sidebarCollectionBand');
+  if (!band) return;
+  band.classList.toggle('tab-knowledge', name === 'knowledge');
+  band.classList.toggle('tab-guideline', name !== 'knowledge');
+  document.querySelectorAll('[data-sidebar-tab]').forEach((b) => {
+    const on = b.dataset.sidebarTab === name;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+}
+
+let lastSidebarSlotCount = -1;
+
+// Info panels: slots whose header is open (kept across re-renders), and slots added since the last render (opened once)
+const openInfoSlotIds = new Set();
+const pendingInfoSlotIds = new Set();
+const knownSlotIds = new Set();
+let slotIdsSeeded = false;
+
+function trackAddedSlots(slots) {
+  const ids = new Set(slots.map((s) => s.id));
+  // The first render only records what is loaded at start; later new ids were added in this session
+  if (slotIdsSeeded) ids.forEach((id) => { if (!knownSlotIds.has(id)) pendingInfoSlotIds.add(id); });
+  knownSlotIds.forEach((id) => { if (!ids.has(id)) knownSlotIds.delete(id); });
+  ids.forEach((id) => knownSlotIds.add(id));
+  slotIdsSeeded = true;
+}
+
 function renderSettingsCollectionStatus(state) {
+  document.querySelectorAll('[data-sidebar-tab]').forEach((b) => {
+    b.onclick = () => setSidebarTab(b.dataset.sidebarTab);
+  });
+  // The tab follows the dictionaries: Knowledge opens when one is loaded; a manual choice holds until the count changes
+  const slotCount = state?.slots?.length || 0;
+  trackAddedSlots(state?.slots || []);
+  // An empty card has nothing to fold: its minus button is hidden (the add button stays)
+  const goal = state?.activeGoal;
+  const hasGuideline = Boolean(goal) && ((Array.isArray(goal.rules) && goal.rules.length > 0) || Boolean(goal.template?.default_text));
+  document.getElementById('guidelineModuleCard')?.classList.toggle('no-items', !hasGuideline);
+  document.getElementById('knowledgeModuleCard')?.classList.toggle('no-items', slotCount === 0);
+  if (slotCount !== lastSidebarSlotCount) {
+    lastSidebarSlotCount = slotCount;
+    setSidebarTab(slotCount > 0 ? 'knowledge' : 'guideline');
+  }
   const rules = Array.isArray(state?.activeGoal?.rules) ? state.activeGoal.rules.length : 0;
   const guidelineText = state?.activeGoal
     ? t('settings_guideline_status_set', { count: rules })
     : t('settings_guideline_status_none');
   const guidelineEl = document.getElementById('settingsCollectionGuidelineStatus');
   if (guidelineEl) guidelineEl.textContent = guidelineText;
-  // The sidebar card says the same in text, and shows the line only while nothing is loaded
-  const sidebarGuidelineEl = document.getElementById('sidebarGuidelineStatus');
-  if (sidebarGuidelineEl) {
-    sidebarGuidelineEl.textContent = guidelineText;
-    sidebarGuidelineEl.hidden = rules > 0;
-  }
   // The Linter checks the document against the guideline rules, so it is locked while no rules are loaded
   const hasRules = Array.isArray(state?.activeGoal?.rules) && state.activeGoal.rules.length > 0;
   setSettingRowLocked('modalLinterSelect', !hasRules);
@@ -202,11 +253,11 @@ function renderSettingsCollectionStatus(state) {
     : t('settings_knowledge_status_none');
   const knowledgeEl = document.getElementById('settingsCollectionKnowledgeStatus');
   if (knowledgeEl) knowledgeEl.textContent = knowledgeText;
-  const sidebarKnowledgeEl = document.getElementById('sidebarKnowledgeStatus');
-  if (sidebarKnowledgeEl) {
-    sidebarKnowledgeEl.textContent = knowledgeText;
-    sidebarKnowledgeEl.hidden = count > 0;
-  }
+
+  setCardHoverHint(
+    document.getElementById('knowledgeModuleCard'),
+    count > 0 ? null : ['knowledge_hint_1', 'knowledge_hint_2', 'knowledge_hint_3']
+  );
 
   // The dictionaries in use, one line each: name, item count, and the compatibility note when there is one
   const inUseEl = document.getElementById('knowledgeInUseList');
@@ -231,6 +282,26 @@ function renderSettingsCollectionStatus(state) {
     const usable = slots.filter((s) => s.compat?.state === 'ok' || s.compat?.state === 'approximate').length;
     fitEl.textContent = slots.length > 0 ? t('settings_dictionary_fit', { usable, total: slots.length }) : '';
   }
+}
+
+/**
+ * How many loaded dictionaries would be usable if modelId were the selected model. Uses the same pure rule as the main
+ * process (decideSlots) on the facts each slot already reports; a slot without facts counts as not usable.
+ */
+export async function countDictionariesForModel(modelId) {
+  const state = await window.engineAPI?.getSemanticState?.();
+  const slots = (state?.slots || []).filter((s) => s.compat?.kbDimension);
+  if (slots.length === 0) return { usable: 0, total: 0 };
+  const model = getEmbeddingModel(modelId);
+  const active = model ? { id: model.id, dimensions: model.dim } : null;
+  const facts = slots.map((s) => ({
+    header: { model: s.compat.kbModel },
+    dimension: s.compat.kbDimension,
+    innerMismatch: s.compat.reason === 'dim-inconsistent',
+  }));
+  const decision = decideSlots(facts, active, true);
+  const usable = decision.verdicts.filter((v) => v.inIndex).length;
+  return { usable, total: slots.length };
 }
 
 export async function updateSemanticStateDisplay() {
@@ -277,29 +348,11 @@ export async function updateSemanticStateDisplay() {
       if (btnInsertTemplate) btnInsertTemplate.style.display = 'none';
     }
 
-    // Guideline card: say what it is for while no guideline is loaded, so it is not an empty box
-    const guidelineCard = document.getElementById('guidelineModuleCard');
-    if (guidelineCard) {
-      guidelineCard.querySelector('.guideline-empty-hint')?.remove();
-      if (!state?.activeGoal) {
-        const hint = document.createElement('ul');
-        hint.className = 'guideline-empty-hint';
-        hint.style.cssText = 'margin: 0; padding: 4px 10px 8px 26px; font-size: var(--fs-11); line-height: 1.6; color: var(--text-muted);';
-        ['guideline_hint_1', 'guideline_hint_2', 'guideline_hint_3'].forEach((key) => {
-          const item = document.createElement('li');
-          item.textContent = t(key);
-          hint.appendChild(item);
-        });
-        // The card's body is what collapses, so the hint goes inside it
-        let body = guidelineCard.querySelector('.semantic-module-body');
-        if (!body) {
-          body = document.createElement('div');
-          body.className = 'semantic-module-body';
-          guidelineCard.appendChild(body);
-        }
-        body.appendChild(hint);
-      }
-    }
+    // Guideline card: while no guideline is loaded, the card's header tooltip says what it is for
+    setCardHoverHint(
+      document.getElementById('guidelineModuleCard'),
+      state?.activeGoal ? null : ['guideline_hint_1', 'guideline_hint_2', 'guideline_hint_3']
+    );
 
     // Toggle Clear All Slots button & Search Filters Container
     const btnClearAllSlots = document.getElementById('btnClearAllSlots');
@@ -402,20 +455,76 @@ export async function updateSemanticStateDisplay() {
           btnInfo.title = slotText('kb_info_tip', 'Show the dictionary header');
           rightContainer.insertBefore(btnInfo, btnDel);
 
-          // Read on first open only: each render would otherwise ask the main process to parse every file
+          // The info panel: opens by itself right after the file is added, stays open across re-renders, closes with its own button
           const detailsEl = document.createElement('div');
-          detailsEl.hidden = true;
           detailsEl.style.cssText = 'padding: 6px 8px 8px 26px; font-size: var(--fs-11); color: var(--text-main);';
-          btnInfo.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            detailsEl.hidden = !detailsEl.hidden;
-            btnInfo.setAttribute('aria-expanded', String(!detailsEl.hidden));
-            if (!detailsEl.hidden && !detailsEl.dataset.loaded) {
-              detailsEl.dataset.loaded = '1';
-              await renderSlotInfo(detailsEl, slot);
+          const bodyEl = document.createElement('div');
+          const showInfo = (open) => {
+            detailsEl.hidden = !open;
+            btnInfo.setAttribute('aria-expanded', String(open));
+            if (open) openInfoSlotIds.add(slot.id); else openInfoSlotIds.delete(slot.id);
+            if (open) renderSlotInfo(bodyEl, slot);
+          };
+          const btnCloseInfo = document.createElement('button');
+          btnCloseInfo.type = 'button';
+          btnCloseInfo.className = 'toolbar-btn';
+          btnCloseInfo.style.cssText = 'float: right; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 0 4px; font-size: var(--fs-11);';
+          btnCloseInfo.textContent = slotText('kb_info_close', 'Close');
+          btnCloseInfo.title = slotText('kb_info_close_tip', 'Close the dictionary header');
+          btnCloseInfo.addEventListener('click', (e) => { e.stopPropagation(); showInfo(false); });
+          detailsEl.appendChild(btnCloseInfo);
+          // Per-dictionary overrides: empty means the global Min and Limit apply to this dictionary
+          const filterRow = document.createElement('div');
+          filterRow.style.cssText = 'display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 4px 0;';
+          const current = getSlotFilter(slot.id);
+          const minLabel = document.createElement('span');
+          minLabel.textContent = slotText('kb_slot_min', 'Min %');
+          const minInput = document.createElement('input');
+          minInput.type = 'number';
+          minInput.min = '50';
+          minInput.max = '99';
+          minInput.placeholder = slotText('kb_slot_global', 'all');
+          minInput.value = typeof current.minScore === 'number' ? String(Math.round(current.minScore * 100)) : '';
+          minInput.style.cssText = 'width: 52px; font-size: var(--fs-11);';
+          minInput.addEventListener('change', () => {
+            const raw = minInput.value.trim();
+            const pct = Number(raw);
+            if (raw === '' || !Number.isFinite(pct) || pct < 50 || pct > 99) {
+              setSlotFilter(slot.id, { minScore: null });
+              minInput.value = '';
+            } else {
+              setSlotFilter(slot.id, { minScore: pct / 100 });
             }
           });
-          btnInfo.setAttribute('aria-expanded', 'false');
+          const limitLabel = document.createElement('span');
+          limitLabel.textContent = slotText('kb_slot_limit', 'Limit');
+          const limitSelect = document.createElement('select');
+          limitSelect.style.cssText = 'font-size: var(--fs-11);';
+          [['', slotText('kb_slot_global', 'all')], ['5', '5'], ['10', '10'], ['20', '20']].forEach(([value, text]) => {
+            const opt = document.createElement('option');
+            opt.value = value;
+            opt.textContent = text;
+            limitSelect.appendChild(opt);
+          });
+          limitSelect.value = typeof current.limit === 'number' ? String(current.limit) : '';
+          limitSelect.addEventListener('change', () => {
+            setSlotFilter(slot.id, { limit: limitSelect.value === '' ? null : Number(limitSelect.value) });
+          });
+          filterRow.append(minLabel, minInput, limitLabel, limitSelect);
+          detailsEl.appendChild(filterRow);
+          detailsEl.appendChild(bodyEl);
+          btnInfo.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showInfo(detailsEl.hidden);
+          });
+          const openNow = pendingInfoSlotIds.has(slot.id) || openInfoSlotIds.has(slot.id);
+          pendingInfoSlotIds.delete(slot.id);
+          detailsEl.hidden = !openNow;
+          btnInfo.setAttribute('aria-expanded', String(openNow));
+          if (openNow) {
+            openInfoSlotIds.add(slot.id);
+            renderSlotInfo(bodyEl, slot);
+          }
 
           itemEl.appendChild(leftContainer);
           itemEl.appendChild(rightContainer);
@@ -426,16 +535,6 @@ export async function updateSemanticStateDisplay() {
           slotsListEl.appendChild(wrapEl);
         });
       } else {
-        // No slot loaded: the section says what it is for, so it is not an empty box
-        const hint = document.createElement('ul');
-        hint.className = 'knowledge-empty-hint';
-        hint.style.cssText = 'margin: 0; padding: 4px 6px 4px 20px; font-size: var(--fs-11); line-height: 1.6; color: var(--text-muted);';
-        ['knowledge_hint_1', 'knowledge_hint_2', 'knowledge_hint_3'].forEach((key) => {
-          const item = document.createElement('li');
-          item.textContent = t(key);
-          hint.appendChild(item);
-        });
-        slotsListEl.appendChild(hint);
       }
     }
   } catch (err) {
@@ -499,6 +598,22 @@ function promptForPassword(filePath) {
   });
 }
 
+/**
+ * After a dictionary is added with the AI switch ON: fold the How section and the Embedding model body above the
+ * Collection so only their headings remain, and hide the Collection description. Only when the switch is ON.
+ */
+function foldSidebarForDictionaries() {
+  if (document.body.classList.contains('sidebar-embed-off')) return;
+  document.getElementById('sidebarHowSection')?.classList.add('collapsed');
+  document.getElementById('sidebarModelBand')?.classList.add('collapsed');
+  document.body.classList.add('sidebar-dict-added');
+}
+
+/** Loading a dictionary widens the right sidebar (policy: ui/layout/sidebarResizer.ts) */
+function widenForDictionaryLoad() {
+  void widenSidebarForDictionary();
+}
+
 export async function addKnowledgeSlot(customPath) {
   if (window.engineAPI && window.engineAPI.addKnowledgeSlot) {
     try {
@@ -514,6 +629,8 @@ export async function addKnowledgeSlot(customPath) {
       if (res && res.success) {
         if (res.data) setKnowledgeItems(res.data);
         await updateSemanticStateDisplay();
+        foldSidebarForDictionaries();
+        widenForDictionaryLoad();
         // A file that was left out the moment it was added: say so now, with the reason
         const added = Array.isArray(res.slots) ? res.slots[res.slots.length - 1] : null;
         const addedNote = added && (added.compat?.state === 'excluded' || added.compat?.state === 'unreadable') ? slotCompatNote(added) : '';
@@ -619,6 +736,8 @@ export async function importDictionary(customPaths) {
       if (res && res.success) {
         setKnowledgeItems(res.data);
         await updateSemanticStateDisplay();
+        foldSidebarForDictionaries();
+        widenForDictionaryLoad();
         resetVectorSearchResults();
         refreshLinter();
         return res;

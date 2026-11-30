@@ -62,50 +62,63 @@
       </button>
     </div>
 
-    <div class="semantic-control-container" style="margin-top: 6px; display: flex; flex-direction: column; gap: 8px;">
+    <div class="semantic-control-container" style="margin-top: 6px; display: flex; flex-direction: column; gap: 0;">
       <!-- What Vector features do, under the title: a small heading row with its own minus; a thin rule separates it from the model block -->
-      <section class="sidebar-fold">
-        <div class="sidebar-fold__head">
-          <span class="sidebar-fold__title" data-i18n="sidebar_how_title">How it works</span>
+      <section id="sidebarHowSection" class="sidebar-fold">
+        <div class="collection-group-header semantic-module-title sidebar-fold__head">
+          <span class="sidebar-fold__label">
+            <span class="material-symbols-outlined sidebar-fold__icon" aria-hidden="true">help</span>
+            <span data-i18n="sidebar_how_title">How it works</span>
+          </span>
           <button type="button" class="semantic-module-toggle" data-i18n-title="tip_module_toggle" data-i18n-aria="tip_module_toggle" aria-expanded="true"><span class="material-symbols-outlined semantic-module-toggle-open" data-svg-icon="minus" aria-hidden="true"></span><span class="material-symbols-outlined semantic-module-toggle-closed" data-svg-icon="unfold" aria-hidden="true"></span></button>
         </div>
         <div class="sidebar-fold__body">
           <p class="sidebar-module-status" data-i18n="sidebar_model_embedding_desc">How embedding works: the input and each dictionary word are placed as coordinates, cosine similarity gives a similarity score, and the candidates are sorted by it.</p>
+          <p class="sidebar-module-status sidebar-how-off-desc" data-i18n="sidebar_how_off_desc">Off: AI (vector search) stops. The steps below apply when it is on.</p>
         </div>
       </section>
-      <hr class="sidebar-rule">
       <!-- Embedding model in use: Guidelines and Knowledge search with it, so it sits above Collection. The button opens the model list of the settings page -->
-      <div class="sidebar-model-info sidebar-fold">
+      <div id="sidebarModelBand" class="sidebar-model-info sidebar-fold sidebar-band sidebar-band--model">
         <div class="collection-group-header semantic-module-title sidebar-fold__head">
-          <span data-i18n="sidebar_embedding_model_title">Embedding model</span>
+          <span class="sidebar-fold__label">
+            <span class="material-symbols-outlined sidebar-fold__icon" aria-hidden="true">neurology</span>
+            <span data-i18n="sidebar_embedding_model_title">Embedding model</span>
+          </span>
           <button type="button" class="semantic-module-toggle" data-i18n-title="tip_module_toggle" data-i18n-aria="tip_module_toggle" aria-expanded="true"><span class="material-symbols-outlined semantic-module-toggle-open" data-svg-icon="minus" aria-hidden="true"></span><span class="material-symbols-outlined semantic-module-toggle-closed" data-svg-icon="unfold" aria-hidden="true"></span></button>
         </div>
+        <p class="sidebar-module-status sidebar-embed-off-note" data-i18n="sidebar_embed_off_note">Vector search is off. Turn it on with the switch above to use the embedding model.</p>
         <div class="sidebar-fold__body">
         <div class="sidebar-model-row">
-          <div class="sidebar-model-field">
-            <span class="sidebar-model-field__label sidebar-model-field__label--item" data-i18n="sidebar_model_label">Model</span>
-            <select id="sidebarEmbeddingModelSelect" class="toolbar-select" data-i18n-title="tip_sidebar_change_embedding_model"></select>
-          </div>
-          <button type="button" id="btnSidebarChangeEmbeddingModel" class="settings-btn" data-ui="sbr:embedding-model-change" data-i18n="btn_sidebar_change_model" data-i18n-title="tip_sidebar_change_embedding_model">Change</button>
+          <select id="sidebarEmbeddingModelSelect" class="toolbar-select" data-i18n-title="tip_sidebar_change_embedding_model"></select>
+          <button type="button" id="btnSidebarChangeEmbeddingModel" class="settings-btn sidebar-model-change" data-ui="sbr:embedding-model-change" data-i18n-title="tip_sidebar_change_embedding_model"><span class="material-symbols-outlined sidebar-model-change__icon" aria-hidden="true">tune</span><span data-i18n="btn_sidebar_change_model">Change</span></button>
         </div>
-        <div class="sidebar-model-field">
+        <!-- Model details: shown only while a model is set (settingsFacade sets the value and unhides the row) -->
+        <div class="sidebar-model-field" id="sidebarEmbeddingModelDimsRow" hidden>
           <span class="sidebar-model-field__label" data-i18n="sidebar_model_dim_label">Dimensions</span>
           <span id="sidebarEmbeddingModelDims"></span>
         </div>
-        <p class="sidebar-module-status" data-i18n="sidebar_model_dim_desc">The number of values that describe one text.</p>
         </div>
       </div>
-      <hr class="sidebar-rule">
-
       <!-- Collection: the parent of the Guidelines and Knowledge cards (same name as the settings card) -->
-      <section class="collection-group sidebar-fold" data-ui="sbr:collection" aria-labelledby="collectionGroupTitle">
+      <section id="sidebarCollectionBand" class="collection-group sidebar-fold sidebar-band sidebar-band--collection" data-ui="sbr:collection" aria-labelledby="collectionGroupTitle">
         <div class="collection-group-header semantic-module-title sidebar-fold__head">
-          <span class="material-symbols-outlined collection-group-icon">format_list_bulleted</span>
-          <span class="module-title-separator semantic-module-sep">|</span>
-          <span id="collectionGroupTitle" data-i18n="sidebar_overview_title">Collection</span>
+          <span class="sidebar-fold__label">
+            <svg class="collection-group-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="4" height="16" rx="1"></rect><rect x="9" y="4" width="4" height="16" rx="1"></rect><path d="M16.5 4.5 20.5 5.5 17.5 20 13.5 19z"></path></svg>
+            <span id="collectionGroupTitle" data-i18n="sidebar_overview_title">Collection</span>
+          </span>
           <button type="button" class="semantic-module-toggle" data-i18n-title="tip_module_toggle" data-i18n-aria="tip_module_toggle" aria-expanded="true"><span class="material-symbols-outlined semantic-module-toggle-open" data-svg-icon="minus" aria-hidden="true"></span><span class="material-symbols-outlined semantic-module-toggle-closed" data-svg-icon="unfold" aria-hidden="true"></span></button>
         </div>
+        <p class="sidebar-module-status sidebar-collection-desc" data-i18n="sidebar_collection_desc">Load writing rules (Guidelines) and dictionaries (Knowledge) to use them here.</p>
+        <p class="sidebar-module-status sidebar-collection-desc-off" data-i18n="sidebar_collection_desc_off">Dictionary text search still works when off.</p>
+        <!-- Shown when the embedding model is not set yet: Collection opens once a model is set -->
+        <p class="sidebar-module-status sidebar-collection-note" data-i18n="sidebar_collection_needs_model">Set an embedding model above to use Guidelines and Knowledge.</p>
         <div class="collection-group-body sidebar-fold__body">
+        <!-- One line for both parts: Guidelines | Knowledge. Only the chosen part's body shows (dictionary.js, sidebarTab) -->
+        <div class="sidebar-tabs" role="tablist">
+          <button type="button" role="tab" class="sidebar-tab" data-sidebar-tab="guideline" data-i18n-title="sidebar_tab_guidelines"><span class="material-symbols-outlined sidebar-tab__icon" aria-hidden="true">rule_folder</span><span data-i18n="sidebar_tab_guidelines">Guidelines</span></button>
+          <button type="button" role="tab" class="sidebar-tab" data-sidebar-tab="knowledge" data-i18n-title="sidebar_tab_knowledge"><span class="material-symbols-outlined sidebar-tab__icon" aria-hidden="true">menu_book</span><span data-i18n="sidebar_tab_knowledge">Knowledge</span></button>
+          <button type="button" class="sidebar-tab" id="btnSidebarRestoreWidth" hidden data-i18n-title="sidebar_restore_width"><span class="material-symbols-outlined sidebar-tab__icon" aria-hidden="true">restart_alt</span><span data-i18n="sidebar_restore_width">Restore width</span></button>
+        </div>
       <!-- 1. Guidelines & Presets Section (Active) (card rules: module-cards.css) -->
       <div id="guidelineModuleCard" data-ui="sbr:guideline-card" class="profile-control-card semantic-module-card has-body">
         <div class="semantic-module-header" data-i18n-title="tip_section_guideline">
@@ -113,7 +126,6 @@
             <span id="profileIcon">
               <span class="material-symbols-outlined semantic-module-icon">rule_folder</span>
             </span>
-            <span class="module-title-separator semantic-module-sep">|</span>
             <span id="profileHeaderLabel" data-i18n="active_guideline_preset_label">Guidelines</span>
           </span>
           <div class="semantic-module-actions">
@@ -133,7 +145,6 @@
           </div>
           <button type="button" class="semantic-module-toggle" data-i18n-title="tip_module_toggle" data-i18n-aria="tip_module_toggle" aria-expanded="true"><span class="material-symbols-outlined semantic-module-toggle-open" data-svg-icon="minus" aria-hidden="true"></span><span class="material-symbols-outlined semantic-module-toggle-closed" data-svg-icon="unfold" aria-hidden="true"></span></button>
         </div>
-        <p id="sidebarGuidelineStatus" class="sidebar-module-status" hidden></p>
       </div>
 
       <!-- 2. Knowledge Section -->
@@ -141,7 +152,6 @@
         <div class="semantic-module-header" data-i18n-title="tip_section_slots">
           <span class="semantic-module-title">
             <span class="material-symbols-outlined semantic-module-icon">menu_book</span>
-            <span class="module-title-separator semantic-module-sep">|</span>
             <span data-i18n="knowledge_slots_label">Knowledge</span>
             <span id="knowledgeSlotsCountBadge" hidden data-i18n-title="tip_slots_count">0 Slots</span>
           </span>
@@ -159,7 +169,6 @@
           <button type="button" class="semantic-module-toggle" data-i18n-title="tip_module_toggle" data-i18n-aria="tip_module_toggle" aria-expanded="true" aria-controls="knowledgeModuleBody"><span class="material-symbols-outlined semantic-module-toggle-open" data-svg-icon="minus" aria-hidden="true"></span><span class="material-symbols-outlined semantic-module-toggle-closed" data-svg-icon="unfold" aria-hidden="true"></span></button>
         </div>
 
-        <p id="sidebarKnowledgeStatus" class="sidebar-module-status" hidden></p>
 
         <div class="semantic-module-body" id="knowledgeModuleBody">
           <!-- Dynamic Slots List (SLOT 1, SLOT 2, ...) -->
