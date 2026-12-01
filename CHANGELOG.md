@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Knowledge: a text-only dictionary (no vectors) is accepted; its entries serve text search and stay out of the vector index
+
+### Changed
+
+- Knowledge: "Search Knowledge" text search runs whenever a dictionary is loaded, with or without the Embedding switch or model
+- Knowledge: vector search keeps the Embedding switch, the model and a loaded dictionary as its conditions, checked in that order
+
 ## [0.3.115] - 2026-12-01
 
 ### Fixed
