@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.114] - 2026-12-01
+
+### Added
+
+- Selection pill: "Add info" opens a small form (term and information); the text is embedded as a passage and stored in the user notes slot (`user-notes.json` in the user data folder), which is restored at startup
+
 ## [0.3.113] - 2026-12-01
 
 ### Added
