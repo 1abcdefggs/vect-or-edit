@@ -511,11 +511,11 @@
 }
 
 /* The log gear is the last item and sits under the right panel's gear (owner 20261127).
-   Distance of the panel gear from the window edge: workspace padding 12px + panel border 1px + --sidebar-inset;
+   The panel header has no side inset now (layout.css .sidebar-header), so the gear's right edge is workspace padding 12px + panel border 1px;
    the bar already has 10px of padding, so the gear takes the rest as margin. */
 #nativeBottomBar #btnSystemQuickSettings {
   order: 99;
-  margin-right: calc(12px + 1px + var(--sidebar-inset, 14px) - 10px);
+  margin-right: calc(12px + 1px - 10px);
 }
 
 /* Bottom bar labels use the menu bar's text size and weight (header.css .menu-bar-btn) */

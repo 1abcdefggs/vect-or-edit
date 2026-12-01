@@ -177,8 +177,8 @@ export async function loadProfileFile(profilePath: string): Promise<any> {
  * Previously only a top-level array was accepted, so Generate's compiled payload
  * ({ domain, entities[] }) and schema v2 ({ concepts[] }) loaded as 0 items without an error.
  */
-export function normalizeKbPayload(payload: any): { items: any[]; format: string; skipped: number } {
-  if (Array.isArray(payload)) return { items: payload, format: 'array', skipped: 0 };
+export function normalizeKbPayload(payload: any): { items: any[]; format: string; skipped: number; textOnly: boolean } {
+  if (Array.isArray(payload)) return { items: payload, format: 'array', skipped: 0, textOnly: false };
   if (payload && Array.isArray(payload.concepts)) {
     const concepts: any[] = payload.concepts;
     let facet: string | null = null;
@@ -186,6 +186,8 @@ export function normalizeKbPayload(payload: any): { items: any[]; format: string
       const e = (c.embeddings || []).find((x: any) => Array.isArray(x.vector) && x.vector.length > 0);
       if (e) { facet = e.facet; break; }
     }
+    // No concept carries a vector: a text-only dictionary. Its items keep the text and have no vector.
+    const textOnly = concepts.length > 0 && facet === null;
     const readingBySense = new Map<string, string>();
     for (const f of Array.isArray(payload.forms) ? payload.forms : []) {
       const r = Array.isArray(f.reading) && f.reading[0] ? f.reading[0].value : undefined;
@@ -194,8 +196,8 @@ export function normalizeKbPayload(payload: any): { items: any[]; format: string
     const items: any[] = [];
     let skipped = 0;
     for (const c of concepts) {
-      const emb = (c.embeddings || []).find((e: any) => e.facet === facet && Array.isArray(e.vector) && e.vector.length > 0);
-      if (!emb) { skipped++; continue; }
+      const emb = textOnly ? null : (c.embeddings || []).find((e: any) => e.facet === facet && Array.isArray(e.vector) && e.vector.length > 0);
+      if (!textOnly && !emb) { skipped++; continue; }
       const labels: any[] = c.labels || [];
       const pref = labels.find((l) => l.kind === 'pref') || labels[0];
       const sense = (c.senses || [])[0];
@@ -211,13 +213,13 @@ export function normalizeKbPayload(payload: any): { items: any[]; format: string
         facet: c.facet || 'F.concept',
         embeddingFacet: facet,
         ...(pref && pref.provenance ? { provenance: pref.provenance } : {}),
-        vector: emb.vector
+        ...(emb ? { vector: emb.vector } : {})
       });
     }
-    return { items, format: 'concepts', skipped };
+    return { items, format: 'concepts', skipped, textOnly };
   }
-  if (payload && Array.isArray(payload.entities)) return { items: payload.entities, format: 'entities', skipped: 0 };
-  return { items: [], format: 'unknown', skipped: 0 };
+  if (payload && Array.isArray(payload.entities)) return { items: payload.entities, format: 'entities', skipped: 0, textOnly: false };
+  return { items: [], format: 'unknown', skipped: 0, textOnly: false };
 }
 
 export async function readStrippedKnowledgeItems(targetPath: string): Promise<any[]> {

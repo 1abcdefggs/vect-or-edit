@@ -139,8 +139,10 @@
   padding: 0 2px;
 }
 
+/* Inline SVG (three books): same box as the font icons */
 .collection-group-icon {
-  font-size: var(--fs-17);
+  width: var(--icon-size);
+  height: var(--icon-size);
   color: var(--accent-color, #38bdf8);
   flex-shrink: 0;
 }
