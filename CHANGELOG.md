@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.115] - 2026-12-01
+
+### Fixed
+
+- Build tooling: cross-spawn updated to 7.1.2 to fix command injection when spawning batch files on Windows (Dependabot alert 114; development dependency only)
+
 ## [0.3.114] - 2026-12-01
 
 ### Added
