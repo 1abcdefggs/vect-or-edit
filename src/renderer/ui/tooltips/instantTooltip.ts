@@ -82,6 +82,17 @@ function place(x: number, y: number): void {
   // (it does not shrink and re-wrap). It goes below the control only when there is no room above.
   const cursorClearance = Math.round(cursorSize * getTooltipGapRatio()) + CURSOR_EXTRA_MARGIN;
   const box = activeTarget?.getBoundingClientRect();
+  // Right sidebar: the box goes to the left of the sidebar, over the editor, so it never covers the sidebar's own content
+  const sidebar = activeTarget?.closest('#suggestionSidebar')?.getBoundingClientRect();
+  if (sidebar && box && sidebar.left - cursorClearance - w >= EDGE_MARGIN) {
+    const sideLeft = sidebar.left - cursorClearance - w;
+    const sideTop = Math.min(Math.max(box.top + box.height / 2 - h / 2, EDGE_MARGIN), window.innerHeight - EDGE_MARGIN - h);
+    el.style.left = `${sideLeft}px`;
+    el.style.top = `${sideTop}px`;
+    el.dataset.side = 'left';
+    el.style.setProperty('--tail-y', `${Math.min(Math.max(box.top + box.height / 2 - sideTop, 12), h - 12)}px`);
+    return;
+  }
   let left = x + cursorClearance;
   if (left + w > window.innerWidth - EDGE_MARGIN) left = window.innerWidth - EDGE_MARGIN - w;
   let top = (box ? box.top : y) - cursorClearance - h;

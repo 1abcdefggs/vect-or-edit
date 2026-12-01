@@ -196,7 +196,8 @@ export function isLocalAiReadyState() {
   return Boolean(isLocalAiReady || window.__isLocalAiModelReady);
 }
 
-export function getVectorFromWorker(text, timeoutMs = 8000) {
+/** kind: 'query' (default, a search text) or 'passage' (an entry to be stored in the Knowledge) */
+export function getVectorFromWorker(text, timeoutMs = 8000, kind = 'query') {
   return new Promise((resolve, reject) => {
     if (!embeddingWorker) {
       return reject(new Error("Worker not initialized"));
@@ -217,7 +218,7 @@ export function getVectorFromWorker(text, timeoutMs = 8000) {
     pendingRequests.set(requestId, { resolve, reject, timer });
 
     try {
-      embeddingWorker.postMessage({ text, requestId });
+      embeddingWorker.postMessage({ text, requestId, kind });
     } catch (err) {
       clearTimeout(timer);
       pendingRequests.delete(requestId);

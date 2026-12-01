@@ -635,6 +635,8 @@ export async function addKnowledgeSlot(customPath) {
         const added = Array.isArray(res.slots) ? res.slots[res.slots.length - 1] : null;
         const addedNote = added && (added.compat?.state === 'excluded' || added.compat?.state === 'unreadable') ? slotCompatNote(added) : '';
         if (addedNote) showToast(`${added.name}: ${addedNote}`, 'warning');
+        // The file type, shown on every add so the owner knows what kind of file it is
+        if (added) showToast(`${added.name}: ${t(added.textOnly ? 'slot_type_text_only' : 'slot_type_vector', { n: (added.itemCount ?? 0).toLocaleString() })}`, 'info');
         resetVectorSearchResults();
         refreshLinter();
         return res;

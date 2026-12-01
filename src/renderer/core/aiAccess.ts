@@ -27,21 +27,34 @@ export function canUseEmbedding(): boolean {
   return state.embed && state.embedConfigured;
 }
 
-/** Why "Search Knowledge" cannot run, in the order the user fixes it; null when it can. */
-export type KnowledgeSearchBlocker = 'embed_off' | 'no_model' | 'no_dictionary';
+/** Why "Search Knowledge" cannot run; null when it can. Text search needs only a dictionary; vector search is gated separately. */
+export type KnowledgeSearchBlocker = 'no_dictionary';
+
+/** Pure rule: text search runs whenever the Knowledge holds a dictionary, with or without the Embedding switch or model. */
+export function knowledgeSearchBlockerFor(input: { hasDictionary: boolean }): KnowledgeSearchBlocker | null {
+  return input.hasDictionary ? null : 'no_dictionary';
+}
+
+/** The blocker right now (the caller says whether a dictionary is loaded). */
+export function knowledgeSearchBlocker(hasDictionary: boolean): KnowledgeSearchBlocker | null {
+  return knowledgeSearchBlockerFor({ hasDictionary });
+}
+
+/** Why vector search cannot run; null when it can. Vector search keeps the Embedding switch and model conditions. */
+export type VectorSearchBlocker = 'embed_off' | 'no_model' | 'no_dictionary';
 
 /** Pure rule: the Embedding switch is ON, the model is ready and the Knowledge holds a dictionary. */
-export function knowledgeSearchBlockerFor(input: { embed: boolean; embedConfigured: boolean; hasDictionary: boolean }): KnowledgeSearchBlocker | null {
+export function vectorSearchBlockerFor(input: { embed: boolean; embedConfigured: boolean; hasDictionary: boolean }): VectorSearchBlocker | null {
   if (!input.embed) return 'embed_off';
   if (!input.embedConfigured) return 'no_model';
   if (!input.hasDictionary) return 'no_dictionary';
   return null;
 }
 
-/** The blocker right now (the caller says whether a dictionary is loaded). */
-export function knowledgeSearchBlocker(hasDictionary: boolean): KnowledgeSearchBlocker | null {
+/** The vector search blocker right now (the caller says whether a dictionary is loaded). */
+export function vectorSearchBlocker(hasDictionary: boolean): VectorSearchBlocker | null {
   const state = aiManager.getState();
-  return knowledgeSearchBlockerFor({ embed: state.embed, embedConfigured: state.embedConfigured, hasDictionary });
+  return vectorSearchBlockerFor({ embed: state.embed, embedConfigured: state.embedConfigured, hasDictionary });
 }
 
 /** Why "AI Chat & Rewrite" cannot run; null when it can. The AI chat switch comes first, then the provider and key. */

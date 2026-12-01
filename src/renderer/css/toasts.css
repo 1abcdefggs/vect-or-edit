@@ -40,7 +40,8 @@
   z-index: 10000;
   pointer-events: auto;
   /* As wide as its text, up to --wrap-width; longer text wraps and stays left-aligned */
-  width: fit-content;
+  /* max-content counts the close button too; fit-content left it hanging over the right edge */
+  width: max-content;
   max-width: min(var(--wrap-width, 75ch), calc(100vw - 32px));
   text-align: left;
   height: auto !important;

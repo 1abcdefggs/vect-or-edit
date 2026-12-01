@@ -86,6 +86,7 @@ const engineAPI: EngineAPI = {
   setGoalProfile: (customPath?: string) => ipcRenderer.invoke('engine:setGoalProfile', customPath),
   resetGoalProfile: () => ipcRenderer.invoke('engine:resetGoalProfile'),
   addKnowledgeSlot: (customPath?: string, vencPassword?: string) => ipcRenderer.invoke('engine:addKnowledgeSlot', customPath, vencPassword),
+  addUserNote: (note: { name: string; definition: string; vector: number[]; modelId?: string }) => ipcRenderer.invoke('engine:addUserNote', note),
   removeKnowledgeSlot: (slotId: string) => ipcRenderer.invoke('engine:removeKnowledgeSlot', slotId),
   clearAllKnowledgeSlots: () => ipcRenderer.invoke('engine:clearAllKnowledgeSlots'),
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),

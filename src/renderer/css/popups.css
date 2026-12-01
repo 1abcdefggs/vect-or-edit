@@ -334,3 +334,139 @@
   font-size: var(--fs-12);
   color: var(--overlay-fg);
 }
+
+/* Add information to Knowledge: the small form opened from the selection pill (editor/ui/addInfoForm.js) */
+.add-info-form {
+  position: fixed;
+  z-index: 1000;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--overlay-bg);
+  color: var(--overlay-fg);
+  border: var(--border-width) solid var(--overlay-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 20px var(--modal-shadow);
+}
+
+.add-info-form__title {
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+
+.add-info-form__label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-12);
+  color: var(--overlay-muted);
+}
+
+.add-info-form__input {
+  font: inherit;
+  font-size: var(--fs-13);
+  color: var(--overlay-fg);
+  background: transparent;
+  border: var(--border-width) solid var(--overlay-border);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+}
+
+.add-info-form__text {
+  resize: vertical;
+  min-height: 72px;
+}
+
+.add-info-form__error {
+  font-size: var(--fs-12);
+  color: var(--overlay-fg);
+}
+
+.add-info-form__row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.add-info-form__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.add-info-form__close {
+  font: inherit;
+  font-size: var(--fs-17);
+  line-height: 1;
+  color: var(--overlay-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.add-info-form__close:hover {
+  color: var(--overlay-fg);
+  background: color-mix(in srgb, var(--overlay-fg) 12%, transparent);
+}
+
+/* Buttons take the overlay colours, so the labels read on the dark and the light overlay alike */
+.add-info-form__btn {
+  font: inherit;
+  font-size: var(--fs-13);
+  color: var(--overlay-fg);
+  background: transparent;
+  border: var(--border-width) solid var(--overlay-border);
+  border-radius: var(--radius-sm);
+  padding: 5px 14px;
+  cursor: pointer;
+}
+
+.add-info-form__btn--primary {
+  border-color: color-mix(in srgb, var(--accent-color) 60%, transparent);
+  background: color-mix(in srgb, var(--accent-color) 18%, transparent);
+}
+
+.add-info-form__btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* A long selection is shown as a quote, two lines at most (the full text is the tooltip) */
+.add-info-form__quote-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.add-info-form__quote {
+  font-size: var(--fs-13);
+  color: var(--overlay-muted);
+  border-left: 3px solid color-mix(in srgb, var(--accent-color) 60%, transparent);
+  padding: 2px 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.add-info-form__input--need {
+  border-color: var(--accent-color);
+}
+
+.add-info-form__hint {
+  font-size: var(--fs-11);
+  color: var(--overlay-muted);
+}
+
+.add-info-form__hint--keys {
+  margin-right: auto;
+}
+
+.add-info-form__row {
+  align-items: center;
+}

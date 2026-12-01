@@ -3,8 +3,9 @@ import { t } from '../../core/i18n.js';
 import { insertTextIntoEditor } from '../core/editorCore.js';
 import { triggerSearchAndRender } from '../../search/vectorSearch.js';
 import { getQuickMatches, hasKnowledgeDictionary } from '../../search/dictionary.js';
-import { knowledgeSearchBlocker, llmChatBlocker } from '../../core/aiAccess.js';
+import { knowledgeSearchBlocker, llmChatBlocker, vectorSearchBlocker } from '../../core/aiAccess.js';
 import { isGoogleSearchEnabled, openGoogleSearch, openLlmChat } from '../../core/externalActions.js';
+import { openAddInfoForm } from './addInfoForm.js';
 
 export function createMenuButton({ className, title, innerHTML, onClick }) {
   const btn = document.createElement('button');
@@ -34,7 +35,7 @@ function llmChatInnerHtml(blocker, withReason = true) {
   return `<span class="material-symbols-outlined" style="font-size: var(--menu-icon-glyph, var(--icon-text-size)); color: var(--overlay-accent, #1d4ed8);">chat</span> <span style="display: flex; flex-direction: column; align-items: flex-start;"><span>${t('ctx_llm_chat_rewrite')}</span>${reason}</span>`;
 }
 
-// "Search Knowledge" needs the Embedding switch ON, a ready model and a dictionary in Knowledge; otherwise the reason is shown in text
+// Reasons in text: "Search Knowledge" needs a dictionary; the vector entry also needs the Embedding switch and model
 const BLOCKER_REASON_KEYS = {
   embed_off: 'ai_suggest_reason_embed_off',
   no_model: 'ai_suggest_reason_no_model',
@@ -89,6 +90,22 @@ export function buildPillMenu({ selectedText, onSelectCallback, onDismiss }) {
   });
   if (llmBlocker) btnLlmChat.disabled = true;
   topRow.appendChild(btnLlmChat);
+
+  // Add the user's own information about the selected text to Knowledge (needs the embedding model, not a loaded dictionary)
+  const addInfoBlocker = knowledgeSearchBlocker(true);
+  const btnAddInfo = createMenuButton({
+    className: 'pill-action-btn secondary',
+    title: addInfoBlocker === null ? t('tip_ctx_add_info') : t(BLOCKER_REASON_KEYS[addInfoBlocker]),
+    innerHTML: `${icons.plus} <span>${t('ctx_add_info_label')}</span>${blockerReasonHtml(addInfoBlocker)}`,
+    onClick: (e) => {
+      if (addInfoBlocker !== null) return;
+      const rect = e.currentTarget.closest('.custom-context-menu')?.getBoundingClientRect();
+      onDismiss();
+      openAddInfoForm({ selectedText, left: rect ? rect.left : 100, top: rect ? rect.top : 100 });
+    }
+  });
+  if (addInfoBlocker !== null) btnAddInfo.disabled = true;
+  topRow.appendChild(btnAddInfo);
 
   const btnQuickGoogle = createMenuButton({
     className: 'pill-action-btn secondary',
@@ -248,7 +265,7 @@ export function buildPatternAMenu({ selectedText, onDismiss }) {
       btnLlm.title = t(LLM_REASON_KEYS[llmBlocker]);
     }
 
-    const blocker = knowledgeSearchBlocker(hasKnowledgeDictionary());
+    const blocker = vectorSearchBlocker(hasKnowledgeDictionary());
     const btnVector = createMenuButton({
       className: 'custom-context-menu-item custom-context-menu-item-primary',
       title: t('suggest_context_menu'),
@@ -277,6 +294,20 @@ export function buildPatternAMenu({ selectedText, onDismiss }) {
       googleEntry.insertAdjacentHTML(where, arrow);
       menu.appendChild(googleEntry);
     }
+    // Add the user's own information about the selection to Knowledge (needs the embedding model, not a dictionary)
+    const addInfoBlocker = knowledgeSearchBlocker(true);
+    const addInfoEntry = createMenuButton({
+      className: 'custom-context-menu-item',
+      title: addInfoBlocker === null ? t('tip_ctx_add_info') : t(BLOCKER_REASON_KEYS[addInfoBlocker]),
+      innerHTML: `${icons.plus} <span>${t('ctx_add_info_label')}</span>`,
+      onClick: (e) => {
+        const rect = e.currentTarget.closest('.custom-context-menu')?.getBoundingClientRect();
+        onDismiss();
+        openAddInfoForm({ selectedText, left: rect ? rect.left : 100, top: rect ? rect.top : 100 });
+      }
+    });
+    if (addInfoBlocker !== null) addInfoEntry.disabled = true;
+    menu.appendChild(addInfoEntry);
     menu.appendChild(selectAllEntry);
     appendSeparator(menu);
   }

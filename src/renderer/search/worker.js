@@ -43,7 +43,7 @@ class PipelineSingleton {
 
 // Model will only be initialized when explicitly requested by the user
 self.addEventListener('message', async (event) => {
-    const { text, type, model, requestId } = event.data;
+    const { text, type, model, requestId, kind } = event.data;
     if (type === 'init') {
         // Explicit trigger for model download / initialization
         try {
@@ -86,9 +86,10 @@ self.addEventListener('message', async (event) => {
             self.postMessage({ ...x, requestId });
         });
 
-        // Query prefix comes from the model catalog (mirrors registry/facets.json)
+        // Prefixes come from the model catalog (mirrors registry/facets.json): a search text is a query, a stored entry is a passage
         const modelInfo = getEmbeddingModel(PipelineSingleton.model);
-        const formattedText = `${modelInfo?.queryPrefix ?? ''}${text}`;
+        const prefix = kind === 'passage' ? modelInfo?.passagePrefix : modelInfo?.queryPrefix;
+        const formattedText = `${prefix ?? ''}${text}`;
 
         let output = await extractor(formattedText, { pooling: 'mean', normalize: true });
 
