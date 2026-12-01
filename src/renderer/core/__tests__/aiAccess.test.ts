@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { aiManager } from '../aiStateManager.js';
-import { canUseLlm, canUseEmbedding, knowledgeSources, knowledgeSearchBlockerFor, llmChatBlockerFor } from '../aiAccess.js';
+import { canUseLlm, canUseEmbedding, knowledgeSources, knowledgeSearchBlockerFor, vectorSearchBlockerFor, llmChatBlockerFor } from '../aiAccess.js';
 
 // LLM and Embedding are independent switches, and every AI feature asks aiAccess before it runs
 describe('aiAccess (LLM / Embedding independence)', () => {
@@ -80,16 +80,25 @@ describe('aiAccess (LLM / Embedding independence)', () => {
   });
 });
 
-// "Search Knowledge" needs the Embedding switch ON, a ready model and a dictionary, reported in that order
+// "Search Knowledge" text search needs only a dictionary; the Embedding switch and model do not block it
 describe('knowledgeSearchBlockerFor', () => {
+  it('reports no_dictionary only when the Knowledge is empty', () => {
+    expect(knowledgeSearchBlockerFor({ hasDictionary: false })).toBe('no_dictionary');
+  });
+  it('returns null when a dictionary is loaded, whatever the Embedding state', () => {
+    expect(knowledgeSearchBlockerFor({ hasDictionary: true })).toBeNull();
+  });
+});
+
+// "Vector search" keeps the Embedding switch, the model and a dictionary as its conditions, in that order
+describe('vectorSearchBlockerFor', () => {
   it('reports the first missing condition', () => {
-    expect(knowledgeSearchBlockerFor({ embed: false, embedConfigured: false, hasDictionary: false })).toBe('embed_off');
-    expect(knowledgeSearchBlockerFor({ embed: false, embedConfigured: true, hasDictionary: true })).toBe('embed_off');
-    expect(knowledgeSearchBlockerFor({ embed: true, embedConfigured: false, hasDictionary: true })).toBe('no_model');
-    expect(knowledgeSearchBlockerFor({ embed: true, embedConfigured: true, hasDictionary: false })).toBe('no_dictionary');
+    expect(vectorSearchBlockerFor({ embed: false, embedConfigured: false, hasDictionary: false })).toBe('embed_off');
+    expect(vectorSearchBlockerFor({ embed: true, embedConfigured: false, hasDictionary: true })).toBe('no_model');
+    expect(vectorSearchBlockerFor({ embed: true, embedConfigured: true, hasDictionary: false })).toBe('no_dictionary');
   });
   it('returns null when all three are met', () => {
-    expect(knowledgeSearchBlockerFor({ embed: true, embedConfigured: true, hasDictionary: true })).toBeNull();
+    expect(vectorSearchBlockerFor({ embed: true, embedConfigured: true, hasDictionary: true })).toBeNull();
   });
 });
 

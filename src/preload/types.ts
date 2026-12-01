@@ -102,6 +102,8 @@ export interface KnowledgeSlot {
   name: string;
   filePath: string;
   itemCount: number;
+  /** True when the file has text only (no vectors): it serves text search and stays out of the vector index */
+  textOnly?: boolean;
   vencPassword?: string;
   compat?: KnowledgeSlotCompat;
   /** The version the file's header states; absent when the file has none (old dictionaries) */
@@ -194,6 +196,7 @@ export interface EngineAPI {
   openExternal: (url: string) => Promise<{ success: boolean; error?: string }>;
   setGoalProfile: (customPath?: string) => Promise<{ success: boolean; goal?: any; filePath?: string; error?: string }>;
   resetGoalProfile: () => Promise<{ success: boolean; goal?: null; error?: string }>;
+  addUserNote: (note: { name: string; definition: string; vector: number[]; modelId?: string }) => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; data?: any[]; noteCount?: number; error?: string; errorCode?: string }>;
   addKnowledgeSlot: (customPath?: string, vencPassword?: string) => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; data?: any[]; activeGoal?: any; error?: string; requiresPassword?: boolean; filePath?: string }>;
   removeKnowledgeSlot: (slotId: string) => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; data?: any[]; error?: string }>;
   clearAllKnowledgeSlots: () => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; data?: any[]; error?: string }>;

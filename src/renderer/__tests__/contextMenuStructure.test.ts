@@ -53,7 +53,7 @@ const state = {
 };
 
 vi.mock('../core/icons', () => ({
-  icons: { copy: 'ICON_COPY', cut: 'ICON_CUT', paste: 'ICON_PASTE', search: 'ICON_SEARCH', google: 'ICON_GOOGLE', settings: 'ICON_GEAR', externalLink: 'ICON_EXTERNAL' }
+  icons: { copy: 'ICON_COPY', cut: 'ICON_CUT', paste: 'ICON_PASTE', search: 'ICON_SEARCH', google: 'ICON_GOOGLE', plus: 'ICON_PLUS', settings: 'ICON_GEAR', externalLink: 'ICON_EXTERNAL' }
 }));
 vi.mock('../core/i18n', () => ({ t: (key: string) => key }));
 vi.mock('../editor/core/editorCore', () => ({ insertTextIntoEditor: vi.fn() }));
@@ -64,8 +64,10 @@ vi.mock('../search/dictionary', () => ({
 }));
 vi.mock('../core/aiAccess', () => ({
   knowledgeSearchBlocker: () => state.knowledgeBlocker,
+  vectorSearchBlocker: () => state.knowledgeBlocker,
   llmChatBlocker: () => state.llmBlocker
 }));
+vi.mock('../editor/ui/addInfoForm', () => ({ openAddInfoForm: vi.fn() }));
 vi.mock('../core/externalActions', () => ({
   isGoogleSearchEnabled: () => state.googleOn,
   openGoogleSearch: vi.fn(),
@@ -124,6 +126,7 @@ describe('editor right-click menu', () => {
       'sep',
       ['ctx_chat_short', 'ctx_vector_short'],
       'action_google_search',
+      'ctx_add_info_label',
       'menu_edit_select_all',
       'sep',
       ['menu_edit_undo', 'menu_edit_redo'],

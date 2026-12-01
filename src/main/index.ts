@@ -35,6 +35,7 @@ import {
   clearKnowledgeSlots,
   removeCombinedKbTempFile
 } from './engine/knowledgeManager';
+import { saveUserNote, restoreUserNotesSlot } from './engine/userNotes';
 import { handleSearchVector, handleValidateDocument } from './ipcHandlers';
 import { truncateAndNormalize } from '../shared/embeddingSpace';
 import { addUserFonts, listUserFonts, readUserFont, removeUserFont } from './userFonts';
@@ -90,6 +91,7 @@ if (!gotTheLock) {
 
     await initRustEngine();
     await removeCombinedKbTempFile();
+    await restoreUserNotesSlot();
     installPermissionPolicy();
 
     handleTrusted('app:getVersion', () => app.getVersion());
@@ -359,8 +361,9 @@ if (!gotTheLock) {
           let count = 0;
           let arr: any[] = [];
           let skippedNoVector = 0;
+          let textOnly = false;
           try {
-            let normalized: { items: any[]; skipped: number } | null = null;
+            let normalized: { items: any[]; skipped: number; textOnly: boolean } | null = null;
             if (isVenc && _vault && resolvedPassword) {
               console.log(`[App] Decrypting ${fp} with password length: ${resolvedPassword.length}`);
               const rawBuf = await fsPromises.readFile(fp);
@@ -372,14 +375,16 @@ if (!gotTheLock) {
             if (normalized) {
               arr = normalized.items;
               skippedNoVector = normalized.skipped;
+              textOnly = normalized.textOnly;
             }
           } catch (e) {
             arr = [];
           }
 
           if (Array.isArray(arr) && arr.length > 0) {
+            // A text-only dictionary is accepted: its entries serve text search, and it stays out of the vector index
             const firstItem = arr[0];
-            if (!firstItem.vector || !Array.isArray(firstItem.vector)) {
+            if (!textOnly && (!firstItem.vector || !Array.isArray(firstItem.vector))) {
               console.warn(`[App] File ${base} lacks vector embeddings.`);
               return {
                 success: false,
@@ -411,6 +416,7 @@ if (!gotTheLock) {
             name: base,
             filePath: fp,
             itemCount: count,
+            textOnly,
             ...(isVenc && resolvedPassword ? { vencPassword: resolvedPassword } : {})
           });
         }
@@ -429,6 +435,26 @@ if (!gotTheLock) {
         return { success: true, slots: knowledgeSlots, totalCount, data: allStripped, activeGoal: getActiveProfile() };
       } catch (err: any) {
         console.error('[App] Failed to add knowledge slot:', err);
+        return { success: false, error: err.message };
+      }
+    });
+
+    // One note from a selection in the editor: the renderer sends the text and its vector, the main process stores it in the user notes slot
+    handleTrusted('engine:addUserNote', async (_event, note: { name: string; definition: string; vector: number[]; modelId?: string }) => {
+      try {
+        const saved = await saveUserNote(note);
+        if (!saved.ok) return { success: false, errorCode: saved.errorCode };
+        const totalCount = await reloadCombinedKnowledgeIndex();
+        sendEngineStatus({
+          count: totalCount,
+          fileName: knowledgeSlots.map(s => s.name).join(', '),
+          profileName: getActiveProfile()?.domain_name || null
+        });
+        const allStripped: any[] = [];
+        for (const items of slotItemsCache.values()) allStripped.push(...items);
+        return { success: true, slots: knowledgeSlots, totalCount, data: allStripped, noteCount: saved.count };
+      } catch (err: any) {
+        console.error('[App] Failed to save user note:', err);
         return { success: false, error: err.message };
       }
     });
