@@ -17,7 +17,7 @@ import {
 import { requestEmbeddingModelDownload } from '../../search/searchLocalAi.js';
 import {
   REGISTRY, EMPTY_FILTERS, QUICK_LANGUAGE_CODES, MORE_LANGUAGE_RESULTS,
-  filterModels, sortModels, languageFit, languageLine, isActiveHidden, defaultContentLanguages, foldKana
+  filterModels, sortModels, languageLine, isActiveHidden, defaultContentLanguages, foldKana
 } from '../../../shared/embeddingCatalog';
 
 /** modelId -> download percentage, for models being fetched right now */
@@ -29,7 +29,6 @@ const DIMENSIONS = [['light', '≤512'], ['std', '768'], ['large', '≥1024'], [
 const SCOPES = [['one', 'ep_scope_one'], ['few', 'ep_scope_few'], ['many', 'ep_scope_many'], ['unknown', 'ep_unknown']];
 const USES = [['retrieval', 'ep_task_retrieval'], ['similarity', 'ep_task_similarity'], ['code', 'ep_task_code'], ['unknown', 'ep_task_unverified']];
 const SORTS = [['fit', 'ep_sort_fit'], ['downloads', 'ep_sort_downloads'], ['dimensions', 'ep_sort_dimensions'], ['size', 'ep_sort_size'], ['name', 'ep_sort_name']];
-const FIT_KEYS = { full: 'ep_fit_full', partial: 'ep_fit_partial', none: 'ep_fit_none', unknown: 'ep_fit_check', unselected: 'ep_fit_unselected' };
 
 /** One picker per container: its state and the nodes that are redrawn */
 const pickers = new WeakMap();
@@ -181,16 +180,16 @@ function modelRows(model, ctx) {
   if (downloading.has(model.id)) row.classList.add('is-loading');
 
   const nameCell = el('td', 'ep-cell-name');
-  nameCell.append(el('div', 'ep-model-id', model.id));
-  const fit = languageFit(model, ctx.state.languages);
-  nameCell.append(el('span', `ep-fit-badge is-${fit}`, t(FIT_KEYS[fit])));
   const toggle = button(t(expanded ? 'ep_hide_details' : 'ep_show_details'), () => {
     if (expanded) ctx.state.expanded.delete(model.id);
     else ctx.state.expanded.add(model.id);
     ctx.redraw();
   }, 'ep-chip ep-detail-toggle');
   toggle.setAttribute('aria-expanded', String(expanded));
-  nameCell.append(toggle);
+  // The model name and the details toggle share one line: the toggle sits at the right end of the name
+  const nameLine = el('div', 'ep-name-line');
+  nameLine.append(el('div', 'ep-model-id', model.id), toggle);
+  nameCell.append(nameLine);
 
   row.append(
     nameCell,

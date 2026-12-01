@@ -67,6 +67,18 @@
 
 ## What's New
 
+### v0.3.116 (2026-12-01)
+
+- Embedding model list in Settings: the model in use is tinted, not inverted; the model name and the table text are 16px; each model takes one line, with the details toggle at its right end.
+- The language-fit badge is removed from the list. The language-fit sort is kept.
+
+### v0.3.112 – v0.3.115 (2026-11-27 – 2026-12-01)
+
+- Knowledge: Guidelines and Knowledge are tabs in the Collection; a dictionary info panel opens after a dictionary is added.
+- Knowledge: per-dictionary score threshold and result limit, set in the info panel.
+- Knowledge: the sidebar widens when a dictionary is loaded; changing the embedding model asks for confirmation.
+- Selection pill: "Add info" stores a user note for the selected term.
+
 ### v0.3.97 – v0.3.111 (2026-11-26 – 2026-11-27)
 
 - Editor right-click menu rebuilt in one component: Copy, Cut and Paste on one line, Undo and Redo, Select All, Search Knowledge (was "AI Suggest"), the right panel as one Show/Hide toggle, and "Search with Google" with a setting to hide it. With no selection, the word under the pointer is selected first.

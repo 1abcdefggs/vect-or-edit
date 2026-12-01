@@ -186,7 +186,7 @@
 .ep-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--fs-12);
+  font-size: var(--fs-16);
 }
 
 .ep-table th {
@@ -208,7 +208,16 @@
 }
 
 .ep-cell-name { min-width: 0; }
-.ep-detail-toggle { margin-top: 4px; }
+/* Model name on the left, details toggle at the right end, one line */
+.ep-name-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ep-name-line .ep-model-id { min-width: 0; }
+.ep-detail-toggle { flex-shrink: 0; }
 
 .ep-detail { padding: 10px 14px 14px; }
 
@@ -224,42 +233,10 @@
 
 .ep-model-id {
   font-family: var(--font-mono, ui-monospace, Consolas, monospace);
-  font-size: var(--fs-12);
+  font-size: var(--fs-16);
   font-weight: 600;
   color: var(--text-main);
   overflow-wrap: anywhere;
-}
-
-.ep-fit-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: var(--fs-12);
-  border: var(--border-width) solid transparent;
-}
-
-.ep-fit-badge.is-full {
-  color: var(--success-color);
-  border-color: var(--success-color);
-}
-
-.ep-fit-badge.is-partial {
-  color: var(--ep-partial);
-  border-color: var(--ep-partial);
-}
-
-.ep-fit-badge.is-none {
-  color: var(--ep-none);
-  border-color: var(--ep-none);
-}
-
-.ep-fit-badge.is-unknown {
-  color: var(--text-muted);
-  border: var(--border-width) dashed var(--border-color);
-}
-
-.ep-fit-badge.is-unselected {
-  color: var(--text-muted);
 }
 
 .ep-state {
