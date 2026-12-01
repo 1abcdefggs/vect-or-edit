@@ -16,6 +16,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Knowledge: "Search Knowledge" text search runs whenever a dictionary is loaded, with or without the Embedding switch or model
 - Knowledge: vector search keeps the Embedding switch, the model and a loaded dictionary as its conditions, checked in that order
 
+## [0.3.116] - 2026-12-01
+
+### Changed
+
+- Settings: the model in use is tinted with the accent colour instead of inverted, so its name and details stay readable in dark theme
+- Settings: the embedding model table text is 16px, and the model name is 16px
+- Settings: the language-fit badge is removed from the model list; the language-fit sort stays
+- Settings: the details toggle sits at the right end of the model name line, so each model takes one line
+
+### Removed
+
+- Settings: the language-fit badge styles in the embedding picker
+
 ## [0.3.115] - 2026-12-01
 
 ### Fixed

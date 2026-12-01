@@ -21,9 +21,7 @@
   box-shadow: inset 0 0 0 var(--sel-edge-width) var(--sel-edge);
 }
 
-/* Provider-like list cards, catalogue rows, dropdown items: the same boxed selection.
-   The model table's row in use is not inverted: a dark row read as a group heading (model-list.css) */
-.ep-model-row.is-active > td,
+/* Provider-like list cards, dropdown items: the same boxed selection */
 .ui-select-option.is-selected {
   background: var(--sel-surface);
   color: var(--sel-on-surface);
@@ -31,10 +29,19 @@
   box-shadow: inset 0 0 0 var(--sel-edge-width) var(--sel-edge);
 }
 
-.ep-model-row.is-active:hover > td,
 .ui-select-option.is-selected:hover {
   background: var(--sel-surface);
   color: var(--sel-on-surface);
+}
+
+/* The model table's row in use is tinted, not inverted: an inverted row reads as a group heading (model-list.css).
+   Same tint as the model list (--ml-active-bg); the text keeps the window colours. */
+.ep-model-row.is-active > td,
+.ep-model-row.is-active:hover > td {
+  background: color-mix(in srgb, var(--accent-color) 12%, var(--bg-primary));
+  color: var(--text-main);
+  border-color: var(--sel-edge);
+  box-shadow: inset 0 0 0 var(--sel-edge-width) var(--sel-edge);
 }
 
 /* The settings tabs use the selected surface */
