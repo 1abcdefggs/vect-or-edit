@@ -9,7 +9,8 @@ import { readStorage, writeStorage } from '../../core/storage.js';
 export const SCROLLBAR_BASE_PX = 6;
 export const SCROLLBAR_SCALES = { '0.5': 0.5, '1': 1, '2': 2, '3': 3 };
 const DEFAULT_SCALE = '3';
-const NEUTRAL_THUMB = 'rgba(255, 255, 255, 0.3)';
+// Neutral thumb per theme, defined in variables.css (--scrollbar-neutral), so the same setting works in light and dark
+const NEUTRAL_THUMB = 'var(--scrollbar-neutral)';
 
 export function getScrollbarScale() {
   try {
