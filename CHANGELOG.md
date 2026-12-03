@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Light mode: the scrollbar colour setting now also applies in light mode, with the accent colour as the default and grey as the option.
 - Knowledge: "Search Knowledge" text search runs whenever a dictionary is loaded, with or without the Embedding switch or model
 - Knowledge: vector search keeps the Embedding switch, the model and a loaded dictionary as its conditions, checked in that order
 
