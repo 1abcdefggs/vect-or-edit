@@ -7,6 +7,9 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const GAP = 8;
 const EDGE = 12;
+// Offset from the pointer, so a large mouse cursor does not sit on the text: right and below the tip of the arrow
+const POINTER_DX = 20;
+const POINTER_DY = 28;
 
 let bubble = null;
 let boundOnce = false;
@@ -44,7 +47,8 @@ function ensureBubble() {
   return bubble;
 }
 
-function show(button) {
+/** point: the mouse position when the tip opens by hover; null for keyboard focus, which places the tip under the icon. */
+function show(button, point) {
   const el = ensureBubble();
   el.textContent = button.dataset.infoText || '';
   el.classList.add('is-measuring');
@@ -52,10 +56,21 @@ function show(button) {
   const anchor = button.getBoundingClientRect();
   const { offsetWidth: w, offsetHeight: h } = el;
 
-  // Below the icon, left edges aligned; above it when there is no room below; kept inside the window
-  let top = anchor.bottom + GAP;
-  if (top + h > window.innerHeight - EDGE) top = anchor.top - GAP - h;
-  const left = Math.min(Math.max(EDGE, anchor.left - 8), window.innerWidth - w - EDGE);
+  let left;
+  let top;
+  if (point) {
+    // Right and below the pointer; flipped to the left or up when there is no room
+    left = point.x + POINTER_DX;
+    top = point.y + POINTER_DY;
+    if (left + w > window.innerWidth - EDGE) left = point.x - POINTER_DX - w;
+    if (top + h > window.innerHeight - EDGE) top = point.y - POINTER_DY - h;
+  } else {
+    // Below the icon, left edges aligned; above it when there is no room below
+    top = anchor.bottom + GAP;
+    if (top + h > window.innerHeight - EDGE) top = anchor.top - GAP - h;
+    left = anchor.left - 8;
+  }
+  left = Math.min(Math.max(EDGE, left), window.innerWidth - w - EDGE);
   el.style.top = `${Math.max(EDGE, top)}px`;
   el.style.left = `${left}px`;
   el.classList.remove('is-measuring');
@@ -72,9 +87,9 @@ function bindOnce() {
   if (boundOnce) return;
   boundOnce = true;
   const buttonOf = (e) => (e.target instanceof Element ? e.target.closest('.info-tip__button') : null);
-  document.addEventListener('mouseover', (e) => { const b = buttonOf(e); if (b) show(b); });
+  document.addEventListener('mouseover', (e) => { const b = buttonOf(e); if (b) show(b, { x: e.clientX, y: e.clientY }); });
   document.addEventListener('mouseout', (e) => { const b = buttonOf(e); if (b) hide(b); });
-  document.addEventListener('focusin', (e) => { const b = buttonOf(e); if (b) show(b); });
+  document.addEventListener('focusin', (e) => { const b = buttonOf(e); if (b) show(b, null); });
   document.addEventListener('focusout', (e) => { const b = buttonOf(e); if (b) hide(b); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') hide(document.querySelector('.info-tip__button[aria-describedby]'));
