@@ -45,6 +45,11 @@
   font-size: var(--fs-17);
 }
 
+/* An inline svg sits on the text baseline, which moves the glyph off the centre of the 24px button; block display centres it */
+.semantic-module-toggle svg {
+  display: block;
+}
+
 .semantic-module-toggle-closed,
 .semantic-module-card.collapsed .semantic-module-toggle-open {
   display: none;
