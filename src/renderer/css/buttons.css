@@ -367,18 +367,26 @@ button.btn-phi {
 
 /* Duplicate and new tab: icon only (the name is in the tooltip), the same box as the close button */
 .btn-tab-duplicate {
-  padding: 0 6px;
+  padding: 0;
 }
 
 /* New tab: icon and label, so it reads as an action (new tab, new file) */
 .btn-tab-new {
   gap: 4px;
-  padding: 0 8px;
+  padding: 0 6px;
   font-size: var(--fs-12);
   white-space: nowrap;
 }
 .btn-tab-duplicate {
   margin-right: -4px;
+}
+
+/* Icon size of the duplicate and new tab buttons: the box is 20px high, so 16px fits inside its border */
+.editor-tab-bar { --tab-btn-icon-size: 16px; }
+.btn-tab-duplicate svg,
+.btn-tab-new svg {
+  width: var(--tab-btn-icon-size);
+  height: var(--tab-btn-icon-size);
 }
 
 .startup-logo {
