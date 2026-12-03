@@ -1,6 +1,7 @@
 :root {
   --bg-primary: #101a2a;
   --bg-secondary: #1a2435;
+  --scrollbar-neutral: rgba(255, 255, 255, 0.3);
   --header-bg: #09131d;
   --header-fg: #f8fafc;
   --header-height: 38px;
@@ -105,6 +106,8 @@
   --overlay-invert-accent: #60a5fa;
   --overlay-invert-hover: rgba(241, 245, 249, 0.1);
   --bg-primary: #edf3f9;
+  /* Scrollbar thumb when the active colour is off (ui/appearance/scrollbarStyle.js): 45% black is about 3.3:1 on #f5f5f5 */
+  --scrollbar-neutral: rgba(0, 0, 0, 0.45);
   --bg-secondary: #ffffff;
   --header-bg: #dfeaf5;
   --header-fg: #123;
@@ -260,12 +263,8 @@
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }
 
-:root.light-theme ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.18);
-}
-
 :root.light-theme ::-webkit-scrollbar-thumb:hover {
-  background: rgba(99, 102, 241, 0.4);
+  background: rgba(99, 102, 241, 0.6);
 }
 
 /* Startup loader: a band of light passes over the letters from left to right (delay per letter is set by --i) */
