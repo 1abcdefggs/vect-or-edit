@@ -697,9 +697,15 @@
 .key-tone-areas li { display: inline-flex; align-items: center; gap: 4px; }
 .key-tone-areas .material-symbols-outlined { font-size: var(--fs-16); }
 
+/* Settings description box: one tone and one rule for the area sentence under the top tabs and the card section descriptions */
+:root { --settings-note-bg: color-mix(in srgb, var(--text-main) 6%, var(--bg-primary)); }
+
 /* Card Section Description */
 .card-section-desc {
   margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--settings-note-bg);
   font-size: var(--fs-15);
   color: var(--text-muted);
   line-height: 1.5;
