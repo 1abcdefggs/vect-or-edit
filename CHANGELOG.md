@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.124] - 2026-12-04
+
+### Changed
+
+- Help: the settings help text includes the "Files outside working folders" setting
+
 ## [0.3.123] - 2026-12-04
 
 ### Changed
