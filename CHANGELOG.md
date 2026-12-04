@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.119] - 2026-12-04
+
+### Added
+
+- Storage: the app reads a data location marker and recognises a portable layout (a `Data` folder beside `App`) before start-up
+
+### Changed
+
+- Storage: one module now decides every app data path
+- Storage: temporary files go to the `tmp` folder in the app data folder, which is emptied on start
+- Storage: portable mode is detected from the folder layout instead of the portable launcher environment variable
+
 ## [0.3.118] - 2026-12-04
 
 Includes the changes of 0.3.117, which had no section of its own.

@@ -1,14 +1,15 @@
 /**
- * @api-source electron: app, dialog
+ * @api-source electron: dialog
  * @api-table  local: electron_main_modules_map.csv
  * @api-check  2026-11-19 (checked against the breaking-changes page; skill electron-api)
  */
-import { dialog, app } from 'electron';
+import { dialog } from 'electron';
 import crypto from 'node:crypto';
 import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import { getMainWindow } from './windowManager';
 import { mainT } from './i18n';
+import { fontsDir } from './storageRoots';
 import {
   FONT_EXTENSIONS, FONT_MAX_COUNT, checkFontFile, parseStoredFont, storedFontName, type FontFileProblem
 } from '../shared/userFontFile';
@@ -26,7 +27,7 @@ export interface AddFontsResult {
   rejected: Array<{ name: string; problem: FontFileProblem | 'limit' | 'error' }>;
 }
 
-export const fontsDir = () => path.join(app.getPath('userData'), 'fonts');
+export { fontsDir };
 
 export async function listUserFonts(): Promise<UserFont[]> {
   let names: string[] = [];
