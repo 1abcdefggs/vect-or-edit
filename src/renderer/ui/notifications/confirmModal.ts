@@ -23,6 +23,8 @@ export interface ChoiceModalOptions extends Omit<ConfirmModalOptions, 'confirmTe
   choices: ModalChoice[];
   /** When set, a checkbox with this label sits in the footer. Read it with showChoiceModalWithCheckbox. */
   checkboxLabel?: string;
+  /** Extra controls shown under the message */
+  content?: HTMLElement;
 }
 
 export interface ChoiceModalResult {
@@ -97,20 +99,21 @@ export function showChoiceModalWithCheckbox(options: ChoiceModalOptions): Promis
     setText('confirmTitle', title);
     setText('confirmMessage', options.message);
     // A question that already fits in the title needs no body
-    if (!options.message && !options.detail) {
+    if (!options.message && !options.detail && !options.content) {
       modalOverlay.querySelector<HTMLElement>('.modal-body')!.style.display = 'none';
     }
     if (options.detail) {
       setText('confirmDetail', options.detail);
       modalOverlay.querySelector<HTMLElement>('#confirmDetail')!.style.display = 'block';
     }
+    if (options.content) modalOverlay.querySelector('.modal-body')!.appendChild(options.content);
     modalOverlay.querySelector('#btnConfirmClose')?.setAttribute('title', t('tip_close'));
 
     const footer = modalOverlay.querySelector<HTMLElement>('#confirmFooter')!;
     let checkbox: HTMLInputElement | null = null;
     if (options.checkboxLabel) {
       const checkLabel = document.createElement('label');
-      checkLabel.style.cssText = 'display: flex; align-items: center; gap: 6px; margin-right: auto; font-size: var(--fs-13); color: var(--text-muted); cursor: pointer;';
+      checkLabel.className = 'confirm-check-row confirm-check-row--footer';
       checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.id = 'confirmDontShowAgain';

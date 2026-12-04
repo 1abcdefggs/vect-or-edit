@@ -2,6 +2,7 @@ import { tabs, activeTabId, renderTabs, switchTab, createNewTab } from '../tabs/
 import { triggerAdaptiveAutoSave } from '../ui/autoSaveManager.js';
 import { updateStatusBar } from '../ui/statusBarManager.js';
 import { getMonaco } from '../core/editorCore.js';
+import { remapMovedPaths } from '../../ui/workspace/movedPaths';
 
 /**
  * Exports all active tabs, contents, and editor states into a .vectorspace bundle.
@@ -57,6 +58,12 @@ export async function importWorkspaceBundle(rawJson) {
     const monaco = getMonaco() || (typeof window !== 'undefined' ? window.monaco : null);
     if (!monaco?.editor) {
       throw new Error('Monaco editor is not initialized');
+    }
+
+    // A bundle may name files that have since moved into a working folder: point them there before anything saves
+    const stored = data.tabs.map(item => item.filePath).filter(Boolean);
+    if (stored.length > 0 && window.engineAPI?.resolveMovedFiles) {
+      remapMovedPaths(await window.engineAPI.resolveMovedFiles(stored), data.tabs);
     }
 
     // Dispose existing tab models

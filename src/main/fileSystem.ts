@@ -12,6 +12,7 @@ import { getMainWindow } from './windowManager';
 import { checkFolderName, type FolderNameProblem } from '../shared/folderName';
 import { formatOfName } from '../shared/documentFormat';
 import { createSavePathAllowlist } from './savePathAllowlist';
+import { listTopFiles, moveTopFiles, readAnswer, writeAnswer, chooseFolderName, recordMoves, findMovedCopies } from './workspaceMigration';
 import { configDir, secretsDir, dataDir, defaultWorkspaceRoot, dataRoot } from './storageRoots';
 
 // Paths the user chose in a dialog during this run; only these may be overwritten without asking again (see savePathAllowlist.ts)
@@ -364,6 +365,65 @@ export async function restoreDefaultWorkspace(): Promise<WorkspaceResult> {
   } catch (err: any) {
     return { success: false, error: err.message };
   }
+}
+
+const migrationStateFile = (): string => path.join(configDir(), 'workspace-migration.json');
+const moveRecordFile = (): string => path.join(configDir(), 'workspace-moves.json');
+
+/** The working folder name in the app language; a folder made under the other language is reused */
+function earlierFolderName(workspace: string, language: unknown): string {
+  const [first, second] = language === 'ja' ? ['ja', 'en'] : ['en', 'ja'];
+  return chooseFolderName(workspace, [first, second].map((l) => mainT('main_earlier_documents_folder', l)));
+}
+
+async function migrationWorkspace(): Promise<{ success: true; path: string } | { success: false; error?: string }> {
+  const ws = await getDefaultWorkspace(false);
+  return ws.success && ws.path ? { success: true, path: ws.path } : { success: false, error: ws.error };
+}
+
+/** Files at the top of the save folder, for the offer to move them into a working folder. */
+export async function getTopFiles(language: unknown) {
+  const ws = await migrationWorkspace();
+  if (!ws.success) return ws;
+  const files = await listTopFiles(ws.path);
+  // The start-up offer is made only for documents, and only until the user has answered once
+  const offer = files.documents.length > 0 && (await readAnswer(migrationStateFile(), ws.path)) === null;
+  return { success: true as const, ...files, offer, folderName: earlierFolderName(ws.path, language) };
+}
+
+export async function moveTopFilesToFolder(confirmed: unknown, language: unknown) {
+  const ws = await migrationWorkspace();
+  if (!ws.success) return ws;
+  const names = Array.isArray(confirmed) ? confirmed.filter((n): n is string => typeof n === 'string') : [];
+  const result = await moveTopFiles(ws.path, earlierFolderName(ws.path, language), names);
+  // Open tabs follow their files, so they keep saving without a dialog
+  result.moved.forEach(({ to }) => savePaths.approveFile(to));
+  try {
+    await recordMoves(moveRecordFile(), result.moved);
+    // A failed file leaves the offer open for the next start
+    if (result.failed.length === 0) await writeAnswer(migrationStateFile(), ws.path, 'done');
+  } catch (err) {
+    // The files have moved: the renderer must still learn where they are
+    console.warn('[Migration] Could not record the move:', err);
+  }
+  return { success: true as const, ...result };
+}
+
+export async function declineTopFilesMove() {
+  const ws = await migrationWorkspace();
+  if (!ws.success) return ws;
+  await writeAnswer(migrationStateFile(), ws.path, 'declined');
+  return { success: true as const };
+}
+
+/** Where missing paths went. A moved copy is writable without a dialog only if its old place was. */
+export async function resolveMovedFiles(paths: unknown) {
+  const asked = Array.isArray(paths) ? paths.filter((p): p is string => typeof p === 'string' && path.isAbsolute(p)) : [];
+  // Approves the save folder, so that the old places count as approved
+  await getDefaultWorkspace(false);
+  const found = await findMovedCopies(moveRecordFile(), asked);
+  found.filter(({ from }) => savePaths.isApproved(from)).forEach(({ to }) => savePaths.approveFile(to));
+  return found;
 }
 
 export async function loadSettings() {

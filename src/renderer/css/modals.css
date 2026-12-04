@@ -2537,3 +2537,30 @@
 :root.light-theme .first-run-dialog .first-run-later .shortcut-group .shortcut-badge {
   border-color: #909090;
 }
+
+/* Confirm dialog: a check row, and a list of file names */
+.confirm-check-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.confirm-check-row--footer {
+  margin-right: auto;
+  font-size: var(--fs-13);
+  color: var(--text-muted);
+}
+
+.confirm-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 40vh;
+  overflow-y: auto;
+  word-break: break-all;
+}
+
+.confirm-file-heading {
+  font-weight: 600;
+}

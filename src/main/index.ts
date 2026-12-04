@@ -44,7 +44,7 @@ import { addUserFonts, listUserFonts, readUserFont, removeUserFont } from './use
 import { cancelSend } from './ai/sendCancel';
 import { fetchClaudeSemanticSuggest, fetchGeminiSemanticSuggest, fetchOpenAISemanticSuggest, fetchLLMEmbedding, listGeminiModels, listOpenAIModels, listClaudeModels, isApiKeyProvider, saveApiKey, hasStoredApiKey, clearApiKey } from './ai/aiServices';
 import { createWindow, getMainWindow, saveColorMode } from './windowManager';
-import { saveFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData } from './fileSystem';
+import { saveFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData, getTopFiles, moveTopFilesToFolder, declineTopFilesMove, resolveMovedFiles } from './fileSystem';
 import { getCursorBaseSize } from './cursorSize';
 import { installEgressPolicy } from './net/egressPolicy';
 
@@ -163,6 +163,11 @@ if (!gotTheLock) {
     handleTrusted('app:resetDefaultWorkspace', () => resetDefaultWorkspace());
     handleTrusted('app:snapshotDefaultWorkspace', () => snapshotOpeningWorkspace());
     handleTrusted('app:restoreDefaultWorkspace', () => restoreDefaultWorkspace());
+
+    handleTrusted('app:getTopFiles', (_event, language: unknown) => getTopFiles(language));
+    handleTrusted('app:moveTopFiles', (_event, names: unknown, language: unknown) => moveTopFilesToFolder(names, language));
+    handleTrusted('app:resolveMovedFiles', (_event, paths: unknown) => resolveMovedFiles(paths));
+    handleTrusted('app:declineTopFilesMove', () => declineTopFilesMove());
 
     handleTrusted('app:loadSettings', () => loadSettings());
     handleTrusted('app:saveSettings', (_event, settings) => saveSettings(settings));
