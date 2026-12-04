@@ -5,23 +5,27 @@ import { setDocumentFormat, announceOpenedEncoding } from '../../editor/ui/statu
 import appLogoUrl from '../../assets/icon.png';
 import { applyI18n } from '../../core/i18n';
 
+/** Fills every version badge (header, about, setup, startup). Called at startup and again when the setup opens. */
+export function fillVersionBadges() {
+  if (!window.engineAPI?.getAppVersion) return;
+  window.engineAPI.getAppVersion().then((version) => {
+    if (!version) return;
+    const label = `v${version}`;
+    const badgeEls = ['appVersionBadge', 'aboutVersionBadge', 'setupVersionBadge', 'startupVersionBadge'];
+    for (const id of badgeEls) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = label;
+    }
+  }).catch(() => {});
+}
+
 export function initTopBarRenderer() {
   const appLogoEl = document.getElementById('appLogoIcon');
   if (appLogoEl && appLogoUrl) {
     appLogoEl.src = appLogoUrl;
   }
 
-  if (window.engineAPI?.getAppVersion) {
-    window.engineAPI.getAppVersion().then((version) => {
-      if (!version) return;
-      const label = `v${version}`;
-      const badgeEls = ['appVersionBadge', 'aboutVersionBadge', 'setupVersionBadge', 'startupVersionBadge'];
-      for (const id of badgeEls) {
-        const el = document.getElementById(id);
-        if (el) el.textContent = label;
-      }
-    }).catch(() => {});
-  }
+  fillVersionBadges();
 
   const copyAllIconEl = document.getElementById('copyAllIcon');
   if (copyAllIconEl) copyAllIconEl.innerHTML = icons.copy;

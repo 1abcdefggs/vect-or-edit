@@ -255,6 +255,8 @@ async function ensureAutoSaveTarget(tab) {
 
 export function triggerAdaptiveAutoSave(tab, immediate = false) {
   if (!isAutoSaveEnabled() || !tab || !tab.model) return;
+  // The guide waits for the user's own Save, so typing in it never creates a file
+  if (tab.isWelcomeTab && !tab.filePath) return;
 
   if (!tab.filePath) {
     ensureAutoSaveTarget(tab);

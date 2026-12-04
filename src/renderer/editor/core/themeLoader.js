@@ -227,7 +227,10 @@ export function getThemePreview(themeSetting, face = null) {
   const colors = data?.colors || {};
   const rules = data?.rules || [];
   const fromRule = (name) => {
-    const rule = rules.find((r) => r.foreground && String(r.token || '').split(' ').some((t) => t === name || t.startsWith(`${name}.`)));
+    // An exact token wins over a scope that only starts with the name: "string.comment" must not stand in for "string"
+    const withColor = rules.filter((r) => r.foreground);
+    const rule = withColor.find((r) => String(r.token || '').split(' ').includes(name))
+      || withColor.find((r) => String(r.token || '').split(' ').some((t) => t.startsWith(`${name}.`)));
     return rule ? `#${String(rule.foreground).replace(/^#/, '')}` : null;
   };
   const foreground = colors['editor.foreground'] || '#d4d4d4';

@@ -176,15 +176,15 @@ export interface WorkspaceResult {
 }
 
 // AppData subdirectories for organized storage
-function configDir(): string {
+export function configDir(): string {
   return path.join(app.getPath('userData'), 'config');
 }
 
-function secretsDir(): string {
+export function secretsDir(): string {
   return path.join(app.getPath('userData'), 'secrets');
 }
 
-function dataDir(): string {
+export function dataDir(): string {
   return path.join(app.getPath('userData'), 'data');
 }
 

@@ -106,7 +106,9 @@ export function createNewTab(title = null, initialContent = null, filePath = nul
     title: tabTitle,
     model,
     filePath,
-    isDirty: false
+    isDirty: false,
+    // The guide is not autosaved until the user saves it once (Save keeps it, closing it unsaved removes it)
+    isWelcomeTab
   };
 
   tabs.push(tabObj);

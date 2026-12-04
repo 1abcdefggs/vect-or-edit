@@ -113,6 +113,7 @@ const engineAPI: EngineAPI = {
   },
   querySemantics: (query: string, context?: string) => ipcRenderer.invoke('semantics:query', query, context),
   getAppVersion: () => ipcRenderer.invoke('app:getVersion'),
+  getStartupStatus: () => ipcRenderer.invoke('app:getStartupStatus'),
   getUserDataPath: () => ipcRenderer.invoke('app:getUserDataPath'),
   getThirdPartyNotices: () => ipcRenderer.invoke('app:getThirdPartyNotices')
 };

@@ -245,7 +245,9 @@
 .settings-tab-desc {
   display: block;
   margin: 0;
-  padding: 6px var(--spacing-md, 16px) 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--settings-note-bg);
   font-size: var(--fs-15);
   line-height: 1.5;
   color: var(--text-muted);
@@ -960,7 +962,7 @@
   flex-wrap: wrap;
   gap: 4px 12px;
   margin: 0;
-  font-size: var(--fs-28);
+  font-size: var(--fs-20);
   font-weight: 600;
   line-height: 1.3;
   color: var(--text-main);
@@ -1002,7 +1004,7 @@
 .first-run-hint {
   display: block;
   margin: 0;
-  font-size: var(--fs-12);
+  font-size: var(--fs-18);
   line-height: 1.5;
   color: var(--text-muted);
 }
@@ -1107,7 +1109,7 @@
   border: 1.5px solid var(--border-color);
   border-radius: 8px;
   background: var(--bg-primary, transparent);
-  font-size: var(--fs-15);
+  font-size: var(--fs-18);
   font-weight: 600;
   color: var(--text-main);
   cursor: pointer;
@@ -1332,7 +1334,7 @@
   border: var(--border-width) solid var(--border-color);
   border-radius: 999px;
   background: var(--bg-card);
-  font-size: var(--fs-12);
+  font-size: var(--fs-18);
   font-weight: 600;
   color: var(--text-main);
   cursor: pointer;
@@ -1421,6 +1423,11 @@
   border-radius: 3px;
 }
 
+/* Setup theme names share the body text size (18px); the settings page cards keep their own size */
+#setupThemeCards .theme-card-name {
+  font-size: var(--fs-18);
+}
+
 .theme-card-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1465,7 +1472,7 @@
   padding: 0 18px;
   border: 1.5px solid var(--border-color);
   border-radius: 10px;
-  font-size: var(--fs-15);
+  font-size: var(--fs-18);
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1482,7 +1489,7 @@
 
 .first-run-setting-title {
   margin: 0 0 2px;
-  font-size: var(--fs-16);
+  font-size: var(--fs-20);
   font-weight: 600;
   color: var(--text-main);
 }
@@ -1535,6 +1542,17 @@
 
 #setupAutoSaveDetails[hidden] {
   display: none;
+}
+
+/* Setup AutoSave frame: text, the open/close label and the ON/OFF words follow the setup's 18px text size (other places keep their own sizes) */
+.first-run-setting-box,
+.first-run-setting-box .first-run-setting-text,
+.first-run-setting-box .first-run-disclosure {
+  font-size: var(--fs-18);
+}
+
+.first-run-setting-box .toggle-switch-word {
+  font-size: var(--fs-18);
 }
 
 /* The pause in seconds: a sentence with a number field inside it */
@@ -1958,7 +1976,7 @@
 }
 
 .setup-ai-optional .first-run-hint {
-  font-size: var(--fs-12);
+  font-size: var(--fs-18);
 }
 
 
@@ -1985,9 +2003,14 @@
 .first-run-later {
   display: block;
   margin: 0;
-  font-size: var(--fs-14);
+  font-size: var(--fs-18);
   line-height: 1.5;
   color: var(--text-secondary);
+}
+
+/* The intro line sits 20px below the body's top edge; the space under it is twice that (40px = 12px row gap + 28px) */
+.first-run-intro {
+  margin-bottom: 28px;
 }
 
 .first-run-later .material-symbols-outlined {
@@ -2019,7 +2042,7 @@
   min-height: 44px;
   padding: 0 18px;
   border-radius: 8px;
-  font-size: var(--fs-15);
+  font-size: var(--fs-18);
   cursor: pointer;
 }
 
@@ -2090,7 +2113,7 @@
 }
 
 .first-run-nav-label {
-  font-size: var(--fs-15);
+  font-size: var(--fs-18);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -2308,4 +2331,209 @@
   outline: 2px solid var(--accent, #38bdf8);
   outline-offset: 2px;
   transition: outline-color 0.4s;
+}
+
+/* Setup step tabs: the names are 20px, and the current step's name takes the accent colour so the place is visible at a glance */
+#setupStepTabs .step-tabs__label {
+  font-size: var(--fs-20);
+}
+
+#setupStepTabs .step-tabs__button.is-current .step-tabs__label {
+  color: var(--accent-color);
+}
+
+/* Setup headings: the info icon is larger (the button 32px, the icon 22px); the settings page keeps its size */
+.first-run-body .info-tip__button {
+  width: 32px;
+  height: 32px;
+}
+
+.first-run-body .info-tip__icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* Step 1 headings: the label area is one fixed column (9.5em, the width of "Display language"); the text sits at the left
+   and the info icon at its right end, so the three icons line up */
+/* STEP 2 folder tree: the same monospace tree as the start screen, at the setup text size */
+.setup-save-tree {
+  font-size: var(--fs-16);
+  margin: 12px 0 0;
+}
+
+/* Setup heading component (used by every step): the label area holds the title and its info tip, and the title does not wrap */
+.first-run-heading > .first-run-label-area {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+
+/* STEP 1 aligns its info tips in one column, so its label area has a fixed width */
+[data-setup-step="1"] .first-run-heading > .first-run-label-area {
+  flex: 0 0 9.5em;
+}
+
+/* Setup step tabs: no coloured progress fill along the top edge; the current step is shown by its name only */
+#setupStepTabs .step-tabs__fill {
+  display: none;
+}
+
+/* Setup dialog areas: the header (step tabs) and the footer take the page colour a little, the body stays the card colour.
+   Mixed with the page colour, so the light card does not turn grey behind the text in light mode */
+#setupStepTabs {
+  background: color-mix(in srgb, var(--bg-primary) 35%, var(--bg-card));
+  border-bottom-color: transparent;
+}
+
+.first-run-body {
+  background: color-mix(in srgb, #ffffff 4%, var(--bg-card));
+}
+
+.first-run-footer {
+  background: color-mix(in srgb, var(--bg-primary) 35%, var(--bg-card));
+  border-top-color: transparent;
+}
+
+/* Setup next button: the small "Next" caption above the step name is left out. The element stays, so the script can still fill it */
+#btnSetupNextCaption {
+  display: none;
+}
+
+/* Keyboard shortcut as a badge (setup footer line): a small key cap after the word */
+.first-run-later .shortcut-badge {
+  display: inline-block;
+  margin: 0 2px;
+  padding: 0 6px;
+  border: var(--border-width) solid var(--border-color);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--bg-secondary);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.85em;
+  line-height: 1.5;
+  vertical-align: 1px;
+}
+
+/* The "+" between two key caps: it says the keys are pressed together */
+.first-run-later .shortcut-plus {
+  margin: 0 2px;
+}
+
+/* The whole key combination is one darker badge; each key is a keycap inside it, as on a keyboard */
+/* The text inside sits on the same baseline as the sentence; the box has equal space above and below */
+.first-run-later .shortcut-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0 4px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-primary) 60%, var(--bg-secondary));
+  vertical-align: baseline;
+}
+
+.first-run-later .shortcut-group .shortcut-badge {
+  margin: 0;
+  padding: 0 6px;
+  border: var(--border-width) solid var(--border-color);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: color-mix(in srgb, #ffffff 8%, var(--bg-secondary));
+  color: var(--text-main);
+}
+
+/* The gear sits 2px lower, so its centre matches the text of the sentence */
+.first-run-later .shortcut-group .settings-key-icon {
+  position: relative;
+  top: 2px;
+}
+
+/* Step 1 headings take the settings page heading look: an accent icon before the title, no square marker.
+   The icon size is the settings heading icon size */
+.first-run-heading::before {
+  display: none;
+}
+
+/* The setup heading icons are 24px (the settings token is 18px, the same as the label; the settings page itself is not changed) */
+.first-run-heading > .first-run-heading-icon {
+  font-size: var(--fs-24);
+  color: var(--accent-color);
+}
+
+/* Setup primary button (next, finish): transparent, an accent edge, white label. The dark card gives the label the contrast */
+/* The label follows the text colour of the mode: white on the dark card, dark on the light card */
+.first-run-footer .first-run-btn-primary {
+  background: transparent;
+  border: 2px solid var(--accent-color);
+  color: var(--text-main);
+}
+
+.first-run-footer .first-run-btn-primary:hover {
+  background: color-mix(in srgb, var(--accent-color) 16%, transparent);
+}
+
+/* Light mode: the setup card is an off-white instead of pure white, which glares at this size.
+   The body keeps the card colour (no extra white on top); the header and footer mix in the page colour as before */
+:root.light-theme .first-run-dialog {
+  background: #f5f5f5;
+}
+
+:root.light-theme .first-run-body {
+  background: transparent;
+}
+
+:root.light-theme #setupStepTabs,
+:root.light-theme .first-run-footer {
+  background: #e8e8e8;
+}
+
+/* Light mode: the selected segment label is #fefefe, not pure white, which is too strong on the light card */
+:root.light-theme .first-run-dialog .first-run-segment-option:has(input:checked) {
+  color: #fefefe;
+}
+
+/* Light mode: unselected choice rows (STEP 2 and 3) are white with the grey edge, like the buttons and theme cards */
+:root.light-theme .first-run-dialog .first-run-choice:not(:has(input:checked)) {
+  background: #ffffff;
+  border-color: #909090;
+}
+
+/* Light mode hover: unselected buttons, theme cards and choice rows darken their grey edge; the face stays white */
+:root.light-theme .first-run-dialog .first-run-choice-button:not(:has(input:checked)):hover,
+:root.light-theme .first-run-dialog .theme-card:not([aria-pressed="true"]):hover,
+:root.light-theme .first-run-dialog .first-run-choice:not(:has(input:checked)):hover {
+  border-color: #4b5563;
+}
+
+/* Light mode: the Quit link is a selectable item in the footer, so it uses the main text colour and a heavier weight */
+:root.light-theme .first-run-dialog .first-run-btn-quiet {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+/* Light mode: the primary footer button (Save location) is white instead of transparent, so its outline sits on a white face */
+:root.light-theme .first-run-footer .first-run-btn-primary {
+  background: #ffffff;
+}
+
+/* Light mode: controls (choice buttons, theme cards, text inputs) are pure white, so they stand out from the off-white body */
+:root.light-theme .first-run-dialog .first-run-choice-button:not(:has(input:checked)),
+:root.light-theme .first-run-dialog .theme-card:not([aria-pressed="true"]),
+:root.light-theme .first-run-dialog .first-run-input {
+  background: #ffffff;
+}
+
+/* Light mode: areas have no dividing lines; unselected buttons and items get a slightly darker grey 1px edge.
+   The selected item keeps its accent edge from selection.css */
+:root.light-theme .first-run-dialog .first-run-choice-button:not(:has(input:checked)),
+:root.light-theme .first-run-dialog .theme-card:not([aria-pressed="true"]),
+:root.light-theme .first-run-dialog .first-run-input,
+:root.light-theme .first-run-dialog .first-run-choice-buttons,
+:root.light-theme .first-run-dialog .first-run-segment,
+:root.light-theme .first-run-dialog .first-run-later .shortcut-group .shortcut-badge {
+  border-color: #909090;
 }

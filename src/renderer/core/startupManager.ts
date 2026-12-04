@@ -1,6 +1,7 @@
 import { initAiSetup, showAiSetupModal, markSetupEditorReady } from '../ui/ai/aiSetupController.js';
 import { STORAGE_KEYS } from './constants';
 import { readStorage } from './storage.js';
+import { renderStartupTree } from './startupTree';
 
 let isSetupShown = false;
 let isSetupDone = true;
@@ -24,6 +25,7 @@ function announceWhenVisible(): void {
  * never restored from .settings.json (see LOCAL_ONLY_KEYS in settingsState.js).
  */
 export function initStartupFlow(): void {
+  void renderStartupTree();
   if (isSetupShown) return;
   isSetupShown = true;
 

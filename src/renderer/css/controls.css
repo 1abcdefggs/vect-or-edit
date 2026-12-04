@@ -264,8 +264,8 @@
 
 /* The connector: a thin line that ends in an arrow; both take the accent color once the step before it is passed */
 .step-tabs__line {
-  flex: 1 1 auto;
-  min-width: 28px;
+  /* A fixed length, so every connector is the same length whatever the step names are */
+  flex: 0 0 40px;
   display: flex;
   align-items: center;
   color: var(--border-color);
@@ -524,7 +524,8 @@
   border-radius: 50%;
   background: transparent;
   color: var(--text-muted);
-  cursor: help;
+  /* The pointer stays the normal arrow: a changed cursor on the icon read as a separate help action */
+  cursor: default;
   transition: color 120ms ease, background 120ms ease;
 }
 
@@ -550,7 +551,8 @@
   z-index: 100001;
   box-sizing: border-box;
   width: max-content;
-  max-width: 320px;
+  /* Wide enough for a tip's longest point on a normal window, so the points do not wrap; narrower only when the window is narrow */
+  max-width: min(560px, calc(100vw - 32px));
   /* A line break in the text starts a new line, so a tip can list its points one under the other */
   white-space: pre-line;
   padding: 10px 14px;
@@ -558,10 +560,20 @@
   border-radius: 10px;
   background: var(--bg-secondary);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  font-size: var(--fs-13);
+  font-size: var(--fs-16);
   line-height: 1.65;
   color: var(--text-main);
   pointer-events: none;
+}
+
+/* 18px when the window has room for the wider tip; 16px on narrow windows. The 1024px threshold is an assumption, not measured */
+@media (min-width: 1024px) {
+  .info-tip__bubble {
+    font-size: var(--fs-18);
+  }
+}
+
+.info-tip__bubble {
   opacity: 0;
   visibility: hidden;
   transform: translateY(4px);

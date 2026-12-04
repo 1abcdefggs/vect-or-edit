@@ -85,7 +85,7 @@ export function sanitizeEntries(input: unknown, maxCount = MAX_APPEND_BATCH): St
   });
 }
 
-function logDir(): string {
+export function logDir(): string {
   return path.join(app.getPath('userData'), LOG_DIR_NAME);
 }
 

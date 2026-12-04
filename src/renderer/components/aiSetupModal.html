@@ -13,10 +13,20 @@
     <nav id="setupStepTabs"></nav>
 
     <div class="first-run-body">
+      <!-- Shown on every step, above the first choice: the place to change the choices later is read before any choice is made -->
+      <p class="first-run-later first-run-intro">
+        <span data-i18n="setup_footer_before">You can change this later in</span>
+        <span class="shortcut-group">
+          <span class="material-symbols-outlined settings-key-icon" aria-hidden="true">settings</span>
+          <span data-i18n="setup_footer_after">Settings</span>
+          <kbd class="shortcut-badge">Ctrl</kbd><span class="shortcut-plus" aria-hidden="true">+</span><kbd class="shortcut-badge">,</kbd>
+        </span>
+        <span data-i18n="setup_footer_tail"></span>
+      </p>
       <!-- Step 1: language and theme (applied immediately) -->
       <section class="first-run-step first-run-step--fill" data-setup-step="1" data-ui="stp:step-appearance">
         <div class="first-run-section first-run-section--row" role="group" aria-labelledby="setupLangLabel">
-          <h2 class="first-run-heading"><span id="setupLangLabel" data-i18n="common_language">Display language</span><span data-info-tip="setting_language_desc"></span></h2>
+          <h2 class="first-run-heading"><span class="material-symbols-outlined first-run-heading-icon" aria-hidden="true">text_fields</span><span class="first-run-label-area"><span id="setupLangLabel" data-i18n="common_language">Display language</span><span data-info-tip="setting_language_desc"></span></span></h2>
           <!-- A two-position switch: the thumb slides to the chosen side (English left, Japanese right) -->
           <div class="first-run-segment" role="radiogroup" aria-labelledby="setupLangLabel" data-ui="stp:lang">
             <label class="first-run-segment-option" data-i18n-title="tip_setup_lang_en"><input data-tip-exempt="its label carries the tip" type="radio" name="setup_lang" value="en" checked><span data-i18n="lang_name_en">English</span></label>
@@ -28,7 +38,7 @@
         <hr class="first-run-divider">
 
         <div class="first-run-section first-run-section--row" role="group" aria-labelledby="setupModeLabel">
-          <h2 class="first-run-heading"><span id="setupModeLabel" data-i18n="color_mode_label">Appearance</span><span data-info-tip="setup_info_color_mode"></span></h2>
+          <h2 class="first-run-heading"><span class="material-symbols-outlined first-run-heading-icon" aria-hidden="true">dark_mode</span><span class="first-run-label-area"><span id="setupModeLabel" data-i18n="color_mode_label">Appearance</span><span data-info-tip="setup_info_color_mode"></span></span></h2>
           <!-- A three-position switch, the same control as the language one: System, Light, Dark -->
           <div class="first-run-segment first-run-segment--three" role="radiogroup" aria-labelledby="setupModeLabel" data-ui="stp:mode">
             <label class="first-run-segment-option" data-i18n-title="tip_setup_mode_system"><input data-tip-exempt="its label carries the tip" type="radio" name="setup_mode" value="system" checked><span data-i18n="color_mode_system">System</span></label>
@@ -41,7 +51,7 @@
         <hr class="first-run-divider">
 
         <div class="first-run-section" role="group" aria-labelledby="setupThemeLabel">
-          <h2 class="first-run-heading"><span id="setupThemeLabel" data-i18n="common_theme">Theme</span><span data-info-tip="setup_info_theme"></span></h2>
+          <h2 class="first-run-heading"><span class="material-symbols-outlined first-run-heading-icon" aria-hidden="true">palette</span><span class="first-run-label-area"><span id="setupThemeLabel" data-i18n="common_theme">Theme</span><span data-info-tip="setup_info_theme"></span></span></h2>
           <!-- One card per theme, drawn from the theme files (setupThemeCards in aiSetupController.js) -->
           <div id="setupThemeCards" class="theme-card-grid" data-ui="stp:theme"></div>
         </div>
@@ -50,7 +60,7 @@
       <!-- Step 2: save location and AutoSave -->
       <section class="first-run-step first-run-step--fill" data-setup-step="2" hidden data-ui="stp:step-saving">
         <div class="first-run-section">
-          <h2 class="first-run-heading"><span data-i18n="setup_save_location_label">Save location</span><span data-info-tip="setup_info_save"></span></h2>
+          <h2 class="first-run-heading"><span class="material-symbols-outlined first-run-heading-icon" aria-hidden="true">folder</span><span class="first-run-label-area"><span data-i18n="setup_save_location_label">Save location</span><span data-info-tip="setup_info_save"></span></span></h2>
           <p class="first-run-hint" data-i18n="setup_save_location_desc">Documents you create in VectOrEdit will be saved to this folder.</p>
           <div class="first-run-save-box">
             <div class="first-run-path" data-save-name-field>
@@ -70,46 +80,13 @@
           </div>
         </div>
 
+        <pre id="setupSaveTree" class="startup-tree setup-save-tree" aria-hidden="true"></pre>
+
         <hr class="first-run-divider">
 
-        <!-- The format new documents start in. The Markdown card shows its own title as "## heading" and can be switched to the
-             rendered view (same renderer as the editor preview); the Text card stays as plain text. -->
-        <div class="first-run-section" role="group" aria-labelledby="setupFormatLabel">
-          <h2 class="first-run-heading">
-            <span id="setupFormatLabel" data-i18n="setup_format_heading">File format</span>
-            <span data-info-tip="setup_info_format"></span>
-          </h2>
-          <div class="first-run-choice-row" role="radiogroup" aria-labelledby="setupFormatLabel">
-            <div class="first-run-choice first-run-choice--detail" id="setupFormatCardMarkdown" data-ui="stp:format">
-              <input type="radio" id="setupFormatMarkdown" name="setup_format" value="markdown" checked data-tip-exempt="the choice card beside it names and explains the option">
-              <div class="first-run-choice-text">
-                <label for="setupFormatMarkdown" class="first-run-choice-title">
-                  <span class="first-run-md-marker" aria-hidden="true">## </span><span data-i18n="setup_format_markdown">Markdown</span> <code class="first-run-code">.md</code>
-                </label>
-                <span class="first-run-hint" data-i18n="setup_format_markdown_hint">Write with symbols; see it formatted in a preview.</span>
-                <div class="first-run-sample">
-                  <pre id="setupSampleMarkdownSource" class="first-run-sample-source"></pre>
-                  <div id="setupSampleMarkdownView" class="markdown-preview first-run-sample-view" hidden></div>
-                </div>
-              </div>
-              <span class="first-run-choice-mark material-symbols-outlined" aria-hidden="true">check</span>
-              <button type="button" id="btnSetupSampleToggle" class="first-run-sample-toggle" aria-pressed="false" data-i18n-title="tip_setup_sample_toggle">
-                <svg class="first-run-sample-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-                <span id="setupSampleToggleLabel"></span>
-              </button>
-            </div>
-            <div class="first-run-choice first-run-choice--detail" id="setupFormatCardText" data-ui="stp:format">
-              <input type="radio" id="setupFormatText" name="setup_format" value="text" data-tip-exempt="the choice card beside it names and explains the option">
-              <div class="first-run-choice-text">
-                <label for="setupFormatText" class="first-run-choice-title"><span data-i18n="setup_format_text">Text</span> <code class="first-run-code">.txt</code></label>
-                <span class="first-run-hint" data-i18n="setup_format_text_hint">Plain sentences, no symbols.</span>
-                <div class="first-run-sample">
-                  <pre id="setupSampleText" class="first-run-sample-source"></pre>
-                </div>
-              </div>
-              <span class="first-run-choice-mark material-symbols-outlined" aria-hidden="true">check</span>
-            </div>
-          </div>
+        <!-- Auto save: the switch and its details. The file format is explained in the How to use guide -->
+        <div class="first-run-section" role="group" aria-labelledby="setupAutoSaveHeading">
+          <h2 class="first-run-heading"><span class="material-symbols-outlined first-run-heading-icon" aria-hidden="true">save</span><span class="first-run-label-area"><span id="setupAutoSaveHeading" data-i18n="setup_autosave_heading">Auto save</span></span></h2>
 
           <div class="first-run-setting-box">
             <div class="first-run-setting-head">
@@ -155,29 +132,7 @@
             </h2>
             <p class="first-run-hint" data-i18n="embedding_what">Finds dictionary entries that match what you write, on this PC. Your text is not sent out.</p>
 
-          <div class="first-run-setting">
-            <div class="first-run-choice-row" role="radiogroup" aria-labelledby="setupEmbedLabel">
-              <span id="setupEmbedLabel" class="first-run-setting-text">
-                <span class="first-run-check-title" data-i18n="setup_ai_embed_question">Install the embedding model?</span>
-                <span class="first-run-hint" data-i18n="setup_ai_embed_hint">Used for dictionary suggestions. Downloads once, then works offline.</span>
-              </span>
-              <div class="first-run-choice-buttons" data-ui="stp:embed">
-                <label class="first-run-choice-button">
-                  <input type="radio" name="setup_embed" value="yes" data-tip-exempt="true">
-                  <span data-i18n="setup_ai_embed_yes">Yes</span>
-                </label>
-                <label class="first-run-choice-button">
-                  <input type="radio" name="setup_embed" value="no" data-tip-exempt="true">
-                  <span data-i18n="setup_ai_embed_no">No</span>
-                </label>
-              </div>
-              <p class="first-run-hint" id="setupEmbedChoiceHint" data-i18n="setup_ai_embed_choose_first" hidden>Choose Yes or No to continue.</p>
-              <p id="setupLocalNotice" class="first-run-notice" role="status">
-                <span class="material-symbols-outlined" aria-hidden="true">info</span>
-                <span id="setupLocalNoticeText"></span>
-              </p>
-            </div>
-          </div>
+          <p class="first-run-hint" data-i18n="setup_ai_embed_later">You can install it later, the first time you use this feature.</p>
           <dl class="first-run-facts">
             <dt data-i18n="setup_ai_fact_model">Model</dt>
             <dd>
@@ -230,12 +185,6 @@
 
     <div class="first-run-footer">
       <div class="first-run-footer-info">
-        <!-- One sentence with the gear where the word "Settings" is -->
-        <p class="first-run-later">
-          <span data-i18n="setup_footer_before">You can change this later in</span>
-          <span class="material-symbols-outlined settings-key-icon" aria-hidden="true">settings</span>
-          <span data-i18n="setup_footer_after">Settings (Ctrl+,)</span>
-        </p>
         <!-- Only while the editor is still loading; empty (and hidden) once it is ready -->
         <span id="setupLoadStatus" class="first-run-status" role="status" aria-live="polite"></span>
       </div>
