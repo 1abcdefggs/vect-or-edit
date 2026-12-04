@@ -12,6 +12,7 @@ import { getMainWindow } from './windowManager';
 import { checkFolderName, type FolderNameProblem } from '../shared/folderName';
 import { formatOfName } from '../shared/documentFormat';
 import { createSavePathAllowlist } from './savePathAllowlist';
+import { configDir, secretsDir, dataDir, defaultWorkspaceRoot } from './storageRoots';
 
 // Paths the user chose in a dialog during this run; only these may be overwritten without asking again (see savePathAllowlist.ts)
 const savePaths = createSavePathAllowlist();
@@ -175,18 +176,8 @@ export interface WorkspaceResult {
   error?: string;
 }
 
-// AppData subdirectories for organized storage
-export function configDir(): string {
-  return path.join(app.getPath('userData'), 'config');
-}
-
-export function secretsDir(): string {
-  return path.join(app.getPath('userData'), 'secrets');
-}
-
-export function dataDir(): string {
-  return path.join(app.getPath('userData'), 'data');
-}
+// AppData subdirectories for organized storage (their places are decided in storageRoots.ts)
+export { configDir, secretsDir, dataDir };
 
 // Ensure AppData subdirectories exist
 async function ensureAppDataDirs(): Promise<void> {
@@ -203,13 +194,6 @@ async function ensureAppDataDirs(): Promise<void> {
 
 // The chosen save folder lives in userData, not in the folder itself: .settings.json is read from that folder.
 const WORKSPACE_LOCATION_FILE = 'workspace-location.json';
-
-// The built-in save folder under the OS Documents folder (control/specs/DEFAULT_WORKSPACE_SPEC.md).
-const DEFAULT_WORKSPACE_DIRNAME = 'VectOrEdit';
-
-function builtInWorkspacePath(): string {
-  return path.join(app.getPath('documents'), DEFAULT_WORKSPACE_DIRNAME);
-}
 
 async function readChosenWorkspacePath(): Promise<string | null> {
   try {
@@ -263,7 +247,7 @@ ensureAppDataDirs().then(() => migrateOldAppDataLayout()).catch(err => {
 export async function getDefaultWorkspace(createIfMissing?: boolean): Promise<WorkspaceResult> {
   try {
     let chosen = await readChosenWorkspacePath();
-    let workspacePath = chosen || builtInWorkspacePath();
+    let workspacePath = chosen || defaultWorkspaceRoot();
     let exists = fs.existsSync(workspacePath);
 
     if (!exists && createIfMissing) {
@@ -275,7 +259,7 @@ export async function getDefaultWorkspace(createIfMissing?: boolean): Promise<Wo
         if (!chosen) throw err;
         console.warn(`[Workspace] Chosen save folder is unavailable, using the built-in one: ${workspacePath}`, err);
         chosen = null;
-        workspacePath = builtInWorkspacePath();
+        workspacePath = defaultWorkspaceRoot();
         await fsPromises.mkdir(workspacePath, { recursive: true });
         exists = true;
       }
@@ -298,7 +282,7 @@ async function persistWorkspacePath(dir: string) {
   await fsPromises.access(dir, fs.constants.W_OK);
 
   const pointer = path.join(configDir(), WORKSPACE_LOCATION_FILE);
-  if (path.resolve(dir).toLowerCase() === path.resolve(builtInWorkspacePath()).toLowerCase()) {
+  if (path.resolve(dir).toLowerCase() === path.resolve(defaultWorkspaceRoot()).toLowerCase()) {
     await fsPromises.rm(pointer, { force: true });
   } else {
     await fsPromises.mkdir(configDir(), { recursive: true });

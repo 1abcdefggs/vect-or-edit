@@ -1,15 +1,16 @@
 /**
- * @api-source electron: app, net, safeStorage
+ * @api-source electron: net, safeStorage
  * @api-table  local: electron_main_modules_map.csv
  * @api-check  2026-11-21 (safe-storage page read; async methods only; skill electron-api)
  */
-import { app, net, safeStorage } from 'electron';
+import { net, safeStorage } from 'electron';
 import { GoogleGenAI } from '@google/genai';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isValidGeminiModelId, toGeminiModelInfo, type GeminiModelInfo } from '../../shared/geminiModels';
 import { AI_HOSTS, withAiEgress } from '../net/egressPolicy';
 import { AI_SEND_TIMEOUT_MS, abortAfterTimeout, timeoutMessage } from './sendTimeout';
+import { secretsDir } from '../storageRoots';
 import { beginSend, CANCELLED_MESSAGE } from './sendCancel';
 
 export type { GeminiModelInfo };
@@ -31,9 +32,6 @@ export function isApiKeyProvider(value: unknown): value is ApiKeyProvider {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(API_KEY_FILES, value);
 }
 
-function secretsDir(): string {
-  return path.join(app.getPath('userData'), 'secrets');
-}
 
 function apiKeyPath(provider: ApiKeyProvider): string {
   return path.join(secretsDir(), API_KEY_FILES[provider]);

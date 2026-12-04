@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, nativeTheme, shell } from 'electron';
 import { bindLoggerToWindow, captureRendererConsole } from './logger';
+import { configDir } from './storageRoots';
 import { handleTrusted, isTrustedUrl, setTrustedRenderer } from './ipcSecurity';
 
 let mainWindowInstance: BrowserWindow | null = null;
@@ -27,7 +28,7 @@ export type ColorMode = 'system' | 'light' | 'dark';
 const COLOR_MODES: readonly ColorMode[] = ['system', 'light', 'dark'];
 
 function startupFilePath(): string {
-  return path.join(app.getPath('userData'), 'config', 'startup-appearance.json');
+  return path.join(configDir(), 'startup-appearance.json');
 }
 
 /** The mode the user chose last time, written by the renderer. Unknown or missing means 'system'. */

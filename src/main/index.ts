@@ -12,6 +12,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
 
+import { applyStorageRoots, prepareTempDir } from './storageRoots';
 import { initLogger, exportLogBacklog } from './logger';
 import { appendToCurrentSession, saveSnapshot, listSessions, readSession, pruneOldSessions } from './logStore';
 import { initRustEngine, getEngine, getVault, isRustBinaryLoaded } from './engine/rustEngine';
@@ -66,6 +67,8 @@ function sendEngineStatus(fields: { count: number; fileName: string; profileName
 }
 
 initLogger();
+// Before the lock and app ready: userData cannot move later
+applyStorageRoots();
 if (app.isPackaged) {
   app.commandLine.appendSwitch('disable-logging');
 }
@@ -75,6 +78,7 @@ const gotTheLock = app.requestSingleInstanceLock({ appVersion: app.getVersion() 
 if (!gotTheLock) {
   app.quit();
 } else {
+  prepareTempDir();
   app.on('second-instance', (_event, _commandLine, _workingDirectory, _additionalData) => {
     const mainWindow = getMainWindow();
     if (mainWindow) {

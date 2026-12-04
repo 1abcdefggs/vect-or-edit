@@ -7,13 +7,12 @@ import electronUpdater from 'electron-updater';
 const { autoUpdater } = electronUpdater;
 import { BrowserWindow } from 'electron';
 import { handleTrusted } from './ipcSecurity';
+import { installMode } from './storageRoots';
 
 // Fake update events for UI testing. Enabled only when explicitly requested.
 const SIMULATE_UPDATER = process.env.VECTOR_UPDATER_SIMULATE === '1';
 
 // The portable build cannot replace itself. It only notifies, and the user downloads from the release page.
-// electron-builder's portable launcher sets PORTABLE_EXECUTABLE_FILE.
-const IS_PORTABLE = Boolean(process.env.PORTABLE_EXECUTABLE_FILE);
 export const RELEASES_URL = 'https://github.com/vect-organization/vect-or-edit/releases/latest';
 
 export function setupAutoUpdater(mainWindow: BrowserWindow) {
@@ -25,7 +24,7 @@ export function setupAutoUpdater(mainWindow: BrowserWindow) {
   });
 
   autoUpdater.on('update-available', (info) => {
-    mainWindow.webContents.send('updater:status', { status: 'available', version: info.version, portable: IS_PORTABLE, url: RELEASES_URL });
+    mainWindow.webContents.send('updater:status', { status: 'available', version: info.version, portable: installMode() === 'portable', url: RELEASES_URL });
   });
 
   autoUpdater.on('update-not-available', () => {
@@ -54,7 +53,7 @@ export function setupAutoUpdater(mainWindow: BrowserWindow) {
   });
 
   handleTrusted('updater:download', async () => {
-    if (IS_PORTABLE && !SIMULATE_UPDATER) {
+    if (installMode() === 'portable' && !SIMULATE_UPDATER) {
       throw new Error('Portable build cannot self-update. Download the new version from the release page.');
     }
     if (SIMULATE_UPDATER) {

@@ -1,13 +1,17 @@
 /**
+ * @api-source electron: app
+ * @api-table  local: electron_main_modules_map.csv
+ * @api-check  2026-12-04 (checked against the breaking-changes page; skill electron-api)
+ */
+/**
  * What the start screen shows: which install is running and which app folders exist.
  * Only checks that the paths exist; nothing is created or changed here.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
-import { configDir, secretsDir, dataDir, getDefaultWorkspace } from './fileSystem';
-import { logDir } from './logStore';
-import { fontsDir } from './userFonts';
+import { getDefaultWorkspace } from './fileSystem';
+import { configDir, secretsDir, dataDir, logDir, fontsDir, installMode } from './storageRoots';
 import { userNotesPath } from './engine/userNotes';
 
 export type StartupItemKey = 'app' | 'userData' | 'config' | 'secrets' | 'logs' | 'fonts' | 'data' | 'notes' | 'workspace' | 'settings';
@@ -19,7 +23,7 @@ export interface StartupItem {
 }
 
 export interface StartupStatus {
-  /** 'portable' when electron-builder's portable launcher started the app, otherwise 'installed' */
+  /** 'portable' when a Data folder sits beside the App folder of the running exe (storageRoots.ts) */
   installMode: 'installed' | 'portable';
   items: StartupItem[];
 }
@@ -27,7 +31,6 @@ export interface StartupStatus {
 const exists = (p: string): boolean => Boolean(p) && fs.existsSync(p);
 
 export async function getStartupStatus(): Promise<StartupStatus> {
-  const installMode = process.env.PORTABLE_EXECUTABLE_FILE ? 'portable' : 'installed';
   const ws = await getDefaultWorkspace(false).catch(() => null);
   const wsPath = ws?.path ?? '';
   const entries: Array<[StartupItemKey, string]> = [
@@ -43,7 +46,7 @@ export async function getStartupStatus(): Promise<StartupStatus> {
     ['settings', wsPath ? path.join(wsPath, '.settings.json') : ''],
   ];
   return {
-    installMode,
+    installMode: installMode(),
     items: entries.map(([key, p]) => ({ key, path: p, exists: exists(p) })),
   };
 }

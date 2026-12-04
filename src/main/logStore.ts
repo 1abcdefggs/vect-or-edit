@@ -1,9 +1,4 @@
 /**
- * @api-source electron: app
- * @api-table  local: electron_main_modules_map.csv
- * @api-check  2026-11-19 (checked against the breaking-changes page; skill electron-api)
- */
-/**
  * Saved logs (main process). The renderer sends log entries; this module validates them, removes secrets,
  * and writes them under userData/logs. Each app start writes one session file (JSON Lines).
  *
@@ -14,10 +9,10 @@
  * - Files are only read or deleted when they match SESSION_RE and are regular files (no symlinks).
  * - Batch sizes, session size and read size are capped.
  */
-import { app } from 'electron';
 import fs from 'fs';
 import path from 'path';
 import { randomBytes } from 'crypto';
+import { logDir } from './storageRoots';
 
 export type StoredLevel = 'INFO' | 'WARN' | 'ERROR';
 
@@ -35,7 +30,6 @@ export interface LogSessionInfo {
   bytes: number;
 }
 
-const LOG_DIR_NAME = 'logs';
 const SESSION_RE = /^session-\d{8}-\d{6}-[0-9a-f]{6}\.jsonl$/;
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_APPEND_BATCH = 500;
@@ -85,9 +79,7 @@ export function sanitizeEntries(input: unknown, maxCount = MAX_APPEND_BATCH): St
   });
 }
 
-export function logDir(): string {
-  return path.join(app.getPath('userData'), LOG_DIR_NAME);
-}
+export { logDir };
 
 function ensureLogDir(): string {
   const dir = logDir();
