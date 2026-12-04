@@ -5,11 +5,11 @@ vi.mock('../src/renderer/core/i18n.js', () => ({ i18n: {} }));
 import { saveTextToFile } from '../src/renderer/editor/io/fileIO.js';
 
 describe('saveTextToFile', () => {
-  let saveFile;
+  let exportFile;
 
   beforeEach(() => {
-    saveFile = vi.fn(async () => ({ success: true, filePath: 'C:\\docs\\note.md' }));
-    globalThis.window = { engineAPI: { saveFile } };
+    exportFile = vi.fn(async () => ({ success: true, filePath: 'C:\\docs\\note.md' }));
+    globalThis.window = { engineAPI: { exportFile } };
   });
 
   afterEach(() => {
@@ -17,25 +17,25 @@ describe('saveTextToFile', () => {
     vi.restoreAllMocks();
   });
 
-  it('passes forceDialog true as the third argument for a Markdown export', async () => {
+  it('sends a Markdown export to exportFile, which always asks for the place', async () => {
     await saveTextToFile('hello', 'Document.md', 'md');
-    expect(saveFile).toHaveBeenCalledTimes(1);
-    expect(saveFile).toHaveBeenCalledWith('hello', 'Document.md', true);
+    expect(exportFile).toHaveBeenCalledTimes(1);
+    expect(exportFile).toHaveBeenCalledWith('hello', 'Document.md');
   });
 
-  it('passes forceDialog true as the third argument for a text export', async () => {
+  it('sends a text export to exportFile', async () => {
     await saveTextToFile('hello', 'Document.txt', 'txt');
-    expect(saveFile).toHaveBeenCalledWith('hello', 'Document.txt', true);
+    expect(exportFile).toHaveBeenCalledWith('hello', 'Document.txt');
   });
 
-  it('returns the result of engineAPI.saveFile', async () => {
+  it('returns the result of engineAPI.exportFile', async () => {
     const res = await saveTextToFile('hello', 'Document.md', 'md');
     expect(res).toEqual({ success: true, filePath: 'C:\\docs\\note.md' });
   });
 
-  it('returns a failure result when saveFile rejects', async () => {
+  it('returns a failure result when exportFile rejects', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    saveFile.mockRejectedValueOnce(new Error('boom'));
+    exportFile.mockRejectedValueOnce(new Error('boom'));
     const res = await saveTextToFile('hello', 'Document.md', 'md');
     expect(res).toEqual({ success: false, error: 'boom' });
   });

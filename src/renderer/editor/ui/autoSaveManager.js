@@ -235,7 +235,8 @@ async function ensureAutoSaveTarget(tab) {
 
     // Default workspace unavailable, or the user chose another location.
     if (useDefault) window.alert(t('autosave_location_failed'));
-    const res = await api.saveFile(content, undefined, true);
+    // After the user declined the save folder, the dialog starts in Documents
+    const res = await api.saveFile(content, undefined, true, useDefault ? undefined : 'documents');
     if (res?.success && res.filePath) {
       tab.filePath = res.filePath;
       editorEvents.emit('onTabRenderNeeded');

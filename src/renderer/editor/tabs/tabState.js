@@ -158,9 +158,12 @@ export async function closeTab(tabId, e) {
 
   if (shouldSave) {
     const text = closingTab.model.getValue();
-    const { saveTextToFile } = await import('../io/fileIO.js');
-    const res = await saveTextToFile(text, closingTab.title, formatOfName(closingTab.title) === 'text' ? 'txt' : 'md');
-    if (!res.success) {
+    // A save, not an export: the dialog starts from the document's folder
+    // Without the preload API (a plain browser) the text is downloaded instead
+    const res = window.engineAPI?.saveFile
+      ? await window.engineAPI.saveFile(text, closingTab.filePath || closingTab.title, true)
+      : await (await import('../io/fileIO.js')).saveTextToFile(text, closingTab.title, formatOfName(closingTab.title) === 'text' ? 'txt' : 'md');
+    if (!res?.success) {
       return; // Abort close if saving fails or is cancelled
     }
   }

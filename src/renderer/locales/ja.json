@@ -1675,6 +1675,7 @@
   "log_core_online": "VectOrEdit のコアシステムが起動しました。準備完了です。",
   "embed_badge_llm": "LLM",
   "main_dialog_save_file": "ファイルを保存",
+  "main_dialog_export_file": "ファイルをエクスポート",
   "main_dialog_open_file": "ファイルを開く",
   "main_dialog_open_workspace": "ワークスペースを開く",
   "main_dialog_save_folder": "保存先フォルダを選択",
