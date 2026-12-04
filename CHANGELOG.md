@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.121] - 2026-12-04
+
+### Fixed
+
+- Export: the save call for text and Markdown exports passes `forceDialog` as `true` instead of a filter array, so the save dialog always opens; the unused filter list is removed
+
 ## [0.3.120] - 2026-12-04
 
 ### Changed

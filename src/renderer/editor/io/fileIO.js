@@ -2,12 +2,11 @@ import { i18n } from '../../core/i18n.js';
 
 export async function saveTextToFile(text, defaultFileName = 'document.txt', defaultExtension = 'txt') {
   const isTxt = defaultExtension === 'txt';
-  const filterName = isTxt ? (i18n.filter_text || 'Text Document (*.txt)') : (i18n.filter_markdown || 'Markdown Document (*.md)');
-  const filterExt = isTxt ? ['txt'] : ['md', 'markdown'];
 
   if (window.engineAPI && window.engineAPI.saveFile) {
     try {
-      const result = await window.engineAPI.saveFile(text, defaultFileName, [{ name: filterName, extensions: filterExt }]);
+      // Third argument is forceDialog: an export always asks the user for the place
+      const result = await window.engineAPI.saveFile(text, defaultFileName, true);
       return result;
     } catch (err) {
       console.error(i18n.save_failed || "Save failed:", err);
