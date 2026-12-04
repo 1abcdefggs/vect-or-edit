@@ -4,6 +4,7 @@ import { renderTabSample } from './editor/tabs/tabRenderer.js';
 import { initStartupFlow, completeStartup, hideStartupLoader } from './core/startupManager';
 import { loadLocales } from './core/i18n';
 import { initSettings, loadSettingsFromBackend } from './ui/settings.js';
+import { initStoragePlaces } from './ui/settings/storagePlaces';
 import { syncSettingsToBackend } from './ui/settings/settingsState.js';
 import { reportUnreadableDrafts } from './editor/io/draftStore.js';
 import { migratePlaintextApiKeys, refreshApiKeyStatus } from './core/apiKeyStore.js';
@@ -163,6 +164,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const editorPromise = initEditor();
   const initModulesPromise = (async () => {
     initSettings(updateEditorOptions);
+    initStoragePlaces();
     initHeaderMinimize();
   })();
 

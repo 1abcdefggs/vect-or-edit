@@ -1146,3 +1146,11 @@
 
 /* Menu bar rows (App name to About): the tip keeps the menu name on its own line and the item list below it */
 [data-setting-text][data-desc-key^="tip_menu_"] .setting-desc { white-space: pre-line; }
+
+/* Storage places: one row per place, indented by its depth in the tree */
+.storage-places { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+.storage-place { display: flex; align-items: flex-start; gap: var(--spacing-md); padding-left: calc(var(--storage-depth, 0) * var(--spacing-md)); }
+.storage-place__text { flex: 1; min-width: 0; }
+.storage-place__path { overflow-wrap: anywhere; user-select: text; }
+.storage-place > .settings-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+#settingsModal .settings-modal-body .storage-place .setting-label { text-transform: none; }
