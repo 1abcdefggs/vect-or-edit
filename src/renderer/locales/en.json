@@ -409,6 +409,7 @@
   "setup_step_label": "Step {current} of {total}",
   "setup_step_appearance": "Language & theme",
   "setup_step_ai": "Dictionary setup",
+  "setup_step_workspace": "Workspace",
   "setup_save_location_label": "Save location and folder name",
   "setup_save_location_browser": "Browser preview: documents are kept as drafts in this browser.",
   "setup_autosave_heading": "Auto save",

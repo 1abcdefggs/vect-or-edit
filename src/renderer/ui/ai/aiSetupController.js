@@ -27,7 +27,7 @@ import { applyFormatToUnsavedTabs, getDefaultDocumentFormat } from '../../editor
 import { renderSaveLocationTree } from '../../core/startupTree';
 
 // Dictionary keys of the step names, in order; they name the tabs and the Back / Next buttons
-const STEP_KEYS = ['setup_step_appearance', 'setting_save_location', 'setup_step_ai'];
+const STEP_KEYS = ['setup_step_appearance', 'setup_step_workspace', 'setup_step_ai'];
 const TOTAL_STEPS = STEP_KEYS.length;
 // The one model the setup installs (the others are English-only or much larger); Settings still lists them all
 const SETUP_MODEL = DEFAULTS.LOCAL_EMBEDDING_MODEL;
