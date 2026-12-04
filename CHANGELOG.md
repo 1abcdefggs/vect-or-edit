@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Knowledge: "Search Knowledge" text search runs whenever a dictionary is loaded, with or without the Embedding switch or model
 - Knowledge: vector search keeps the Embedding switch, the model and a loaded dictionary as its conditions, checked in that order
 
+### Fixed
+
+- Editor: the empty-document placeholder no longer throws a ReferenceError in light tones
+
 ## [0.3.116] - 2026-12-01
 
 ### Changed

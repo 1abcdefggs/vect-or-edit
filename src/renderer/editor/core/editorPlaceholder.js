@@ -60,7 +60,7 @@ export function updateCustomPlaceholder(monacoEditorInstance) {
     let boxTextMain = 'var(--text-main, #f8fafc)';
     let boxTextMuted = 'var(--text-muted, #94a3b8)';
 
-    if (isLightCanvas) {
+    if (isLightTone) {
       boxBg = 'rgba(0, 0, 0, 0.02)';
       boxBorder = '1px dashed rgba(0, 0, 0, 0.16)';
       boxTextMain = '#18181b';
