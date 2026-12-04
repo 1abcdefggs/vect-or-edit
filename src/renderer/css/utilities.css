@@ -298,6 +298,20 @@ textarea {
 /* Startup loader (scan animation: light sweeps over the letters, then a thin line below)
    Fonts come from the shared tokens: --font-brand for the name and the version (same face as the header), --font-ui for the status line.
    Only the weight and size of the letters are set here. The text fonts are bundled (css/text-fonts.css, font-display: swap) and may not be ready on the first frame, so the tokens keep a system fallback at the end. */
+/* Start screen tree: monospace, like a build log. Lines that do not apply to this start are dimmed */
+.startup-tree {
+  margin: 16px 0 12px;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--fs-14);
+  line-height: 1.6;
+  color: var(--text-main, #e2e8f0);
+  text-align: left;
+  white-space: pre;
+}
+.startup-tree__line.is-idle {
+  opacity: 0.45;
+}
+
 .app-startup-loader {
   --startup-logo-weight: 600;
   --startup-logo-size: 4rem;

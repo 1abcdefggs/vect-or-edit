@@ -275,9 +275,14 @@ export function initAiControls() {
         return;
       }
       if (!state.embedConfigured) {
-        // No ready model: say so and go to where it is installed
-        showToast(t('toast_embed_not_ready'), 'warning');
-        openAiSettingsTab('tabAiSearch');
+        // No ready model yet: ask at the moment of use, then install it (the setup controller does the download)
+        showConfirmModal({
+          message: t('embed_install_confirm'),
+          cancelText: t('common_cancel'),
+          type: 'info'
+        }).then((ok) => {
+          if (ok) window.dispatchEvent(new CustomEvent('app:requestEmbedModelInstall'));
+        });
         return;
       }
       aiManager.setEmbed(true, 'sidebar');

@@ -11,12 +11,17 @@
   --sel-edge-width: 2px;
 }
 
-/* Cards that hold a sample or preview (file format, theme, editor canvas, font, line height) keep their own surface:
+/* Cards that hold a sample or preview (file format, editor canvas, font, line height) keep their own surface:
    an inverted surface would read as another look of the sample. The selection is shown by the ring, the check mark
    and a light tint of the edge colour over the card's own background */
-.first-run-choice:has(input:checked),
-.theme-card[aria-pressed="true"] {
+.first-run-choice:has(input:checked) {
   background-image: linear-gradient(color-mix(in srgb, var(--sel-edge) 14%, transparent), color-mix(in srgb, var(--sel-edge) 14%, transparent));
+  border-color: var(--sel-edge);
+  box-shadow: inset 0 0 0 var(--sel-edge-width) var(--sel-edge);
+}
+
+/* Theme cards: the selection is the edge and the ring only. The tint would change the colours of the theme's own sample */
+.theme-card[aria-pressed="true"] {
   border-color: var(--sel-edge);
   box-shadow: inset 0 0 0 var(--sel-edge-width) var(--sel-edge);
 }

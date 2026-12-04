@@ -217,6 +217,7 @@ export interface EngineAPI {
   installUpdate: () => Promise<void>;
   querySemantics?: (query: string, context?: string) => Promise<any>;
   getAppVersion: () => Promise<string>;
+  getStartupStatus: () => Promise<{ installMode: 'installed' | 'portable'; items: Array<{ key: string; path: string; exists: boolean }> }>;
   /** Folder where the app keeps its own data (settings, encrypted keys, model cache) */
   getUserDataPath: () => Promise<string>;
   /** The app's LICENSE and the third-party notices as one text; null when they are not bundled */

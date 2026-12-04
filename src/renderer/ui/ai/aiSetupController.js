@@ -20,11 +20,11 @@ import { bindSaveLocationControls, getSaveLocation } from '../settings/saveLocat
 import { getDownloadedModelIds } from '../../search/embeddingModels.js';
 import { aiManager } from '../../core/aiStateManager.js';
 import { createStepTabs } from '../components/stepTabs.js';
+import { fillVersionBadges } from '../layout/topBarRenderer.js';
 import { bindToggleSwitch } from '../components/toggleSwitch.js';
 import { renderInfoTips } from '../components/infoTip.js';
-import { renderMarkdownInto } from '../../editor/ui/markdownPreview.js';
 import { applyFormatToUnsavedTabs, getDefaultDocumentFormat } from '../../editor/tabs/tabState.js';
-import { toDocumentFormat } from '../../../shared/documentFormat';
+import { renderSaveLocationTree } from '../../core/startupTree';
 
 // Dictionary keys of the step names, in order; they name the tabs and the Back / Next buttons
 const STEP_KEYS = ['setup_step_appearance', 'setting_save_location', 'setup_step_ai'];
@@ -62,14 +62,7 @@ function readDelaySeconds() {
   const max = AUTO_SAVE_DELAY_RANGE_MS.max / 1000;
   return Math.min(max, Math.max(min, Math.round(seconds * 2) / 2));
 }
-let localAiSwitch = null;
-/** True once the user has picked Yes or No for the embedding model in step 3. */
-function hasEmbedChoice() {
-  return Boolean(document.querySelector('input[name="setup_embed"]:checked'));
-}
 let saveLocation = null;
-// True while the Markdown format card shows its rendered view instead of its source
-let isSamplePreviewing = false;
 
 const $ = (id) => document.getElementById(id);
 const stepName = (n) => t(STEP_KEYS[n - 1]);
@@ -77,6 +70,8 @@ const stepName = (n) => t(STEP_KEYS[n - 1]);
 export function initAiSetup(onComplete) {
   setupCompleteCallback = onComplete;
   bindSetup();
+  // The embedding model is installed when the user confirms it at the moment of use (see aiToolbarController)
+  window.addEventListener('app:requestEmbedModelInstall', () => queueLocalModelInstall());
 }
 
 export function showAiSetupModal() {
@@ -95,15 +90,10 @@ export function showAiSetupModal() {
   bindSetup();
   applyI18n();
   renderTips();
-  isSamplePreviewing = false;
-  renderFormatSamples();
-
   const langRadio = document.querySelector(`input[name="setup_lang"][value="${currentLang}"]`);
   if (langRadio) langRadio.checked = true;
   refreshColorModeControls();
   renderThemeCards();
-  const formatRadio = document.querySelector(`input[name="setup_format"][value="${getDefaultDocumentFormat()}"]`);
-  if (formatRadio) formatRadio.checked = true;
   autoSaveIdleSwitch?.set(isIdleAutoSaveEnabled());
   autoSaveNewlineSwitch?.set(isNewlineAutoSaveEnabled());
   syncAutoSaveAllSwitch();
@@ -112,15 +102,21 @@ export function showAiSetupModal() {
     delayInput.max = String(AUTO_SAVE_DELAY_RANGE_MS.max / 1000);
     delayInput.value = String(getAutoSaveDelayMs() / 1000);
   }
-  // Nothing is chosen for the embedding model each time setup opens: the user answers Yes or No in step 3
-  document.querySelectorAll('input[name="setup_embed"]').forEach((radio) => { radio.checked = false; });
   saveLocation?.refresh();
   showInstallPath();
-  renderLocalNotice();
 
   currentStep = 1;
   renderStep();
   renderLoadStatus();
+  fillVersionBadges();
+  // The folder name can be changed only in the desktop app (window.engineAPI); the web build shows the location alone
+  if (!window.engineAPI) {
+    for (const id of ['setupFolderName', 'setupFolderNameHint']) {
+      const el = $(id);
+      const target = id === 'setupFolderName' ? el?.closest('.first-run-name-box') : el;
+      if (target) target.style.display = 'none';
+    }
+  }
   overlay.style.display = 'flex';
   $('btnSetupNext')?.focus();
 }
@@ -162,9 +158,7 @@ function bindSetup() {
     renderThemeCards();
     renderStep();
     renderLoadStatus();
-    renderLocalNotice();
     renderTips();
-    renderFormatSamples();
   });
   // The cards follow a theme chosen somewhere else (header, settings) and redraw their samples on every applied
   // theme, since a mode change (or the OS, in system mode) swaps the face they show
@@ -207,38 +201,6 @@ function bindSetup() {
     input.classList.toggle('is-invalid', seconds === null);
     if (seconds !== null) input.value = String(seconds);
   });
-  // Embedding model choice: Y/N radio buttons (replaces the old toggle switch)
-  const embedRadios = document.querySelectorAll('input[name="setup_embed"]');
-  if (embedRadios.length > 0) {
-    // Nothing is chosen at first: the user picks Yes or No, and the last button waits for that choice
-    embedRadios.forEach(radio => {
-      radio.checked = false;
-      radio.addEventListener('change', () => {
-        renderLocalNotice();
-        renderStep();
-      });
-    });
-    // Provide a switch-like interface for compatibility with existing code
-    localAiSwitch = {
-      isChecked: () => document.querySelector('input[name="setup_embed"]:checked')?.value === 'yes',
-    };
-  }
-
-  // The format cards: a click anywhere on a card chooses it (the buttons inside keep their own job)
-  document.querySelectorAll('#setupFormatCardMarkdown, #setupFormatCardText').forEach((card) => {
-    card.addEventListener('click', (e) => {
-      if (e.target.closest('button, label')) return;
-      const radio = card.querySelector('input[type="radio"]');
-      if (radio && !radio.checked) {
-        radio.checked = true;
-        radio.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-    });
-  });
-  $('btnSetupSampleToggle')?.addEventListener('click', () => {
-    isSamplePreviewing = !isSamplePreviewing;
-    renderFormatSamples();
-  });
 
   renderModelId();
 
@@ -279,7 +241,8 @@ function bindSetup() {
 async function goToStep(n) {
   const target = Math.min(Math.max(n, 1), TOTAL_STEPS);
   if (target === currentStep || isFinishing) return;
-  if (currentStep === 2 && saveLocation && !(await saveLocation.commit())) {
+  // The save folder name is checked and applied only when moving forward, so Back always works
+  if (currentStep === 2 && target > currentStep && saveLocation && !(await saveLocation.commit())) {
     saveLocation.focusName();
     return;
   }
@@ -288,6 +251,10 @@ async function goToStep(n) {
 }
 
 function renderStep() {
+  if (currentStep === 2) {
+    const tree = $('setupSaveTree');
+    if (tree) void renderSaveLocationTree(tree);
+  }
   document.querySelectorAll('[data-setup-step]').forEach((el) => {
     el.hidden = Number(el.getAttribute('data-setup-step')) !== currentStep;
   });
@@ -307,54 +274,16 @@ function renderStep() {
     $('btnSetupNextCaption').textContent = t('setup_btn_next_caption');
     $('btnSetupNextLabel').textContent = stepName(currentStep + 1);
   } else {
-    // The last button has no caption: it finishes the setup, and waits until Yes or No is chosen
-    const chosen = hasEmbedChoice();
+    // The last button has no caption: it finishes the setup
     $('btnSetupNextCaption').textContent = '';
-    $('btnSetupNextLabel').textContent = t(chosen && !localAiSwitch.isChecked() ? 'setup_btn_finish_no_model' : 'setup_btn_finish');
-    // The button stays pressable: pressing it without a choice points at the embedding model question (see finishSetup)
+    $('btnSetupNextLabel').textContent = t('setup_btn_finish');
     $('btnSetupNext').disabled = false;
-    const hint = $('setupEmbedChoiceHint');
-    if (hint) {
-      hint.hidden = chosen;
-      if (chosen) hint.classList.remove('is-error');
-    }
   }
   if (currentStep < TOTAL_STEPS) $('btnSetupNext').disabled = false;
   const dialog = document.querySelector('.first-run-dialog');
   if (dialog) dialog.setAttribute('aria-description', t('setup_step_label', { current: currentStep, total: TOTAL_STEPS }));
 }
 
-/**
- * Fills the two format samples. The Markdown one is shown as source ("## heading" in the title, symbols in the list)
- * or, with the Preview button, as the rendered view made by the same renderer as the editor preview.
- */
-async function renderFormatSamples() {
-  const source = $('setupSampleMarkdownSource');
-  const view = $('setupSampleMarkdownView');
-  if (!source || !view) return;
-  source.textContent = t('setup_format_sample_markdown');
-  const textSample = $('setupSampleText');
-  if (textSample) textSample.textContent = t('setup_format_sample_text');
-
-  const previewing = isSamplePreviewing;
-  if (previewing) {
-    try {
-      await renderMarkdownInto(view, t('setup_format_sample_markdown'));
-    } catch (err) {
-      console.warn('[Setup] Could not render the Markdown sample:', err);
-      isSamplePreviewing = false;
-    }
-  }
-  const showView = isSamplePreviewing;
-  source.hidden = showView;
-  view.hidden = !showView;
-  $('setupFormatCardMarkdown')?.classList.toggle('is-previewing', showView);
-  const toggle = $('btnSetupSampleToggle');
-  if (toggle) toggle.setAttribute('aria-pressed', String(showView));
-  // The same words as the status-bar button: "Preview" to look, "Edit" to go back to the symbols
-  const label = $('setupSampleToggleLabel');
-  if (label) label.textContent = t(showView ? 'menu_edit' : 'btn_markdown_preview');
-}
 
 /** The (i) icons beside the headings; their text follows the language. */
 function renderTips() {
@@ -383,19 +312,6 @@ async function showInstallPath() {
   }
 }
 
-/** Without the embedding model nothing can be inferred, so the notice says so, and warns when it is switched off. */
-function renderLocalNotice() {
-  const notice = $('setupLocalNotice');
-  const text = $('setupLocalNoticeText');
-  if (!notice || !text) return;
-  // Before a choice is made the notice would describe an answer the user has not given, so it stays hidden
-  const chosen = hasEmbedChoice();
-  notice.hidden = !chosen;
-  if (!chosen) return;
-  const installing = localAiSwitch.isChecked();
-  text.textContent = t(installing ? 'setup_ai_notice_on' : 'setup_ai_notice_off');
-  notice.classList.toggle('is-warning', !installing);
-}
 
 // --- Theme cards: drawn by ui/components/themeCards.js; this file keeps the custom colours and the clicks ----------
 
@@ -545,24 +461,13 @@ async function restoreOpeningChoices() {
 /** Stores the saving and AI choices and closes the setup. Reached only from the last step's button. */
 async function finishSetup() {
   if (isFinishing) return;
-  if (!hasEmbedChoice()) {
-    // Nothing chosen yet: stay on the step, say what to choose, and move the focus to the Yes / No buttons
-    const hint = $('setupEmbedChoiceHint');
-    if (hint) {
-      hint.hidden = false;
-      hint.classList.add('is-error');
-      hint.scrollIntoView({ block: 'nearest' });
-    }
-    document.querySelector('input[name="setup_embed"]')?.focus();
-    return;
-  }
   isFinishing = true;
 
   // The default folder is part of the defaults, so the first keystroke never asks for a location.
   markAutoSaveLocationConfirmed();
 
   // New documents start in the chosen format; documents that were never saved (the welcome one) follow it now
-  const format = toDocumentFormat(document.querySelector('input[name="setup_format"]:checked')?.value);
+  const format = getDefaultDocumentFormat();
   try {
     writeStorage(STORAGE_KEYS.DOCUMENT_FORMAT, format);
   } catch (err) {
@@ -594,7 +499,6 @@ async function finishSetup() {
     isFinishing = false;
     return;
   }
-  if (localAiSwitch?.isChecked()) queueLocalModelInstall();
   syncSettingsToBackend();
 
   const overlay = $('aiSetupModalOverlay');

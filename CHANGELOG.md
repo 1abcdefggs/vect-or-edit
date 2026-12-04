@@ -7,19 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.118] - 2026-12-04
+
+Includes the changes of 0.3.117, which had no section of its own.
+
 ### Added
 
 - Knowledge: a text-only dictionary (no vectors) is accepted; its entries serve text search and stay out of the vector index
+- Startup: the startup screen shows the install type (installed or portable) and the app, app data and save folder paths, each marked when it exists
 
 ### Changed
 
 - Light mode: the scrollbar colour setting now also applies in light mode, with the accent colour as the default and grey as the option.
 - Knowledge: "Search Knowledge" text search runs whenever a dictionary is loaded, with or without the Embedding switch or model
 - Knowledge: vector search keeps the Embedding switch, the model and a loaded dictionary as its conditions, checked in that order
+- First-run guide: the welcome document explains file formats, and asks the user to keep it with Save or to delete it by closing the tab
+- Embedding model: the setup asks nothing; the first use of the Embedding switch asks for confirmation and then downloads the model
+- Setup: the file format choice moved from step 2 to the welcome guide; the step 2 headings use the same layout as step 1; setup text uses 18px
+- Setup: the save folder name is changed only when moving forward, and only in the desktop app; the web build hides the name field
+- Auto save: the welcome guide is not saved until the user saves it once
+- Light mode: setup surfaces and control borders follow a grey scale
+- Theme cards: the chosen theme is marked by its edge and ring only, so the sample keeps the theme's own colours
+- Japanese text: the auto save label reads "執筆中に自動で保存する"
+- README: rewritten for users (install, data and privacy, quick start, first-run setup)
 
 ### Fixed
 
 - Editor: the empty-document placeholder no longer throws a ReferenceError in light tones
+- Themes: a token colour is taken from the exact token before a scope that only starts with its name, so "string.comment" no longer stands in for "string"
+
+### Removed
+
+- Setup: the File format section and the embedding Yes / No choice, with their unused text
 
 ## [0.3.116] - 2026-12-01
 
