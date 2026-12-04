@@ -133,7 +133,8 @@ export interface DefaultWorkspaceResponse {
 export interface EngineAPI {
   searchVector: (vector: number[], limit?: number) => Promise<SearchVectorResponse>;
   setEmbeddingModel?: (modelId: string, allowTruncation?: boolean) => Promise<{ success: boolean; slots?: KnowledgeSlot[] }>;
-  saveFile: (content: string, defaultName?: string, forceDialog?: boolean) => Promise<{ success: boolean, path?: string, filePath?: string, error?: string }>;
+  saveFile: (content: string, defaultName?: string, forceDialog?: boolean, startAt?: 'documents') => Promise<{ success: boolean, path?: string, filePath?: string, error?: string }>;
+  exportFile: (content: string, defaultName?: string) => Promise<{ success: boolean, filePath?: string, canceled?: boolean, error?: string }>;
   openFile: () => Promise<{ success: boolean, path?: string, filePath?: string, fileName?: string, content?: string, encoding?: string, error?: string }>;
   openWorkspace: () => Promise<{ success: boolean, path?: string, error?: string }>;
   getDefaultWorkspace: (createIfMissing?: boolean) => Promise<DefaultWorkspaceResponse>;

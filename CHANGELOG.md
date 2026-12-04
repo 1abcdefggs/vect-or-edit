@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.123] - 2026-12-04
+
+### Changed
+
+- Save: the save dialog starts in the folder of the document, or in the save folder for a new document; after the default location is declined at the first auto-save, it starts in Documents
+- Export: text, Markdown, log, chat and bundle exports remember their own last folder, with their own dialog title and file type
+
 ## [0.3.122] - 2026-12-04
 
 ### Added

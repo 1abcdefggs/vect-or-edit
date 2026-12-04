@@ -1558,6 +1558,7 @@
   "log_core_online": "VectOrEdit core system online. Ready.",
   "embed_badge_llm": "LLM",
   "main_dialog_save_file": "Save File",
+  "main_dialog_export_file": "Export File",
   "main_dialog_open_file": "Open File",
   "main_dialog_open_workspace": "Open Workspace Folder",
   "main_dialog_save_folder": "Choose where the save folder goes",

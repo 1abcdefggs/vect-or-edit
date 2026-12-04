@@ -612,8 +612,8 @@ function initLlmChatDock() {
         youLabel: t('llm_export_you'),
         assistantLabel: t('llm_export_assistant')
       });
-      // forceDialog: the user always picks the place, so nothing is written to an earlier path
-      const res = await window.engineAPI?.saveFile?.(content, chatExportFileName(), true);
+      // An export: the user always picks the place, so nothing is written to an earlier path
+      const res = await window.engineAPI?.exportFile?.(content, chatExportFileName());
       if (res?.success) showToast(t('toast_llm_chat_exported'), 'success');
       else if (!res?.canceled) showToast(t('toast_llm_chat_export_failed'), 'warning');
     });

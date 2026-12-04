@@ -2,7 +2,6 @@ import { tabs, activeTabId, switchTab, closeTab, createBlankTab, duplicateTab, s
 import { formatOfName } from '../../../shared/documentFormat';
 import { showConfirmModal } from '../../ui/notifications/confirmModal.js';
 import { editorEvents } from '../core/editorEvents.js';
-import { saveTextToFile } from '../io/fileIO.js';
 import { writeDraft } from '../io/draftStore.js';
 import { t } from '../../core/i18n.js';
 import { formatTipText } from '../../core/tipFormat';

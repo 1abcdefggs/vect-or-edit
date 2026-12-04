@@ -44,7 +44,7 @@ import { addUserFonts, listUserFonts, readUserFont, removeUserFont } from './use
 import { cancelSend } from './ai/sendCancel';
 import { fetchClaudeSemanticSuggest, fetchGeminiSemanticSuggest, fetchOpenAISemanticSuggest, fetchLLMEmbedding, listGeminiModels, listOpenAIModels, listClaudeModels, isApiKeyProvider, saveApiKey, hasStoredApiKey, clearApiKey } from './ai/aiServices';
 import { createWindow, getMainWindow, saveColorMode } from './windowManager';
-import { saveFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData, getTopFiles, moveTopFilesToFolder, declineTopFilesMove, resolveMovedFiles } from './fileSystem';
+import { saveFile, exportFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData, getTopFiles, moveTopFilesToFolder, declineTopFilesMove, resolveMovedFiles } from './fileSystem';
 import { getCursorBaseSize } from './cursorSize';
 import { installEgressPolicy } from './net/egressPolicy';
 
@@ -154,7 +154,8 @@ if (!gotTheLock) {
     });
 
     // --- File System IPC ---
-    handleTrusted('app:saveFile', (_event, content, defaultName, forceDialog) => saveFile(content, defaultName, forceDialog));
+    handleTrusted('app:saveFile', (_event, content, defaultName, forceDialog, startAt) => saveFile(content, defaultName, forceDialog, startAt));
+    handleTrusted('app:exportFile', (_event, content, defaultName) => exportFile(content, defaultName));
     handleTrusted('app:openFile', () => openFile());
     handleTrusted('app:openWorkspace', () => openWorkspace());
     handleTrusted('app:getDefaultWorkspace', (_event, createIfMissing) => getDefaultWorkspace(createIfMissing));

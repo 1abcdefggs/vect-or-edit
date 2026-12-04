@@ -25,8 +25,8 @@ export async function exportWorkspaceBundle() {
   const jsonStr = JSON.stringify(bundle, null, 2);
   const defaultName = `Workspace_${new Date().toISOString().slice(0, 10)}.vectorspace`;
 
-  if (window.engineAPI?.saveFile) {
-    const res = await window.engineAPI.saveFile(jsonStr, defaultName);
+  if (window.engineAPI?.exportFile) {
+    const res = await window.engineAPI.exportFile(jsonStr, defaultName);
     return res;
   } else {
     const blob = new Blob([jsonStr], { type: 'application/json' });

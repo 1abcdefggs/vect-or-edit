@@ -14,7 +14,8 @@ import type {
 const engineAPI: EngineAPI = {
   searchVector: (vector: number[], limit?: number) => ipcRenderer.invoke('engine:searchVector', vector, limit),
   setEmbeddingModel: (modelId: string, allowTruncation?: boolean) => ipcRenderer.invoke('engine:setEmbeddingModel', modelId, allowTruncation),
-  saveFile: (content: string, defaultName?: string, forceDialog?: boolean) => ipcRenderer.invoke('app:saveFile', content, defaultName, forceDialog),
+  saveFile: (content: string, defaultName?: string, forceDialog?: boolean, startAt?: 'documents') => ipcRenderer.invoke('app:saveFile', content, defaultName, forceDialog, startAt),
+  exportFile: (content: string, defaultName?: string) => ipcRenderer.invoke('app:exportFile', content, defaultName),
   openFile: () => ipcRenderer.invoke('app:openFile'),
   openWorkspace: () => ipcRenderer.invoke('app:openWorkspace'),
   getDefaultWorkspace: (createIfMissing?: boolean) => ipcRenderer.invoke('app:getDefaultWorkspace', createIfMissing),

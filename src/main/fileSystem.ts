@@ -13,30 +13,31 @@ import { checkFolderName, type FolderNameProblem } from '../shared/folderName';
 import { formatOfName } from '../shared/documentFormat';
 import { createSavePathAllowlist } from './savePathAllowlist';
 import { listTopFiles, moveTopFiles, readAnswer, writeAnswer, chooseFolderName, recordMoves, findMovedCopies } from './workspaceMigration';
+import { saveStartDir } from './saveStartDir';
 import { configDir, secretsDir, dataDir, defaultWorkspaceRoot, dataRoot } from './storageRoots';
 
 // Paths the user chose in a dialog during this run; only these may be overwritten without asking again (see savePathAllowlist.ts)
 const savePaths = createSavePathAllowlist();
 
-// The folder of the last successful save. Kept in config/ so it survives a restart.
-function lastSaveDirFile(): string {
+// The folder of the last export, kept apart from saving. The file keeps its old name so an earlier choice carries over.
+function lastExportDirFile(): string {
   return path.join(configDir(), 'last-save-dir.json');
 }
 
-async function getLastSaveDir(): Promise<string | null> {
+async function getLastExportDir(): Promise<string | null> {
   try {
-    const data = JSON.parse(await fsPromises.readFile(lastSaveDirFile(), 'utf-8'));
+    const data = JSON.parse(await fsPromises.readFile(lastExportDirFile(), 'utf-8'));
     return typeof data?.dir === 'string' && fs.existsSync(data.dir) ? data.dir : null;
   } catch {
     return null;
   }
 }
 
-async function setLastSaveDir(dir: string): Promise<void> {
+async function setLastExportDir(dir: string): Promise<void> {
   try {
-    await fsPromises.writeFile(lastSaveDirFile(), JSON.stringify({ dir }), 'utf-8');
+    await fsPromises.writeFile(lastExportDirFile(), JSON.stringify({ dir }), 'utf-8');
   } catch (err) {
-    console.warn('[Save] Could not remember the save folder:', err);
+    console.warn('[Export] Could not remember the export folder:', err);
   }
 }
 
@@ -55,44 +56,80 @@ async function writeFileAtomic(target: string, content: string) {
   }
 }
 
-export async function saveFile(content: string, defaultName?: string, forceDialog = false) {
-  const mainWindow = getMainWindow();
-  if (!mainWindow) return { success: false, error: 'No main window' };
+export async function saveFile(content: string, defaultName?: string, forceDialog = false, startAt?: 'documents') {
   try {
     // Overwrite directly only a path the user already chose in a dialog this run; any other absolute path goes through the dialog
     if (!forceDialog && defaultName && path.isAbsolute(defaultName) && savePaths.isApproved(defaultName)) {
       await writeFileAtomic(defaultName, content);
       return { success: true, filePath: defaultName };
     }
-
-    const defaultPath = (defaultName && !path.isAbsolute(defaultName))
-      ? defaultName
-      : (defaultName ? path.basename(defaultName) : 'untitled.md');
-
-    // The dialog offers the format the file name implies first: a Text document is saved as .txt, a Markdown one as .md
-    const textFirst = formatOfName(defaultPath) === 'text';
-    const markdownFilter = { name: 'Markdown', extensions: ['md', 'markdown'] };
-    const textFilter = { name: 'Text', extensions: ['txt'] };
-    // The dialog opens in the folder of the last save, else in the save folder (Settings > Save location)
-    const startDir = await getLastSaveDir() ?? (await getDefaultWorkspace(false)).path;
-    const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
-      title: mainT('main_dialog_save_file'),
-      defaultPath: startDir ? path.join(startDir, defaultPath) : defaultPath,
-      filters: [...(textFirst ? [textFilter, markdownFilter] : [markdownFilter, textFilter]), { name: 'All Files', extensions: ['*'] }]
-    });
-
-    if (canceled || !filePath) {
-      return { success: false, canceled: true };
-    }
-
-    savePaths.approveFile(filePath);
-    await writeFileAtomic(filePath, content);
-    await setLastSaveDir(path.dirname(filePath));
-    return { success: true, filePath };
+    // 'documents' is asked for after the user declined the save folder, so the dialog must not start there
+    const startDir = startAt === 'documents'
+      ? app.getPath('documents')
+      : saveStartDir(defaultName, (await getDefaultWorkspace(false)).path, fs.existsSync);
+    const result = await showSaveDialogAndWrite(content, defaultName, startDir, mainT('main_dialog_save_file'), saveFilters(defaultName));
+    // Only a saved document may be overwritten without asking again; an export is a copy
+    if (result.filePath) savePaths.approveFile(result.filePath);
+    return result;
   } catch (err: any) {
     console.error('Failed to save file:', err);
     return { success: false, error: err.message };
   }
+}
+
+/** Writes a copy to a place the user picks. The dialog starts in the folder of the last export. */
+export async function exportFile(content: string, defaultName?: string) {
+  try {
+    const startDir = await getLastExportDir() ?? (await getDefaultWorkspace(false)).path;
+    const result = await showSaveDialogAndWrite(content, defaultName, startDir, mainT('main_dialog_export_file'), exportFilters(defaultName));
+    if (result.filePath) await setLastExportDir(path.dirname(result.filePath));
+    return result;
+  } catch (err: any) {
+    console.error('Failed to export file:', err);
+    return { success: false, error: err.message };
+  }
+}
+
+const ALL_FILES = { name: 'All Files', extensions: ['*'] };
+const MARKDOWN_FILTER = { name: 'Markdown', extensions: ['md', 'markdown'] };
+const TEXT_FILTER = { name: 'Text', extensions: ['txt'] };
+
+// The dialog offers the format the file name implies first: a Text document is saved as .txt, a Markdown one as .md
+function saveFilters(defaultName?: string) {
+  const textFirst = formatOfName(path.basename(defaultName || 'untitled.md')) === 'text';
+  return [...(textFirst ? [TEXT_FILTER, MARKDOWN_FILTER] : [MARKDOWN_FILTER, TEXT_FILTER]), ALL_FILES];
+}
+
+// An export has one format, the one of its default name
+function exportFilters(defaultName?: string) {
+  const ext = path.extname(defaultName || 'untitled.md').slice(1).toLowerCase();
+  if (!ext) return [ALL_FILES];
+  const known = [MARKDOWN_FILTER, TEXT_FILTER].find(filter => filter.extensions.includes(ext));
+  return [known ?? { name: ext, extensions: [ext] }, ALL_FILES];
+}
+
+async function showSaveDialogAndWrite(
+  content: string,
+  defaultName: string | undefined,
+  startDir: string | undefined,
+  title: string,
+  filters: Electron.FileFilter[]
+) {
+  const mainWindow = getMainWindow();
+  if (!mainWindow) return { success: false, error: 'No main window' };
+  const defaultPath = defaultName ? path.basename(defaultName) : 'untitled.md';
+  const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+    title,
+    defaultPath: startDir ? path.join(startDir, defaultPath) : defaultPath,
+    filters
+  });
+
+  if (canceled || !filePath) {
+    return { success: false, canceled: true };
+  }
+
+  await writeFileAtomic(filePath, content);
+  return { success: true, filePath };
 }
 
 /**
