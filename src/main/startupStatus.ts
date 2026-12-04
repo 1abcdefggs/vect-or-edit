@@ -1,18 +1,9 @@
 /**
- * @api-source electron: app
- * @api-table  local: electron_main_modules_map.csv
- * @api-check  2026-12-04 (checked against the breaking-changes page; skill electron-api)
- */
-/**
  * What the start screen shows: which install is running and which app folders exist.
  * Only checks that the paths exist; nothing is created or changed here.
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import { app } from 'electron';
-import { getDefaultWorkspace } from './fileSystem';
-import { configDir, secretsDir, dataDir, logDir, fontsDir, installMode, dataRoot } from './storageRoots';
-import { userNotesPath } from './engine/userNotes';
+import { installMode } from './storageRoots';
+import { listStoragePlaces } from './storagePlaces';
 
 export type StartupItemKey = 'app' | 'userData' | 'config' | 'secrets' | 'logs' | 'fonts' | 'data' | 'notes' | 'workspace' | 'settings';
 
@@ -28,25 +19,15 @@ export interface StartupStatus {
   items: StartupItem[];
 }
 
-const exists = (p: string): boolean => Boolean(p) && fs.existsSync(p);
+const STARTUP_KEYS: readonly StartupItemKey[] = ['app', 'userData', 'config', 'secrets', 'logs', 'fonts', 'data', 'notes', 'workspace', 'settings'];
 
 export async function getStartupStatus(): Promise<StartupStatus> {
-  const ws = await getDefaultWorkspace(false).catch(() => null);
-  const wsPath = ws?.path ?? '';
-  const entries: Array<[StartupItemKey, string]> = [
-    ['app', app.getPath('exe')],
-    ['userData', dataRoot()],
-    ['config', configDir()],
-    ['secrets', secretsDir()],
-    ['logs', logDir()],
-    ['fonts', fontsDir()],
-    ['data', dataDir()],
-    ['notes', userNotesPath()],
-    ['workspace', wsPath],
-    ['settings', wsPath ? path.join(wsPath, '.settings.json') : ''],
-  ];
+  const places = await listStoragePlaces();
   return {
     installMode: installMode(),
-    items: entries.map(([key, p]) => ({ key, path: p, exists: exists(p) })),
+    items: STARTUP_KEYS.map((key) => {
+      const place = places.find((p) => p.key === key)!;
+      return { key, path: place.path, exists: place.exists };
+    }),
   };
 }

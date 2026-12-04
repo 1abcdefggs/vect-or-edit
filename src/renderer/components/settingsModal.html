@@ -463,6 +463,8 @@ First-run Setup, Preferences & Settings, Documentation"></div>
             </select>
           </div>
 
+          <div class="storage-places" data-ui="set:storage-places" data-storage-places="secrets models"></div>
+
           <!-- The embedding model is a separate setting, in the Sidebar tab: a pointer to it, not a row of this card -->
           <div class="settings-pointer">
             <div class="setting-desc" data-i18n="setting_llm_to_embedding_desc">Semantic search for the suggestion sidebar uses the embedding model. It is set in the Sidebar tab and does not change with the AI chat above.</div>
@@ -658,6 +660,7 @@ First-run Setup, Preferences & Settings, Documentation"></div>
             <div class="settings-section-card">
               <h4 data-card-heading data-icon="rule_folder" data-key="grp_sidebar_guidelines" data-text="Guidelines"></h4>
               <div class="setting-desc" id="settingsCollectionGuidelineStatus"></div>
+              <div class="storage-places" data-ui="set:storage-places" data-storage-places="guidelines"></div>
               <div class="setting-actions">
                 <button type="button" id="btnGoToModelInstall" class="settings-btn" data-ui="set:model-install-button" data-i18n-title="tip_go_model_install">
                   <span class="material-symbols-outlined">arrow_downward</span>
@@ -676,6 +679,7 @@ First-run Setup, Preferences & Settings, Documentation"></div>
             <div class="settings-section-card">
               <h4 data-card-heading data-icon="menu_book" data-key="grp_sidebar_knowledge" data-text="Knowledge"></h4>
               <div class="setting-desc" id="settingsCollectionKnowledgeStatus"></div>
+              <div class="storage-places" data-ui="set:storage-places" data-storage-places="knowledge"></div>
               <div class="settings-subhead" data-i18n="settings_inuse_heading">Dictionaries and model in use</div>
               <div data-setting-row>
                 <div data-setting-text data-label-key="setting_knowledge_model" data-label-text="Embedding model in use" data-desc-key="setting_knowledge_model_desc" data-desc-text="Knowledge suggestions are searched with this model. Change it in the embedding model list below."></div>
@@ -961,6 +965,12 @@ First-run Setup, Preferences & Settings, Documentation"></div>
             <div class="setting-desc" data-i18n="vis_group_desc">Show or hide each part of the window with its eye button. Essential parts cannot be hidden.</div>
             <div id="visibilityList"></div>
           </details>
+        </div>
+
+<div class="settings-section-card">
+          <h4 data-card-heading data-icon="folder_open" data-key="storage_places_title" data-text="Storage places"></h4>
+          <div class="setting-desc" data-i18n="storage_places_desc">Where the app and your files are kept. Open a place to look at it in the file manager.</div>
+          <div class="storage-places" data-ui="set:storage-places" data-storage-places="all"></div>
         </div>
 
 <div class="settings-section-card settings-maintenance-card">

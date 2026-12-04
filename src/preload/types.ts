@@ -230,6 +230,9 @@ export interface EngineAPI {
   querySemantics?: (query: string, context?: string) => Promise<any>;
   getAppVersion: () => Promise<string>;
   getStartupStatus: () => Promise<{ installMode: 'installed' | 'portable'; items: Array<{ key: string; path: string; exists: boolean }> }>;
+  /** The places the app uses; opening takes the item key only */
+  listStoragePlaces: () => Promise<Array<{ key: string; path: string; exists: boolean; removal: 'free' | 'closed' | 'inApp' | 'key' | null }>>;
+  openStoragePlace: (key: string) => Promise<{ success: boolean; error?: string }>;
   /** Folder where the app keeps its own data (settings, encrypted keys, model cache) */
   getUserDataPath: () => Promise<string>;
   /** The app's LICENSE and the third-party notices as one text; null when they are not bundled */

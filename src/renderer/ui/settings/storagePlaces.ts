@@ -1,0 +1,99 @@
+/**
+ * Storage places on the settings page. Each [data-storage-places] element lists the keys it shows
+ * ("all": the whole tree with removal advice). Only the key goes back to the main process.
+ */
+import { t } from '../../core/i18n';
+import { showToast } from '../notifications/toastManager.js';
+
+interface Place {
+  key: string;
+  path: string;
+  exists: boolean;
+  removal: 'free' | 'closed' | 'inApp' | 'key' | null;
+}
+
+interface PlacesApi {
+  listStoragePlaces?: () => Promise<Place[]>;
+  openStoragePlace?: (key: string) => Promise<{ success: boolean }>;
+}
+
+/** The tree of layers 1-3: key and depth, in display order */
+const TREE: ReadonlyArray<[string, number]> = [
+  ['app', 0],
+  ['userData', 0], ['config', 1], ['secrets', 1], ['notes', 1], ['fonts', 1], ['logs', 1], ['data', 1],
+  ['drafts', 1], ['sessions', 1], ['tmp', 1], ['models', 1],
+  ['workspace', 0], ['settings', 1], ['guidelines', 1], ['knowledge', 1],
+];
+
+/** What is lost when the place is deleted: key to locale key */
+const LOSS_NOTES: Readonly<Record<string, string>> = {
+  drafts: 'storage_removal_drafts_note',
+  workspace: 'storage_removal_documents_note',
+  guidelines: 'storage_removal_files_note',
+  knowledge: 'storage_removal_files_note',
+  notes: 'storage_removal_notes_note',
+  config: 'storage_removal_config_note',
+};
+
+const api = (): PlacesApi | undefined => (window as unknown as { engineAPI?: PlacesApi }).engineAPI;
+
+function element(tag: string, className: string, text = ''): HTMLElement {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+function row(place: Place, depth: number, full: boolean): HTMLElement {
+  const line = element('div', 'storage-place');
+  line.style.setProperty('--storage-depth', String(depth));
+  const name = t(`storage_place_${place.key}`);
+  const text = element('div', 'storage-place__text');
+  text.append(element('div', 'setting-label', name), element('div', 'setting-desc storage-place__path', place.path));
+  if (full && place.removal) {
+    const advice = t(`storage_removal_${place.removal}`);
+    const note = LOSS_NOTES[place.key];
+    text.append(element('div', 'setting-desc', note ? `${advice} ${t(note)}` : advice));
+  }
+  if (!place.exists) text.append(element('div', 'setting-desc', t('storage_place_missing')));
+  const button = element('button', 'settings-btn', t('storage_place_open')) as HTMLButtonElement;
+  button.type = 'button';
+  button.disabled = !place.exists;
+  button.title = t('tip_storage_place_open');
+  button.setAttribute('aria-label', `${t('storage_place_open')}: ${name}`);
+  button.addEventListener('click', async () => {
+    const result = await api()?.openStoragePlace?.(place.key).catch(() => ({ success: false }));
+    if (result && !result.success) {
+      showToast(t('storage_place_open_failed'), 'error');
+      void renderStoragePlaces();
+    }
+  });
+  line.append(text, button);
+  return line;
+}
+
+export async function renderStoragePlaces(): Promise<void> {
+  const places = await api()?.listStoragePlaces?.().catch(() => undefined);
+  if (!places) return;
+  document.querySelectorAll<HTMLElement>('[data-storage-places]').forEach((box) => {
+    const wanted = box.dataset.storagePlaces ?? '';
+    const full = wanted === 'all';
+    const keys: ReadonlyArray<[string, number]> = full ? TREE : wanted.split(' ').map((key): [string, number] => [key, 0]);
+    box.replaceChildren(...keys.flatMap(([key, depth]) => {
+      const place = places.find((p) => p.key === key);
+      return place ? [row(place, depth, full)] : [];
+    }));
+  });
+}
+
+/** Draws the lists now, each time the settings page opens (folders appear later) and on a language change */
+export function initStoragePlaces(): void {
+  const modal = document.getElementById('settingsModal');
+  if (!modal) return;
+  new MutationObserver(() => {
+    if (modal.style.display !== 'none') void renderStoragePlaces();
+  }).observe(modal, { attributes: true, attributeFilter: ['style'] });
+  window.addEventListener('app:saveLocationChanged', () => void renderStoragePlaces());
+  window.addEventListener('app:languageChanged', () => void renderStoragePlaces());
+  void renderStoragePlaces();
+}
