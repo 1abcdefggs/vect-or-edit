@@ -7,6 +7,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
 import { app } from 'electron';
+import { dataRoot } from '../storageRoots';
 import { knowledgeSlots } from './knowledgeManager';
 import { checkUserNote, appendNoteToPayload, type UserNoteInput } from '../../shared/userNote';
 
@@ -14,7 +15,7 @@ import { checkUserNote, appendNoteToPayload, type UserNoteInput } from '../../sh
 export const USER_NOTES_FILE = 'user-notes.json';
 
 export function userNotesPath(): string {
-  return path.join(app.getPath('userData'), USER_NOTES_FILE);
+  return path.join(dataRoot(), USER_NOTES_FILE);
 }
 
 async function readNotesFile(file: string): Promise<any> {

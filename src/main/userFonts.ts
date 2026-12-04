@@ -27,7 +27,6 @@ export interface AddFontsResult {
   rejected: Array<{ name: string; problem: FontFileProblem | 'limit' | 'error' }>;
 }
 
-export { fontsDir };
 
 export async function listUserFonts(): Promise<UserFont[]> {
   let names: string[] = [];

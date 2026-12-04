@@ -44,7 +44,7 @@ import { addUserFonts, listUserFonts, readUserFont, removeUserFont } from './use
 import { cancelSend } from './ai/sendCancel';
 import { fetchClaudeSemanticSuggest, fetchGeminiSemanticSuggest, fetchOpenAISemanticSuggest, fetchLLMEmbedding, listGeminiModels, listOpenAIModels, listClaudeModels, isApiKeyProvider, saveApiKey, hasStoredApiKey, clearApiKey } from './ai/aiServices';
 import { createWindow, getMainWindow, saveColorMode } from './windowManager';
-import { saveFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings } from './fileSystem';
+import { saveFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData } from './fileSystem';
 import { getCursorBaseSize } from './cursorSize';
 import { installEgressPolicy } from './net/egressPolicy';
 
@@ -79,6 +79,7 @@ if (!gotTheLock) {
   app.quit();
 } else {
   prepareTempDir();
+  void initAppData();
   app.on('second-instance', (_event, _commandLine, _workingDirectory, _additionalData) => {
     const mainWindow = getMainWindow();
     if (mainWindow) {

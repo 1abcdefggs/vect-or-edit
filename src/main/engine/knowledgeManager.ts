@@ -7,6 +7,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
 import { app } from 'electron';
+import { dataRoot } from '../storageRoots';
 import { getEngine, getVault } from './rustEngine';
 import type { KnowledgeSlot } from '../../preload/types';
 import { REGISTRY } from '../../shared/embeddingCatalog';
@@ -373,7 +374,7 @@ export async function reloadCombinedKnowledgeIndex(): Promise<number> {
 }
 
 function getCombinedKbTempPath(): string {
-  return path.join(app.getPath('userData'), 'combined_knowledge_base.json');
+  return path.join(dataRoot(), 'combined_knowledge_base.json');
 }
 
 /** Deletes the plaintext hand-off file that versions up to 0.3.22 left in the user data folder; run at startup. */
