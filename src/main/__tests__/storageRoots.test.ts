@@ -53,10 +53,41 @@ describe('storage roots', () => {
     const base = path.join(root, 'VectOrEdit');
     paths.exe = path.join(base, 'App', 'VectOrEdit.exe');
     fs.mkdirSync(path.join(base, 'Data'), { recursive: true });
+    fs.writeFileSync(path.join(base, 'Data', 'portable.json'), '{}');
     const roots = await load();
     expect(roots.installMode()).toBe('portable');
     expect(roots.dataRoot()).toBe(path.join(base, 'Data'));
     expect(roots.defaultWorkspaceRoot()).toBe(path.join(base, 'Workspace'));
+  });
+
+  it('ignores App and Data folders without the portable marker', async () => {
+    const base = path.join(root, 'VectOrEdit');
+    paths.exe = path.join(base, 'App', 'VectOrEdit.exe');
+    fs.mkdirSync(path.join(base, 'Data'), { recursive: true });
+    const userData = paths.userData;
+    const roots = await load();
+    expect(roots.installMode()).toBe('installed');
+    expect(roots.dataRoot()).toBe(userData);
+  });
+
+  it("reports portable for electron-builder's portable launcher", async () => {
+    vi.stubEnv('PORTABLE_EXECUTABLE_FILE', path.join(root, 'VectOrEdit.exe'));
+    const userData = paths.userData;
+    const roots = await load();
+    expect(roots.installMode()).toBe('portable');
+    expect(roots.dataRoot()).toBe(userData);
+  });
+
+  it('falls back to the default places when the chosen folder cannot be written', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const chosen = path.join(root, 'Chosen');
+    fs.mkdirSync(chosen);
+    fs.writeFileSync(path.join(chosen, 'Data'), 'a file blocks the folder');
+    const userData = paths.userData;
+    mark(path.join(userData, 'config'), chosen);
+    const roots = await load();
+    expect(roots.dataRoot()).toBe(userData);
+    expect(roots.defaultWorkspaceRoot()).toBe(path.join(paths.documents, 'VectOrEdit'));
   });
 
   it('follows the marker of the installed version', async () => {
@@ -89,5 +120,6 @@ describe('storage roots', () => {
     expect(fs.readdirSync(roots.tmpDir())).toEqual([]);
     expect(process.env.TMP).toBe(roots.tmpDir());
     expect(process.env.TEMP).toBe(roots.tmpDir());
+    expect(paths.temp).toBe(roots.tmpDir());
   });
 });

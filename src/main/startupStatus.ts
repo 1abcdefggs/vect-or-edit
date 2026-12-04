@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
 import { getDefaultWorkspace } from './fileSystem';
-import { configDir, secretsDir, dataDir, logDir, fontsDir, installMode } from './storageRoots';
+import { configDir, secretsDir, dataDir, logDir, fontsDir, installMode, dataRoot } from './storageRoots';
 import { userNotesPath } from './engine/userNotes';
 
 export type StartupItemKey = 'app' | 'userData' | 'config' | 'secrets' | 'logs' | 'fonts' | 'data' | 'notes' | 'workspace' | 'settings';
@@ -23,7 +23,7 @@ export interface StartupItem {
 }
 
 export interface StartupStatus {
-  /** 'portable' when a Data folder sits beside the App folder of the running exe (storageRoots.ts) */
+  /** 'portable' for the App/Data folder layout or electron-builder's portable launcher (storageRoots.ts) */
   installMode: 'installed' | 'portable';
   items: StartupItem[];
 }
@@ -35,7 +35,7 @@ export async function getStartupStatus(): Promise<StartupStatus> {
   const wsPath = ws?.path ?? '';
   const entries: Array<[StartupItemKey, string]> = [
     ['app', app.getPath('exe')],
-    ['userData', app.getPath('userData')],
+    ['userData', dataRoot()],
     ['config', configDir()],
     ['secrets', secretsDir()],
     ['logs', logDir()],

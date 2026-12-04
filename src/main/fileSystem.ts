@@ -12,7 +12,7 @@ import { getMainWindow } from './windowManager';
 import { checkFolderName, type FolderNameProblem } from '../shared/folderName';
 import { formatOfName } from '../shared/documentFormat';
 import { createSavePathAllowlist } from './savePathAllowlist';
-import { configDir, secretsDir, dataDir, defaultWorkspaceRoot } from './storageRoots';
+import { configDir, secretsDir, dataDir, defaultWorkspaceRoot, dataRoot } from './storageRoots';
 
 // Paths the user chose in a dialog during this run; only these may be overwritten without asking again (see savePathAllowlist.ts)
 const savePaths = createSavePathAllowlist();
@@ -177,7 +177,6 @@ export interface WorkspaceResult {
 }
 
 // AppData subdirectories for organized storage (their places are decided in storageRoots.ts)
-export { configDir, secretsDir, dataDir };
 
 // Ensure AppData subdirectories exist
 async function ensureAppDataDirs(): Promise<void> {
@@ -214,7 +213,7 @@ async function readChosenWorkspacePath(): Promise<string | null> {
  *   - userData/.settings.json → config/.settings.json (in workspace folder, stays)
  */
 async function migrateOldAppDataLayout(): Promise<void> {
-  const userDataPath = app.getPath('userData');
+  const userDataPath = dataRoot();
   const oldFiles = [
     { old: path.join(userDataPath, WORKSPACE_LOCATION_FILE), newDir: configDir() },
     { old: path.join(userDataPath, 'last-save-dir.json'), newDir: configDir() },
@@ -238,10 +237,12 @@ async function migrateOldAppDataLayout(): Promise<void> {
   }
 }
 
-// Run migration on startup
-ensureAppDataDirs().then(() => migrateOldAppDataLayout()).catch(err => {
-  console.warn('[AppData] Migration or directory creation failed:', err);
-});
+/** Creates the app data folders and moves old files. Call after applyStorageRoots(). */
+export function initAppData(): Promise<void> {
+  return ensureAppDataDirs().then(() => migrateOldAppDataLayout()).catch(err => {
+    console.warn('[AppData] Migration or directory creation failed:', err);
+  });
+}
 
 /** Save folder for new documents and .settings.json: the folder the user chose, else Documents/VectOrEdit. */
 export async function getDefaultWorkspace(createIfMissing?: boolean): Promise<WorkspaceResult> {

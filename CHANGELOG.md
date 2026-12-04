@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.120] - 2026-12-04
+
+### Changed
+
+- Storage: a portable folder layout now needs `Data/portable.json`
+- Storage: the Electron temp path points to the app data `tmp` folder too
+
+### Removed
+
+- Storage: unused folder path re-exports
+
+### Fixed
+
+- Updater: the portable launcher build is recognised as portable again
+- Storage: app data folders are created only after the data location is decided
+- Storage: an unwritable chosen data folder no longer stops start-up
+- Storage: user notes and the combined knowledge file take their folder from the storage module
+
 ## [0.3.119] - 2026-12-04
 
 ### Added

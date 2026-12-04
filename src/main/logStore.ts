@@ -79,7 +79,6 @@ export function sanitizeEntries(input: unknown, maxCount = MAX_APPEND_BATCH): St
   });
 }
 
-export { logDir };
 
 function ensureLogDir(): string {
   const dir = logDir();

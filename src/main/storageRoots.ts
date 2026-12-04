@@ -14,6 +14,9 @@ import path from 'node:path';
 /** Marker saying that app data and workspace are kept together under one folder: { "root": "<absolute path>" } */
 export const DATA_LOCATION_FILE = 'data-location.json';
 
+/** The file in Data that makes a folder layout portable; the folder names alone could match a normal install */
+export const PORTABLE_MARKER_FILE = 'portable.json';
+
 const APP_DIRNAME = 'App';
 const DATA_DIRNAME = 'Data';
 const WORKSPACE_DIRNAME = 'Workspace';
@@ -36,12 +39,12 @@ function isDirectory(p: string): boolean {
   }
 }
 
-/** The folder holding App and Data when the running exe is in a portable layout */
+/** The folder holding App and Data (with the portable marker) when the running exe is in a portable layout */
 function findPortableRoot(): string | null {
   const exeDir = path.dirname(app.getPath('exe'));
   if (path.basename(exeDir).toLowerCase() !== APP_DIRNAME.toLowerCase()) return null;
   const root = path.dirname(exeDir);
-  return isDirectory(path.join(root, DATA_DIRNAME)) ? root : null;
+  return fs.existsSync(path.join(root, DATA_DIRNAME, PORTABLE_MARKER_FILE)) ? root : null;
 }
 
 /** The root the marker names, when it can be used: an existing folder outside every forbidden one */
@@ -60,24 +63,39 @@ function readMarker(file: string, forbidden: string[]): string | null {
   return root;
 }
 
+/** Makes <root>/Data the userData folder. False, with a warning, when it cannot be written. */
+function useDataFolder(root: string): boolean {
+  const data = path.join(root, DATA_DIRNAME);
+  try {
+    fs.mkdirSync(data, { recursive: true });
+    fs.rmdirSync(fs.mkdtempSync(path.join(data, '.probe-')));
+    app.setPath('userData', data);
+    return true;
+  } catch (err) {
+    console.warn('[storage] The data folder cannot be used, falling back to the default one:', data, err);
+    return false;
+  }
+}
+
 /**
  * Points userData at the layer 2 root. Call once at the start of the main process, before app ready
  * and before the single instance lock (the lock belongs to userData).
  */
 export function applyStorageRoots(): void {
+  const defaultData = app.getPath('userData');
   const portableRoot = findPortableRoot();
-  portable = portableRoot !== null;
+  // electron-builder's portable target unpacks to the temp folder, so only its environment variable shows it
+  portable = portableRoot !== null || Boolean(process.env.PORTABLE_EXECUTABLE_FILE);
+  let marked: string | null;
   if (portableRoot) {
     const data = path.join(portableRoot, DATA_DIRNAME);
-    chosenRoot = readMarker(path.join(data, DATA_LOCATION_FILE), [data, path.join(portableRoot, APP_DIRNAME)]) ?? portableRoot;
+    marked = readMarker(path.join(data, DATA_LOCATION_FILE), [data, path.join(portableRoot, APP_DIRNAME)]);
   } else {
-    const data = app.getPath('userData');
-    chosenRoot = readMarker(path.join(data, 'config', DATA_LOCATION_FILE), [data, path.dirname(app.getPath('exe'))]);
+    marked = readMarker(path.join(defaultData, 'config', DATA_LOCATION_FILE), [defaultData, path.dirname(app.getPath('exe'))]);
   }
-  if (chosenRoot) {
-    const data = path.join(chosenRoot, DATA_DIRNAME);
-    fs.mkdirSync(data, { recursive: true });
-    app.setPath('userData', data);
+  chosenRoot = [marked, portableRoot].find((root): root is string => root !== null && useDataFolder(root)) ?? null;
+  if (marked && chosenRoot === marked) {
+    console.warn('[storage] Using the chosen data folder. Nothing is copied from the previous one (keys, settings, browser storage):', dataRoot());
   }
 }
 
@@ -99,6 +117,7 @@ export function prepareTempDir(): void {
       console.warn('[storage] Could not remove a temporary file:', err);
     }
   }
+  app.setPath('temp', dir);
   process.env.TMP = dir;
   process.env.TEMP = dir;
 }
