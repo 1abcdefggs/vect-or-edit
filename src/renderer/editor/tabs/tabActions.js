@@ -1,6 +1,7 @@
 import { getEditorInstance } from '../core/editorCore.js';
 import { getActiveTab, createNewTab, getTabFormat, getDefaultDocumentFormat } from './tabState.js';
 import { withFormatExtension } from '../../../shared/documentFormat';
+import { writeDraft } from '../io/draftStore.js';
 import { editorEvents } from '../core/editorEvents.js';
 
 export function extractSelectionToNewTab(mode = 'copy') {
@@ -27,7 +28,8 @@ export function extractSelectionToNewTab(mode = 'copy') {
   const sourceTitle = activeTab ? activeTab.title.replace(/\.[^/.]+$/, '') : 'Doc';
   // The extracted text keeps the format of the document it came from
   const newTitle = withFormatExtension(`${sourceTitle}_extracted`, activeTab ? getTabFormat(activeTab) : getDefaultDocumentFormat());
-  createNewTab(newTitle, text);
+  const extracted = createNewTab(newTitle, text);
+  if (extracted) writeDraft(extracted);
 }
 
 export function duplicateCurrentTab() {
@@ -39,7 +41,8 @@ export function duplicateCurrentTab() {
   const ext = activeTab.title.includes('.') ? `.${activeTab.title.split('.').pop()}` : '.md';
   const newTitle = `${baseTitle}_copy${ext}`;
 
-  createNewTab(newTitle, content);
+  const copy = createNewTab(newTitle, content);
+  if (copy) writeDraft(copy);
 }
 
 // Bind event bus listeners

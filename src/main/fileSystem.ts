@@ -56,17 +56,14 @@ async function writeFileAtomic(target: string, content: string) {
   }
 }
 
-export async function saveFile(content: string, defaultName?: string, forceDialog = false, startAt?: 'documents') {
+export async function saveFile(content: string, defaultName?: string, forceDialog = false) {
   try {
     // Overwrite directly only a path the user already chose in a dialog this run; any other absolute path goes through the dialog
     if (!forceDialog && defaultName && path.isAbsolute(defaultName) && savePaths.isApproved(defaultName)) {
       await writeFileAtomic(defaultName, content);
       return { success: true, filePath: defaultName };
     }
-    // 'documents' is asked for after the user declined the save folder, so the dialog must not start there
-    const startDir = startAt === 'documents'
-      ? app.getPath('documents')
-      : saveStartDir(defaultName, (await getDefaultWorkspace(false)).path, fs.existsSync);
+    const startDir = saveStartDir(defaultName, (await getDefaultWorkspace(false)).path, fs.existsSync);
     const result = await showSaveDialogAndWrite(content, defaultName, startDir, mainT('main_dialog_save_file'), saveFilters(defaultName));
     // Only a saved document may be overwritten without asking again; an export is a copy
     if (result.filePath) savePaths.approveFile(result.filePath);

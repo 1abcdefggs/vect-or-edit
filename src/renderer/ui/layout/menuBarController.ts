@@ -87,7 +87,7 @@ export function registerAppCommands(): void {
         const res = await window.engineAPI.saveFile(content, defaultName, force);
         const savedPath = res?.filePath || res?.path;
         if (res?.success && savedPath) {
-          markActiveTabSaved(savedPath);
+          markActiveTabSaved(savedPath, currentTab, content);
           markSavedAsUtf8();
           showToast(t('alert_file_saved', { path: savedPath }) || `Saved: ${savedPath}`, 'success');
         }

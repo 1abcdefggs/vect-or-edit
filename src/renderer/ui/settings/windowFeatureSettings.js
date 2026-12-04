@@ -34,6 +34,8 @@ import {
   setTriggers,
   updateAutoSaveUI
 } from '../../editor/ui/autoSaveManager.js';
+import { getDraftMode, setDraftMode } from '../../editor/io/draftStore.js';
+import { tabs } from '../../editor/tabs/tabState.js';
 
 const LOGS_PATH = 'system.collapseLogsOnStartup';
 const LOG_TIME_PATH = 'system.logTimeFormat';
@@ -41,6 +43,19 @@ const LOG_TIME_ZONE_PATH = 'system.logTimeZone';
 const LOG_LANGUAGE_PATH = 'system.logLanguage';
 const LOG_SAVE_PATH = 'system.logSaveMode';
 const onOff = (value) => (value ? 'on' : 'off');
+
+/** Where unsaved text is kept: an encrypted draft file, or memory only */
+function bindDraftMode() {
+  const select = document.getElementById('modalDraftModeSelect');
+  if (!select) return;
+  const refresh = async () => { select.value = await getDraftMode(); };
+  select.addEventListener('change', () => {
+    setDraftMode(select.value === 'memory' ? 'memory' : 'encrypted', tabs);
+    syncSettingsToBackend();
+  });
+  window.addEventListener('app:openSettings', refresh);
+  void refresh();
+}
 
 function bindAutoSave() {
   const all = document.getElementById('modalAutoSaveSelect');
@@ -311,6 +326,7 @@ export function initWindowFeatureSettings() {
   if (bound) return;
   bound = true;
   bindAutoSave();
+  bindDraftMode();
   bindAssistants();
   bindChatPlacement();
   bindLogsOnStart();

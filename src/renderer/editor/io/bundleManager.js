@@ -1,4 +1,5 @@
 import { tabs, activeTabId, renderTabs, switchTab, createNewTab } from '../tabs/tabManager.js';
+import { discardDraft, scheduleDraft, writeDraft } from './draftStore.js';
 import { triggerAdaptiveAutoSave } from '../ui/autoSaveManager.js';
 import { updateStatusBar } from '../ui/statusBarManager.js';
 import { getMonaco } from '../core/editorCore.js';
@@ -68,6 +69,7 @@ export async function importWorkspaceBundle(rawJson) {
 
     // Dispose existing tab models
     tabs.forEach(t => {
+      discardDraft(t);
       if (t.model) t.model.dispose();
     });
     tabs.length = 0;
@@ -76,7 +78,7 @@ export async function importWorkspaceBundle(rawJson) {
     for (const item of data.tabs) {
       const model = monaco.editor.createModel(item.content || '', 'markdown');
       const tabObj = {
-        id: item.id || `tab_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+        id: /^[A-Za-z0-9_-]{1,100}$/.test(item.id) ? item.id : `tab_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
         title: item.title || 'Untitled.md',
         model,
         filePath: item.filePath || null,
@@ -88,6 +90,7 @@ export async function importWorkspaceBundle(rawJson) {
           tabObj.isDirty = true;
           renderTabs();
         }
+        scheduleDraft(tabObj);
         triggerAdaptiveAutoSave(tabObj);
         if (activeTabId === tabObj.id) {
           updateStatusBar();
@@ -95,6 +98,7 @@ export async function importWorkspaceBundle(rawJson) {
       });
 
       tabs.push(tabObj);
+      if (tabObj.isDirty || !tabObj.filePath) writeDraft(tabObj);
     }
 
     if (tabs.length > 0) {

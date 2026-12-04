@@ -5,6 +5,8 @@
  *
  * @returns {Promise<{ ok: true, filePath: string } | { ok: false, canceled?: true, error?: string }>}
  */
+import { discardDraft, renewDraft } from './draftStore.js';
+
 const pendingWrites = new Map();
 let gate = null;
 
@@ -60,6 +62,9 @@ async function writeTab(tab, api) {
   tab.filePath = savedPath;
   if (tab.model.getValue() === content) {
     tab.isDirty = false;
+    discardDraft(tab);
+  } else {
+    renewDraft(tab);
   }
   return { ok: true, filePath: savedPath };
 }

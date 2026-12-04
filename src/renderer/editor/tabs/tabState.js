@@ -2,6 +2,7 @@ import { editorEvents } from '../core/editorEvents.js';
 import { readStorage } from '../../core/storage.js';
 import { getEditorInstance, getMonaco } from '../core/editorCore.js';
 import { triggerAdaptiveAutoSave } from '../ui/autoSaveManager.js';
+import { scheduleDraft, discardDraft, renewDraft, writeDraft } from '../io/draftStore.js';
 import { t } from '../../core/i18n.js';
 import { STORAGE_KEYS, DEFAULTS } from '../../core/constants.js';
 import { nextFreeName, sanitizeNameTokens } from '../../../shared/documentName';
@@ -94,6 +95,7 @@ export function createNewTab(title = null, initialContent = null, filePath = nul
     }
     const hasLineBreak = e?.changes ? e.changes.some(c => c.text && c.text.includes('\n')) : false;
     if (tab) {
+      scheduleDraft(tab);
       triggerAdaptiveAutoSave(tab, hasLineBreak);
     }
     if (activeTabId === id) {
@@ -106,9 +108,7 @@ export function createNewTab(title = null, initialContent = null, filePath = nul
     title: tabTitle,
     model,
     filePath,
-    isDirty: false,
-    // The guide is not autosaved until the user saves it once (Save keeps it, closing it unsaved removes it)
-    isWelcomeTab
+    isDirty: false
   };
 
   tabs.push(tabObj);
@@ -168,6 +168,7 @@ export async function closeTab(tabId, e) {
     }
   }
 
+  discardDraft(closingTab);
   tabs.splice(index, 1);
   if (closingTab && closingTab.model) {
     closingTab.model.dispose();
@@ -190,7 +191,9 @@ export function duplicateTab(tabId = activeTabId) {
   const baseTitle = sourceTab.title.replace(/\.[^/.]+$/, '');
   const ext = sourceTab.title.includes('.') ? sourceTab.title.split('.').pop() : 'md';
   const newTitle = `${baseTitle}-copy.${ext}`;
-  return createNewTab(newTitle, content, null);
+  const copy = createNewTab(newTitle, content, null);
+  if (copy) writeDraft(copy);
+  return copy;
 }
 
 /** The format of a tab, from its language mode (the single source of truth, kept in step with the file name). */
@@ -214,6 +217,8 @@ export function setTabFormat(tab, format, { notify = true } = {}) {
     tab.filePath = withFormatExtension(tab.filePath, format);
     tab.isDirty = true;
   }
+  // The draft carries the name and the path, which just changed
+  if (tab.isDirty || !tab.filePath) writeDraft(tab);
   editorEvents.emit('onTabRenderNeeded');
   editorEvents.emit('onStatusBarUpdateNeeded', tab.title);
   if (notify) showToast(t('format_switched', { name: tab.title }), 'info');
@@ -231,15 +236,17 @@ export function applyFormatToUnsavedTabs(format) {
   tabs.filter((tab) => !tab.filePath && !tab.isDirty).forEach((tab) => setTabFormat(tab, format, { notify: false }));
 }
 
-export function markActiveTabSaved(savedFilePath) {
-  const tab = getActiveTab();
+/** @param {string} [written] the text that was written; text typed since then keeps the tab changed and drafted */
+export function markActiveTabSaved(savedFilePath, tab = getActiveTab(), written = undefined) {
   if (tab) {
-    tab.isDirty = false;
+    tab.isDirty = written !== undefined && tab.model.getValue() !== written;
     if (savedFilePath) {
       tab.filePath = savedFilePath;
       const baseName = savedFilePath.split(/[/\\]/).pop();
       if (baseName) tab.title = baseName;
     }
+    if (tab.isDirty) renewDraft(tab);
+    else discardDraft(tab);
     editorEvents.emit('onTabRenderNeeded');
     editorEvents.emit('triggerRpgSavedExpFloat', tab.id);
     editorEvents.emit('onStatusBarUpdateNeeded', tab.title);

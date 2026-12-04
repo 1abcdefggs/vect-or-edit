@@ -4,16 +4,12 @@
 import { STORAGE_KEYS, TIMINGS } from '../../core/constants.js';
 import { readStorage } from '../../core/storage.js';
 import { t } from '../../core/i18n.js';
-import { getWorkspaceRoot } from '../../core/workspaceRoot';
 import { editorEvents } from '../core/editorEvents.js';
 import { getActiveTab } from '../tabs/tabState.js';
 import { markSavedAsUtf8 } from './statusBarManager.js';
 import { commitTabToFile } from '../io/tabCommit.js';
-import { writeDraft } from '../io/draftStore.js';
 import { showToast } from '../../ui/notifications/toastManager.js';
-import { showConfirmModal } from '../../ui/notifications/confirmModal.js';
 import { syncSettingsToBackend } from '../../ui/settings/settingsState.js';
-import { formatOfName, withFormatExtension } from '../../../shared/documentFormat';
 
 const adhap = {
   BASE_DELAY_MS: TIMINGS.AUTO_SAVE_BASE_MS || 1500,
@@ -38,13 +34,10 @@ export function setAutoSaveDelayMs(ms) {
 export const AUTO_SAVE_DELAY_RANGE_MS = { min: adhap.MIN_DELAY_MS, max: adhap.MAX_DELAY_MS };
 
 const autoSaveTimers = new Map();
-const pendingTargets = new Set();
 /** Tabs whose file write is in progress; a new line does not start a second write meanwhile. */
 const savingTabs = new Set();
-const declinedTargets = new Set();
 /** Tabs whose latest write failed. The failure toast shows once per streak, not on every keystroke. */
 const failingTabs = new Set();
-const LOCATION_CONFIRMED_KEY = 'vectoreditor_autosave_location_confirmed';
 let domCache = {};
 
 function getDomElements() {
@@ -86,20 +79,11 @@ export function setTriggers({ idle, newline }) {
   localStorage.setItem(STORAGE_KEYS.AUTO_SAVE, String(idle || newline));
 }
 
-/** Turns AutoSave on or off. Turning it on retries a location the user declined earlier. */
+/** Turns AutoSave on or off. */
 export function setAutoSaveEnabled(enabled) {
   setTriggers({ idle: enabled, newline: enabled });
   syncSettingsToBackend();
-  if (enabled) {
-    declinedTargets.clear();
-    ensureAutoSaveTarget(getActiveTab());
-  }
   updateAutoSaveUI();
-}
-
-/** Records that the user accepted the default folder (first-run setup), so typing never opens the location prompt. */
-export function markAutoSaveLocationConfirmed() {
-  try { localStorage.setItem(LOCATION_CONFIRMED_KEY, 'true'); } catch { /* storage unavailable */ }
 }
 
 let savedIndicatorTimer = null;
@@ -160,13 +144,7 @@ export function initAutoSaveControls() {
 
 async function executeSave(tab) {
   if (!tab || !tab.model) return;
-  writeDraft(tab);
-
-  // A draft is not a save. Without a file path the tab stays dirty until the user picks a location.
-  if (!tab.filePath) {
-    editorEvents.emit('onTabRenderNeeded');
-    return;
-  }
+  if (!tab.filePath) return;
 
   savingTabs.add(tab.id);
   let result;
@@ -193,75 +171,10 @@ function reportAutoSaveFailure(tab, error) {
   showToast(t('save_failed'), 'error');
 }
 
-/**
- * Gives an unsaved tab a file path so AUTO can write to disk.
- * Order: first-run confirmation, then the default workspace, then a save dialog if that fails.
- */
-async function ensureAutoSaveTarget(tab) {
-  if (!tab || tab.filePath || pendingTargets.has(tab.id) || declinedTargets.has(tab.id)) return;
-  const api = window.engineAPI;
-  if (!api) return;
-
-  pendingTargets.add(tab.id);
-  try {
-    const content = tab.model ? tab.model.getValue() : '';
-    let firstRunDone = false;
-    try { firstRunDone = readStorage(LOCATION_CONFIRMED_KEY) === 'true'; } catch { /* storage unavailable */ }
-
-    let useDefault = true;
-    if (!firstRunDone) {
-      useDefault = await showConfirmModal({
-        message: t('autosave_location_confirm'),
-        cancelText: t('common_cancel'),
-        type: 'info'
-      });
-      try { localStorage.setItem(LOCATION_CONFIRMED_KEY, 'true'); } catch { /* storage unavailable */ }
-    }
-
-    if (useDefault) {
-      const ws = await getWorkspaceRoot({ create: true });
-      if (ws) {
-        const sep = ws.path.includes('\\') ? '\\' : '/';
-        // The file keeps the format of its tab: a Text document is written as .txt, a Markdown one as .md
-        const fileName = withFormatExtension(`${(tab.title || 'Untitled').replace(/\.(md|markdown|txt)$/i, '')}-${Date.now()}`, formatOfName(tab.title));
-        const res = await api.saveFile(content, `${ws.path}${sep}${fileName}`, false);
-        if (res?.success) {
-          tab.filePath = res.filePath;
-          editorEvents.emit('onTabRenderNeeded');
-          return;
-        }
-      }
-    }
-
-    // Default workspace unavailable, or the user chose another location.
-    if (useDefault) window.alert(t('autosave_location_failed'));
-    // After the user declined the save folder, the dialog starts in Documents
-    const res = await api.saveFile(content, undefined, true, useDefault ? undefined : 'documents');
-    if (res?.success && res.filePath) {
-      tab.filePath = res.filePath;
-      editorEvents.emit('onTabRenderNeeded');
-    } else if (res?.canceled) {
-      // Do not reopen the dialog on every keystroke; the user can re-enable AUTO to retry.
-      declinedTargets.add(tab.id);
-    }
-  } catch (err) {
-    console.warn('[AutoSave] Could not resolve a save location:', err);
-  } finally {
-    pendingTargets.delete(tab.id);
-    updateAutoSaveUI();
-    // Text typed while the location was unknown is still only a draft. Write it now that a path exists.
-    if (isAutoSaveEnabled() && tab.filePath && tab.isDirty) executeSave(tab);
-  }
-}
-
 export function triggerAdaptiveAutoSave(tab, immediate = false) {
   if (!isAutoSaveEnabled() || !tab || !tab.model) return;
-  // The guide waits for the user's own Save, so typing in it never creates a file
-  if (tab.isWelcomeTab && !tab.filePath) return;
-
-  if (!tab.filePath) {
-    ensureAutoSaveTarget(tab);
-  }
+  // Auto save writes only to a file the user has chosen; unsaved text is kept as a draft (draftStore.js)
+  if (!tab.filePath) return;
 
   if (autoSaveTimers.has(tab.id)) {
     clearTimeout(autoSaveTimers.get(tab.id));

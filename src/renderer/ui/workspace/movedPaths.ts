@@ -9,12 +9,22 @@ const key = (p: string): string => p.replace(/\//g, '\\').toLowerCase();
 
 const baseName = (p: string): string => p.split(/[\\/]/).pop() as string;
 
-type StoredFile = { filePath?: string | null; title?: string };
+export type StoredFile = { filePath?: string | null; title?: string };
 
 /** The new path, and the new title when a name clash renamed the file */
 function relocate(item: StoredFile, to: string): void {
   if (baseName(item.filePath as string).toLowerCase() !== baseName(to).toLowerCase()) item.title = baseName(to);
   item.filePath = to;
+}
+
+/** A function that repoints one stored item and says whether it did */
+export function movedFileRemapper(moved: MovedFile[]): (item: StoredFile) => boolean {
+  const targets = new Map(moved.map((m) => [key(m.from), m.to]));
+  return (item) => {
+    const to = typeof item.filePath === 'string' ? targets.get(key(item.filePath)) : undefined;
+    if (to) relocate(item, to);
+    return Boolean(to);
+  };
 }
 
 export function remapMovedPaths(moved: MovedFile[], tabs: StoredFile[], storage?: Storage): void {
