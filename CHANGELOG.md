@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.125] - 2026-12-05
+
 ### Added
 
 - Settings: the System tab lists the storage places as a tree with how each may be removed, and opens each one
@@ -24,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - The location question shown at the first auto-save
+
+### Fixed
+
+- Opening or dropping a file, or inserting a template, while the active tab is an emptied document with a file opens a new tab, so autosave no longer writes the opened text into the old file
 
 ## [0.3.124] - 2026-12-04
 

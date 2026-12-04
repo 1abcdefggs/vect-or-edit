@@ -52,7 +52,8 @@ editorEvents.on('createNewTab', () => {
 
 editorEvents.on('setEditorContentRequest', ({ text, fileName }) => {
   const currentTab = getActiveTab();
-  if (currentTab && currentTab.model.getValue().trim().length === 0) {
+  // A tab with a file is never reused, even when empty: autosave would write the opened text into that file
+  if (currentTab && !currentTab.filePath && currentTab.model.getValue().trim().length === 0) {
     currentTab.model.setValue(text);
     if (fileName) currentTab.title = fileName;
     currentTab.isDirty = false;
