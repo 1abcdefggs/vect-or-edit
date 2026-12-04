@@ -1826,5 +1826,20 @@
   "error_user_note_embed": "The embedding model did not answer. Check that it is ready in Settings.",
   "add_info_quote_label": "Selected text",
   "add_info_name_placeholder": "A short name for this information",
-  "add_info_hint_keys": "Ctrl+Enter to add"
+  "add_info_hint_keys": "Ctrl+Enter to add",
+  "main_earlier_documents_folder": "Earlier documents",
+  "setting_earlier_documents": "Files outside working folders",
+  "setting_earlier_documents_desc": "Move files at the top of the save folder into a working folder. Nothing is deleted.",
+  "btn_move_top_files": "Review and move...",
+  "tip_move_top_files": "List the files and choose what to move",
+  "migration_title": "Move files into a working folder?",
+  "migration_message": "These files will be moved into the folder \"{folder}\" in your save folder. Nothing is deleted.",
+  "migration_documents": "Documents (all are moved)",
+  "migration_others": "Other files (only ticked files are moved)",
+  "migration_move": "Move",
+  "migration_never": "Don't ask again",
+  "migration_later_hint": "You can move them later from Settings.",
+  "migration_nothing": "There are no files to move.",
+  "migration_done": "Moved files: {count}",
+  "migration_failed": "Files that could not be moved: {count}"
 }

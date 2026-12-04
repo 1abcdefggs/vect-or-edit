@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.122] - 2026-12-04
+
+### Added
+
+- Storage: offer once to move files at the top of the save folder into a working folder, with a settings button to do it later
+
 ## [0.3.121] - 2026-12-04
 
 ### Fixed

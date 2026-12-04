@@ -45,6 +45,7 @@ import { initDocumentLanguageControl } from './editor/ui/documentLanguageControl
 import { initMonacoOptionsPanel } from './editor/options/monacoOptionsPanel.js';
 import { initHeaderMinimize } from './ui/layout/headerMinimize.js';
 import { showToast } from './ui/notifications/toastManager';
+import { initWorkspaceMigration } from './ui/workspace/workspaceMigration';
 
 export { setLedStatus };
 
@@ -55,6 +56,8 @@ const STARTUP_LOADER_MAX_MS = 15000;
 document.addEventListener('DOMContentLoaded', async () => {
   // 0. Inject lazy HTML components (Modals, System Logs)
   injectLazyUIComponents();
+  // Before anything can announce app:ready
+  initWorkspaceMigration();
 
   // 0.1. Restore the Dual-Sync settings (.settings.json) first, so the saved language and setup state apply from the first paint
   await loadSettingsFromBackend();

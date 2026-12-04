@@ -147,6 +147,13 @@ export interface EngineAPI {
   snapshotDefaultWorkspace: () => Promise<void>;
   /** Puts the save folder back to the choice kept by snapshotDefaultWorkspace (first-run setup cancel). Only the pointer is written. */
   restoreDefaultWorkspace: () => Promise<DefaultWorkspaceResponse>;
+  /** Files at the top of the save folder; offer is true when the start-up question is still unanswered. */
+  getTopFiles: (language: string) => Promise<{ success: boolean; documents?: string[]; others?: string[]; offer?: boolean; folderName?: string; error?: string }>;
+  /** Moves the named top files into the working folder. Nothing is overwritten. */
+  moveTopFiles: (names: string[], language: string) => Promise<{ success: boolean; folder?: string; moved?: Array<{ from: string; to: string }>; failed?: string[]; error?: string }>;
+  /** The moved copy of each given path that no longer exists. */
+  resolveMovedFiles: (paths: string[]) => Promise<Array<{ from: string; to: string }>>;
+  declineTopFilesMove: () => Promise<{ success: boolean; error?: string }>;
   loadSettings: () => Promise<{ success: boolean, settings?: any, error?: string }>;
   saveSettings: (settings: any) => Promise<{ success: boolean, error?: string }>;
   validateDocument: (text: string) => Promise<ValidationResponse>;
