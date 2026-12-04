@@ -5,6 +5,7 @@ import { initStartupFlow, completeStartup, hideStartupLoader } from './core/star
 import { loadLocales } from './core/i18n';
 import { initSettings, loadSettingsFromBackend } from './ui/settings.js';
 import { syncSettingsToBackend } from './ui/settings/settingsState.js';
+import { reportUnreadableDrafts } from './editor/io/draftStore.js';
 import { migratePlaintextApiKeys, refreshApiKeyStatus } from './core/apiKeyStore.js';
 import { initQuickDictionary } from './search/dictionary.js';
 import { initEditor, updateEditorOptions, initMemoryMonitor, applyEditorCanvasTone, initAutoSaveControls } from './editor/editorManager.js';
@@ -77,6 +78,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initCardCollapse();
   // Shown after the locale is loaded, so the message is in the user's language
   if (keyMigration.failedProviders.length > 0) showToast(t('api_key_migration_failed'), 'warning');
+  void reportUnreadableDrafts().catch((err) => console.warn('[Draft] Could not list drafts:', err));
   enhanceNumberSteppers();
 
   // 0.5. Initialize LED tooltips consistently

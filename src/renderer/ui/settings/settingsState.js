@@ -1,6 +1,7 @@
 import { STORAGE_KEYS, DEFAULTS } from '../../core/constants.js';
 import { readStorage, writeStorage } from '../../core/storage.js';
 import { isApiKeyConfigured, SECRET_STORAGE_KEYS } from '../../core/apiKeyStore.js';
+import { DRAFT_PREFIX, migrateDrafts, pendingDraftEntries } from '../../editor/io/draftStore.js';
 
 /** The LLM is configured when a cloud provider is chosen and its key is stored. */
 export function isLlmConfigured() {
@@ -16,7 +17,8 @@ export function isEmbedConfigured() {
 
 // Per-installation state that must not travel through .settings.json. That file lives in the save folder and
 // outlives the app data, so a restored "setup completed" flag would skip first-run setup after a reset or reinstall.
-const LOCAL_ONLY_KEYS = [STORAGE_KEYS.AI_SETUP_COMPLETED];
+// The draft mode depends on the install kind (portable copies start in memory only), so it stays on this installation too
+const LOCAL_ONLY_KEYS = [STORAGE_KEYS.AI_SETUP_COMPLETED, STORAGE_KEYS.DRAFT_MODE];
 
 export async function syncSettingsToBackend() {
   if (typeof window === 'undefined' || !window.engineAPI || !window.engineAPI.saveSettings) return;
@@ -25,10 +27,12 @@ export async function syncSettingsToBackend() {
   const settings = {};
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (SECRET_STORAGE_KEYS.includes(key) || LOCAL_ONLY_KEYS.includes(key)) continue;
+    if (SECRET_STORAGE_KEYS.includes(key) || LOCAL_ONLY_KEYS.includes(key) || key.startsWith(DRAFT_PREFIX)) continue;
     settings[key] = readStorage(key);
   }
-  
+  // Drafts of earlier versions stay in the file only until the draft store holds them
+  Object.assign(settings, pendingDraftEntries());
+
   await window.engineAPI.saveSettings(settings);
 }
 
@@ -39,7 +43,7 @@ export async function loadSettingsFromBackend() {
   if (res && res.success && res.settings && Object.keys(res.settings).length > 0) {
     const s = res.settings;
     for (const k of Object.keys(s)) {
-      if (LOCAL_ONLY_KEYS.includes(k)) continue;
+      if (LOCAL_ONLY_KEYS.includes(k) || k.startsWith(DRAFT_PREFIX)) continue;
       try {
         writeStorage(k, s[k]);
       } catch (err) {
@@ -47,7 +51,10 @@ export async function loadSettingsFromBackend() {
         console.warn(`[Settings] Could not restore "${k}":`, err);
       }
     }
+    if (await migrateDrafts(s)) await syncSettingsToBackend();
     return true; // Indicates settings were loaded and applied
   }
+  // No settings file: browser storage can still hold drafts
+  await migrateDrafts();
   return false;
 }

@@ -251,6 +251,13 @@ First-run Setup, Preferences & Settings, Documentation"></div>
               <option value="off" data-i18n="opt_toggle_off">Off</option>
             </select>
           </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="setting_draft_mode" data-label-text="Unsaved text" data-desc-key="setting_draft_mode_desc" data-desc-text="Encrypted draft: a copy of unsaved text is kept in the app data, whether Autosave is on or off. Memory only: nothing is written, and a crash loses the text. Draft files made earlier stay, and drafts of earlier versions are still moved into files."></div>
+            <select id="modalDraftModeSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_draft_mode">
+              <option value="encrypted" data-i18n="opt_draft_encrypted">Encrypted draft</option>
+              <option value="memory" data-i18n="opt_draft_memory">Memory only</option>
+            </select>
+          </div>
         </div>
 
         <div class="settings-section-card">

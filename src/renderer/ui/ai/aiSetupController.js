@@ -13,7 +13,7 @@ import { applyColorMode, applyLanguageSetting, applyThemeSetting, getStoredTheme
 import { getColorMode } from '../../editor/core/themeLoader.js';
 import { renderThemeCards as drawThemeCards } from '../components/themeCards.js';
 import { applyEditorCanvasTone } from '../../editor/editorManager.js';
-import { AUTO_SAVE_DELAY_RANGE_MS, getAutoSaveDelayMs, isIdleAutoSaveEnabled, isNewlineAutoSaveEnabled, markAutoSaveLocationConfirmed, setAutoSaveDelayMs, setTriggers, updateAutoSaveUI } from '../../editor/ui/autoSaveManager.js';
+import { AUTO_SAVE_DELAY_RANGE_MS, getAutoSaveDelayMs, isIdleAutoSaveEnabled, isNewlineAutoSaveEnabled, setAutoSaveDelayMs, setTriggers, updateAutoSaveUI } from '../../editor/ui/autoSaveManager.js';
 import { syncSettingsToBackend } from '../settings/settingsState.js';
 import { saveApiKey } from '../../core/apiKeyStore.js';
 import { bindSaveLocationControls, getSaveLocation } from '../settings/saveLocation.js';
@@ -462,9 +462,6 @@ async function restoreOpeningChoices() {
 async function finishSetup() {
   if (isFinishing) return;
   isFinishing = true;
-
-  // The default folder is part of the defaults, so the first keystroke never asks for a location.
-  markAutoSaveLocationConfirmed();
 
   // New documents start in the chosen format; documents that were never saved (the welcome one) follow it now
   const format = getDefaultDocumentFormat();

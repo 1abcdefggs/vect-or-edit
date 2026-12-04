@@ -56,6 +56,8 @@ export const STORAGE_KEYS = {
   AUTO_SAVE_NEWLINE: 'editor_auto_save_newline',
   // Pause before the save, in milliseconds (the user sets it in first-run setup)
   AUTO_SAVE_DELAY: 'editor_auto_save_delay_ms',
+  // 'encrypted' | 'memory'; unset follows the install mode (editor/io/draftStore.js)
+  DRAFT_MODE: 'vect_draft_mode',
   // 'markdown' | 'text': the format new documents start in (src/shared/documentFormat.ts)
   DOCUMENT_FORMAT: 'vect_document_format',
   // 'doc' | 'untitled' | 'memo': the name new documents start with (the label is in the dictionary, doc_name_<id>)
@@ -95,6 +97,8 @@ export const TIMINGS = {
   WORKER_TIMEOUT_MS: 2000,
   COPIED_TOOLTIP_RESET_MS: 1500,
   AUTO_SAVE_BASE_MS: 1500,
+  DRAFT_PAUSE_MS: 500,
+  DRAFT_MAX_WAIT_MS: 3000,
   AUTO_SAVE_HIGH_LOAD_MS: 4000
 } as const;
 

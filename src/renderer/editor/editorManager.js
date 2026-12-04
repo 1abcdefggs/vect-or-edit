@@ -41,6 +41,7 @@ import {
 
 import { updateStatusBar } from './ui/statusBarManager.js';
 import { initMemoryMonitor } from './monitor/memoryMonitor.js';
+import { discardDraft } from './io/draftStore.js';
 import { saveTextToFile } from './io/fileIO.js';
 import { exportWorkspaceBundle, hasUnsavedTabs, importWorkspaceBundle } from './io/bundleManager.js';
 
@@ -55,6 +56,7 @@ editorEvents.on('setEditorContentRequest', ({ text, fileName }) => {
     currentTab.model.setValue(text);
     if (fileName) currentTab.title = fileName;
     currentTab.isDirty = false;
+    discardDraft(currentTab);
     renderTabs();
     updateStatusBar();
   } else {

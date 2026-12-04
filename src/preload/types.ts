@@ -133,7 +133,7 @@ export interface DefaultWorkspaceResponse {
 export interface EngineAPI {
   searchVector: (vector: number[], limit?: number) => Promise<SearchVectorResponse>;
   setEmbeddingModel?: (modelId: string, allowTruncation?: boolean) => Promise<{ success: boolean; slots?: KnowledgeSlot[] }>;
-  saveFile: (content: string, defaultName?: string, forceDialog?: boolean, startAt?: 'documents') => Promise<{ success: boolean, path?: string, filePath?: string, error?: string }>;
+  saveFile: (content: string, defaultName?: string, forceDialog?: boolean) => Promise<{ success: boolean, path?: string, filePath?: string, error?: string }>;
   exportFile: (content: string, defaultName?: string) => Promise<{ success: boolean, filePath?: string, canceled?: boolean, error?: string }>;
   openFile: () => Promise<{ success: boolean, path?: string, filePath?: string, fileName?: string, content?: string, encoding?: string, error?: string }>;
   openWorkspace: () => Promise<{ success: boolean, path?: string, error?: string }>;
@@ -155,6 +155,10 @@ export interface EngineAPI {
   /** The moved copy of each given path that no longer exists. */
   resolveMovedFiles: (paths: string[]) => Promise<Array<{ from: string; to: string }>>;
   declineTopFilesMove: () => Promise<{ success: boolean; error?: string }>;
+  /** Unsaved text of a tab, kept encrypted in app data (main/draftStore.ts) */
+  putDraft: (draft: { tabId: string; title: string; content: string; filePath: string | null; seq: number }) => Promise<{ ok: boolean; error?: string }>;
+  listDrafts: () => Promise<{ drafts: Array<{ tabId: string; filePath: string | null; title: string; seq: number; sourceHash: string | null; updatedAt: number }>; unreadable: number }>;
+  deleteDraft: (tabId: string, seq: number) => Promise<{ ok: boolean }>;
   loadSettings: () => Promise<{ success: boolean, settings?: any, error?: string }>;
   saveSettings: (settings: any) => Promise<{ success: boolean, error?: string }>;
   validateDocument: (text: string) => Promise<ValidationResponse>;

@@ -45,6 +45,7 @@ import { cancelSend } from './ai/sendCancel';
 import { fetchClaudeSemanticSuggest, fetchGeminiSemanticSuggest, fetchOpenAISemanticSuggest, fetchLLMEmbedding, listGeminiModels, listOpenAIModels, listClaudeModels, isApiKeyProvider, saveApiKey, hasStoredApiKey, clearApiKey } from './ai/aiServices';
 import { createWindow, getMainWindow, saveColorMode } from './windowManager';
 import { saveFile, exportFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData, getTopFiles, moveTopFilesToFolder, declineTopFilesMove, resolveMovedFiles } from './fileSystem';
+import { putDraft, listDrafts, deleteDraft, remapDraftPaths } from './draftStore';
 import { getCursorBaseSize } from './cursorSize';
 import { installEgressPolicy } from './net/egressPolicy';
 
@@ -154,7 +155,7 @@ if (!gotTheLock) {
     });
 
     // --- File System IPC ---
-    handleTrusted('app:saveFile', (_event, content, defaultName, forceDialog, startAt) => saveFile(content, defaultName, forceDialog, startAt));
+    handleTrusted('app:saveFile', (_event, content, defaultName, forceDialog) => saveFile(content, defaultName, forceDialog));
     handleTrusted('app:exportFile', (_event, content, defaultName) => exportFile(content, defaultName));
     handleTrusted('app:openFile', () => openFile());
     handleTrusted('app:openWorkspace', () => openWorkspace());
@@ -166,9 +167,17 @@ if (!gotTheLock) {
     handleTrusted('app:restoreDefaultWorkspace', () => restoreDefaultWorkspace());
 
     handleTrusted('app:getTopFiles', (_event, language: unknown) => getTopFiles(language));
-    handleTrusted('app:moveTopFiles', (_event, names: unknown, language: unknown) => moveTopFilesToFolder(names, language));
+    handleTrusted('app:moveTopFiles', async (_event, names: unknown, language: unknown) => {
+      const result = await moveTopFilesToFolder(names, language);
+      if ('moved' in result && result.moved) await remapDraftPaths(result.moved);
+      return result;
+    });
     handleTrusted('app:resolveMovedFiles', (_event, paths: unknown) => resolveMovedFiles(paths));
     handleTrusted('app:declineTopFilesMove', () => declineTopFilesMove());
+
+    handleTrusted('draft:put', (_event, draft: unknown) => putDraft(draft));
+    handleTrusted('draft:list', () => listDrafts());
+    handleTrusted('draft:delete', (_event, tabId: unknown, seq: unknown) => deleteDraft(tabId, seq));
 
     handleTrusted('app:loadSettings', () => loadSettings());
     handleTrusted('app:saveSettings', (_event, settings) => saveSettings(settings));

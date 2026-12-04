@@ -7,9 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Drafts: unsaved text is kept as an encrypted file per tab in the app data folder, whether Autosave is on or off
+- Settings: "Unsaved text" chooses between an encrypted draft and memory only; a portable copy starts in memory only
+- Drafts: a message reports drafts that cannot be opened on this PC or account; the files are kept
+
 ### Changed
 
 - Setup: step 2 is now named "Workspace", not "Save location"
+- Autosave: writes only documents that already have a file; a new document gets no file until it is saved
+- Drafts of earlier versions move from browser storage and `.settings.json` into the draft store
+
+### Removed
+
+- The location question shown at the first auto-save
 
 ## [0.3.124] - 2026-12-04
 

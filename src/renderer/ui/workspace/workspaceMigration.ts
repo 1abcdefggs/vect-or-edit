@@ -9,7 +9,8 @@ import { holdTabWrites } from '../../editor/io/tabCommit.js';
 import { showChoiceModal } from '../notifications/confirmModal.js';
 import { showToast } from '../notifications/toastManager.js';
 import { syncSettingsToBackend } from '../settings/settingsState.js';
-import { remapMovedPaths } from './movedPaths';
+import { remapPendingDrafts } from '../../editor/io/draftStore.js';
+import { movedFileRemapper, remapMovedPaths } from './movedPaths';
 
 function heading(text: string): HTMLElement {
   const el = document.createElement('div');
@@ -89,6 +90,7 @@ export async function offerWorkspaceMigration({ atStart }: { atStart: boolean })
     const moved = result.moved ?? [];
     if (moved.length > 0) {
       remapMovedPaths(moved, tabs, localStorage);
+      remapPendingDrafts(movedFileRemapper(moved));
       await syncSettingsToBackend();
       editorEvents.emit('onTabRenderNeeded');
       showToast(t('migration_done', { count: moved.length }), 'success');
