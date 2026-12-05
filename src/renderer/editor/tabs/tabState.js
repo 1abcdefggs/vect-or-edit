@@ -1,3 +1,5 @@
+import { holdersOf, confirmTakePath, releasePath } from '../io/openDocuments.js';
+import { holdWritesOf } from '../io/writeQueue.js';
 import { editorEvents } from '../core/editorEvents.js';
 import { readStorage } from '../../core/storage.js';
 import { getEditorInstance, getMonaco } from '../core/editorCore.js';
@@ -72,11 +74,12 @@ export function createBlankTab() {
   return createNewTab(null, '');
 }
 
-export function createNewTab(title = null, initialContent = null, filePath = null) {
+export function createNewTab(title = null, initialContent = null, filePath = null, tabId = null) {
   const monaco = getMonaco();
   if (!monaco) return null;
 
-  const id = `tab_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`;
+  // A restored id that is already in use gets a new one
+  const id = (!tabs.some((t) => t.id === tabId) && tabId) || `tab_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`;
   // The first document of a session is the welcome document: it is named after the guide, not Doc-N
   const isWelcomeTab = title === null && initialContent === null && tabs.length === 0;
   const tabTitle = title || (isWelcomeTab
@@ -117,6 +120,16 @@ export function createNewTab(title = null, initialContent = null, filePath = nul
   return tabObj;
 }
 
+/** Removes a tab the user has not typed in (the welcome document, once drafts are restored). */
+export function closeUntouchedTab(tab) {
+  const index = tabs.indexOf(tab);
+  if (index === -1 || tab.isDirty || tab.filePath || tabs.length < 2) return;
+  tabs.splice(index, 1);
+  tab.model?.dispose();
+  if (activeTabId === tab.id) switchTab(tabs[tabs.length - 1].id);
+  else editorEvents.emit('onTabRenderNeeded');
+}
+
 export function switchTab(tabId) {
   const tab = tabs.find(t => t.id === tabId);
   const monacoEditorInstance = getEditorInstance();
@@ -129,17 +142,30 @@ export function switchTab(tabId) {
   monacoEditorInstance.focus();
 }
 
+/** Tabs being closed: a second request for the same tab does nothing */
+const closing = new Set();
+
 export async function closeTab(tabId, e) {
   if (e) e.stopPropagation();
-  const index = tabs.findIndex(t => t.id === tabId);
-  if (index === -1) return;
+  if (closing.has(tabId)) return;
+  closing.add(tabId);
+  try {
+    await closeOnce(tabId);
+  } finally {
+    closing.delete(tabId);
+  }
+}
 
-  const closingTab = tabs[index];
+async function closeOnce(tabId) {
+  const closingTab = tabs.find(t => t.id === tabId);
+  if (!closingTab) return;
 
   // Unsaved changes are always asked about, whatever the "confirm before closing" setting says: Cancel keeps the tab.
   // A saved tab only gets the plain "close?" check, which that setting can turn off.
   let shouldSave = false;
-  if (closingTab.isDirty) {
+  // A copy that was never saved (duplicate, extract, bundle) has no file either: its text counts as unsaved
+  const unsavedCopy = !closingTab.filePath && closingTab.isUnsavedCopy && closingTab.model.getValue() !== '';
+  if (closingTab.isDirty || unsavedCopy) {
     const choice = await showChoiceModal({
       title: t('close_tab_unsaved_title'),
       message: t('close_tab_unsaved_message', { name: closingTab.title }),
@@ -161,13 +187,16 @@ export async function closeTab(tabId, e) {
     // A save, not an export: the dialog starts from the document's folder
     // Without the preload API (a plain browser) the text is downloaded instead
     const res = window.engineAPI?.saveFile
-      ? await window.engineAPI.saveFile(text, closingTab.filePath || closingTab.title, true)
+      ? await (await import('../io/openDocuments.js')).saveDocument(window.engineAPI, tabs, closingTab, text, closingTab.filePath || closingTab.title, true)
       : await (await import('../io/fileIO.js')).saveTextToFile(text, closingTab.title, formatOfName(closingTab.title) === 'text' ? 'txt' : 'md');
     if (!res?.success) {
       return; // Abort close if saving fails or is cancelled
     }
   }
 
+  // Other tabs may have been closed while the question or the save was open
+  const index = tabs.indexOf(closingTab);
+  if (index === -1) return;
   discardDraft(closingTab);
   tabs.splice(index, 1);
   if (closingTab && closingTab.model) {
@@ -192,7 +221,10 @@ export function duplicateTab(tabId = activeTabId) {
   const ext = sourceTab.title.includes('.') ? sourceTab.title.split('.').pop() : 'md';
   const newTitle = `${baseTitle}-copy.${ext}`;
   const copy = createNewTab(newTitle, content, null);
-  if (copy) writeDraft(copy);
+  if (copy) {
+    copy.isUnsavedCopy = true;
+    writeDraft(copy);
+  }
   return copy;
 }
 
@@ -211,6 +243,22 @@ export function setTabFormat(tab, format, { notify = true } = {}) {
   const monaco = getMonaco();
   if (!monaco || !tab?.model || getTabFormat(tab) === format) return false;
 
+  // A saved tab moves to a new extension: another tab may already hold that path
+  const target = tab.filePath ? withFormatExtension(tab.filePath, format) : null;
+  const holders = target ? holdersOf(tabs, target, tab) : [];
+  if (holders.length > 0) {
+    void confirmTakePath(target).then(async (agreed) => {
+      if (!agreed) return;
+      const release = await holdWritesOf(holders);
+      try {
+        await releasePath(holders);
+        setTabFormat(tab, format, { notify });
+      } finally {
+        release();
+      }
+    });
+    return false;
+  }
   monaco.editor.setModelLanguage(tab.model, DOCUMENT_FORMATS[format].languageId);
   tab.title = withFormatExtension(tab.title, format);
   if (tab.filePath) {
@@ -218,7 +266,7 @@ export function setTabFormat(tab, format, { notify = true } = {}) {
     tab.isDirty = true;
   }
   // The draft carries the name and the path, which just changed
-  if (tab.isDirty || !tab.filePath) writeDraft(tab);
+  if (tab.isDirty || tab.isUnsavedCopy) writeDraft(tab);
   editorEvents.emit('onTabRenderNeeded');
   editorEvents.emit('onStatusBarUpdateNeeded', tab.title);
   if (notify) showToast(t('format_switched', { name: tab.title }), 'info');
@@ -242,6 +290,8 @@ export function markActiveTabSaved(savedFilePath, tab = getActiveTab(), written 
     tab.isDirty = written !== undefined && tab.model.getValue() !== written;
     if (savedFilePath) {
       tab.filePath = savedFilePath;
+      tab.noAutoSave = false;
+      tab.isUnsavedCopy = false;
       const baseName = savedFilePath.split(/[/\\]/).pop();
       if (baseName) tab.title = baseName;
     }

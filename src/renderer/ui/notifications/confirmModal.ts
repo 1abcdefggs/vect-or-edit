@@ -8,6 +8,8 @@ export interface ConfirmModalOptions {
   cancelText?: string;
   icon?: string;
   type?: 'primary' | 'warning' | 'info';
+  /** Shown at once; the question on screen waits and comes back afterwards (the exit question) */
+  urgent?: boolean;
 }
 
 export interface ModalChoice {
@@ -41,9 +43,63 @@ export function showChoiceModal(options: ChoiceModalOptions): Promise<string | n
   return showChoiceModalWithCheckbox(options).then((result) => result.id);
 }
 
+/**
+ * What a key press answers: null cancels, undefined answers nothing. The key is used up here: without preventDefault
+ * the same Enter also presses the button of the next question, which has the focus by then; a held key repeats.
+ */
+export function keyAnswer(e: Pick<KeyboardEvent, 'key' | 'repeat' | 'preventDefault'>, primaryId?: string): string | null | undefined {
+  if (e.key !== 'Escape' && !(e.key === 'Enter' && primaryId)) return undefined;
+  e.preventDefault();
+  if (e.repeat) return undefined;
+  return e.key === 'Escape' ? null : primaryId;
+}
+
+/** One question at a time: a later one waits, so no question is answered by being replaced */
+const waiting: Array<{ options: ChoiceModalOptions; resolve: (result: ChoiceModalResult) => void }> = [];
+let open: { entry: (typeof waiting)[number]; withdraw: () => void } | null = null;
+
+let suspended = false;
+
+function showNext(): void {
+  if (open) return;
+  const index = suspended ? waiting.findIndex((item) => item.options.urgent) : 0;
+  const [entry] = index < 0 ? [] : waiting.splice(index, 1);
+  if (entry) present(entry);
+}
+
+/** While exiting, only urgent questions are shown. The returned function brings the others back. */
+export function suspendQuestions(): () => void {
+  suspended = true;
+  if (open && !open.entry.options.urgent) {
+    open.withdraw();
+    waiting.unshift(open.entry);
+    open = null;
+  }
+  return () => {
+    suspended = false;
+    showNext();
+  };
+}
+
 /** Like showChoiceModal, and also reports whether the checkbox was ticked when the modal closed. */
 export function showChoiceModalWithCheckbox(options: ChoiceModalOptions): Promise<ChoiceModalResult> {
   return new Promise((resolve) => {
+    const entry = { options, resolve };
+    // A modal taken out of the page by other code no longer counts as open
+    if (open && !document.getElementById('globalConfirmModal')) open = null;
+    if (options.urgent && open) {
+      open.withdraw();
+      waiting.unshift(entry, open.entry);
+      open = null;
+    } else {
+      waiting.push(entry);
+    }
+    showNext();
+  });
+}
+
+function present(entry: (typeof waiting)[number]): void {
+  const { options, resolve } = entry;
     const existing = document.getElementById('globalConfirmModal');
     if (existing) existing.remove();
 
@@ -133,10 +189,20 @@ export function showChoiceModalWithCheckbox(options: ChoiceModalOptions): Promis
     };
 
     const cleanup = (result: string | null) => {
+      open = null;
       window.removeEventListener('keydown', handleKeyDown);
       modalOverlay.classList.add('toast-fadeout');
       setTimeout(() => modalOverlay.remove(), 150);
       resolve({ id: result, checked: checkbox?.checked ?? false });
+      showNext();
+    };
+
+    open = {
+      entry,
+      withdraw: () => {
+        window.removeEventListener('keydown', handleKeyDown);
+        modalOverlay.remove();
+      }
     };
 
     makeButton('btnConfirmCancel', cancelText, 'font-weight: 500; background: var(--hover-bg); color: var(--text-main); border: 1px solid var(--border-color);')
@@ -156,11 +222,8 @@ export function showChoiceModalWithCheckbox(options: ChoiceModalOptions): Promis
     });
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        cleanup(null);
-      } else if (e.key === 'Enter' && primary) {
-        cleanup(primary.id);
-      }
+      const answer = keyAnswer(e, primary?.id);
+      if (answer !== undefined) cleanup(answer);
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -170,7 +233,6 @@ export function showChoiceModalWithCheckbox(options: ChoiceModalOptions): Promis
 
     // Focus the safe default: the primary action, or Cancel when no action is primary
     (primaryButton ?? modalOverlay.querySelector<HTMLElement>('#btnConfirmCancel'))?.focus();
-  });
 }
 
 /**

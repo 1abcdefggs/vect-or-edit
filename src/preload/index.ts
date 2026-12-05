@@ -14,7 +14,7 @@ import type {
 const engineAPI: EngineAPI = {
   searchVector: (vector: number[], limit?: number) => ipcRenderer.invoke('engine:searchVector', vector, limit),
   setEmbeddingModel: (modelId: string, allowTruncation?: boolean) => ipcRenderer.invoke('engine:setEmbeddingModel', modelId, allowTruncation),
-  saveFile: (content: string, defaultName?: string, forceDialog?: boolean) => ipcRenderer.invoke('app:saveFile', content, defaultName, forceDialog),
+  saveFile: (content: string, defaultName?: string, forceDialog?: boolean, openElsewhere?: string[], overwriteHeld?: boolean) => ipcRenderer.invoke('app:saveFile', content, defaultName, forceDialog, openElsewhere, overwriteHeld),
   exportFile: (content: string, defaultName?: string) => ipcRenderer.invoke('app:exportFile', content, defaultName),
   openFile: () => ipcRenderer.invoke('app:openFile'),
   openWorkspace: () => ipcRenderer.invoke('app:openWorkspace'),
@@ -29,6 +29,8 @@ const engineAPI: EngineAPI = {
   resolveMovedFiles: (paths: string[]) => ipcRenderer.invoke('app:resolveMovedFiles', paths),
   declineTopFilesMove: () => ipcRenderer.invoke('app:declineTopFilesMove'),
   putDraft: (draft) => ipcRenderer.invoke('draft:put', draft),
+  readDrafts: () => ipcRenderer.invoke('draft:read'),
+  answerDraft: (id: string, choice: 'both' | 'disk') => ipcRenderer.invoke('draft:answer', id, choice),
   listDrafts: () => ipcRenderer.invoke('draft:list'),
   deleteDraft: (tabId: string, seq: number) => ipcRenderer.invoke('draft:delete', tabId, seq),
   modelFileSize: (key: string) => ipcRenderer.invoke('models:fileSize', key),

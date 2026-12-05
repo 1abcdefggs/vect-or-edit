@@ -36,12 +36,12 @@ export async function getDraftMode() {
   return (await isPortable()) ? 'memory' : 'encrypted';
 }
 
-/** Memory only removes the drafts written for the open tabs; encrypted writes them at once. */
+/** Switching to memory only deletes no draft; switching to encrypted writes the unsaved tabs at once. */
 export function setDraftMode(mode, openTabs) {
   writeStorage(STORAGE_KEYS.DRAFT_MODE, mode);
   for (const tab of openTabs) {
-    if (mode === 'memory') discardDraft(tab);
-    else if (tab.isDirty || !tab.filePath) writeDraft(tab);
+    // A tab nothing was typed in (the welcome document) gets no draft, so it does not come back as unsaved text
+    if (mode === 'encrypted' && (tab.isDirty || tab.isUnsavedCopy)) writeDraft(tab);
   }
 }
 
@@ -62,9 +62,23 @@ const isDiscarded = (id, seq) => seq <= (discarded.get(id) || 0);
 
 const remove = (id, seq) => api()?.deleteDraft?.(id, seq)?.catch((err) => console.warn('[Draft] Delete failed:', err));
 
+/** A restored tab owns its stored draft, so saving or closing it removes the draft. */
+export function adoptDraft(tabId, id, seq) {
+  seqs.set(tabId, seq);
+  stored.set(tabId, { id, seq });
+}
+
+/** Follows drafts that were renamed because their files moved. */
+export function renameStoredDrafts(renamed = []) {
+  for (const draft of stored.values()) {
+    const next = renamed.find((item) => item.from === draft.id);
+    if (next) draft.id = next.to;
+  }
+}
+
 const running = new Set();
 
-/** Writes the draft of a tab now. `rehash` takes the hash of the file as it is now (after a save). */
+/** Writes the draft of a tab now and resolves to true when it is stored. `rehash` takes the hash of the file as it is now (after a save). */
 export function writeDraft(tab, { rehash = false } = {}) {
   const job = write(tab, rehash);
   running.add(job);
@@ -74,22 +88,35 @@ export function writeDraft(tab, { rehash = false } = {}) {
 
 async function write(tab, rehash) {
   cancelDraft(tab);
-  if (!api()?.putDraft || !tab.model || tab.model.isDisposed?.()) return;
+  if (!api()?.putDraft || !tab.model || tab.model.isDisposed?.()) return false;
   // Taken before any wait, so that a later save or close cannot be overtaken by this write
   // Time based, so that it also grows past a draft of an earlier run (a bundle brings tab ids back)
   const seq = Math.max((seqs.get(tab.id) || 0) + 1, Date.now());
   seqs.set(tab.id, seq);
   const draft = { tabId: tab.id, title: tab.title, content: tab.model.getValue(), filePath: tab.filePath || null, seq, ...(rehash && { rehash }) };
-  if ((await getDraftMode()) !== 'encrypted' || seqs.get(tab.id) !== seq || isDiscarded(tab.id, seq)) return;
+  if ((await getDraftMode()) !== 'encrypted' || seqs.get(tab.id) !== seq || isDiscarded(tab.id, seq)) return false;
   try {
     const res = await api().putDraft(draft);
+    if (res?.stale) return false;
     if (!res?.ok) reportFailure(res?.error);
     // The tab was saved or closed while this write was on its way
-    else if (isDiscarded(tab.id, seq)) await remove(tab.id, seq);
-    else stored.set(tab.id, seq);
+    else if (isDiscarded(tab.id, seq)) await remove(res.id, seq);
+    else {
+      const previous = stored.get(tab.id);
+      // A later write answered first (under another name): its draft is the one to keep
+      if (previous && previous.seq > seq) {
+        if (previous.id !== res.id) await remove(res.id, seq);
+        return true;
+      }
+      stored.set(tab.id, { id: res.id, seq });
+      // The document got another name (a first save, a rename): its draft under the old one goes
+      if (previous && previous.id !== res.id) await remove(previous.id, previous.seq);
+      return true;
+    }
   } catch (err) {
     reportFailure(err);
   }
+  return false;
 }
 
 /** Writes the draft after a short pause in typing, and at the latest after the maximum wait while typing goes on. */
@@ -110,14 +137,22 @@ if (typeof window !== 'undefined') {
   window.addEventListener?.('app:beforeExit', (event) => event.detail?.tasks?.push(flushDrafts()));
 }
 
+/** Stores the drafts of every unsaved tab and resolves to the tabs whose text would be lost by closing. */
+export async function unstoredTabs(openTabs) {
+  const unsaved = openTabs.filter((tab) => tab.isDirty || (!tab.filePath && tab.isUnsavedCopy));
+  const kept = await Promise.all(unsaved.map((tab) => writeDraft(tab)));
+  // A tab saved while its draft was written has nothing to lose
+  return unsaved.filter((tab, i) => !kept[i] && (tab.isDirty || !tab.filePath));
+}
+
 /** Removes the draft of a tab that was saved or closed. */
 export function discardDraft(tab) {
   cancelDraft(tab);
   if (seqs.has(tab.id)) discarded.set(tab.id, seqs.get(tab.id));
-  const seq = stored.get(tab.id);
-  if (seq === undefined) return;
+  const draft = stored.get(tab.id);
+  if (!draft) return;
   stored.delete(tab.id);
-  remove(tab.id, seq);
+  remove(draft.id, draft.seq);
 }
 
 /** After a save that did not take in the latest text: starts a new draft on top of the saved file. */

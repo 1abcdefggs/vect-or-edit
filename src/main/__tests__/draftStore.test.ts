@@ -17,7 +17,8 @@ vi.mock('electron', () => ({
   }
 }));
 
-import { deleteDraft, listDrafts, putDraft, remapDraftPaths } from '../draftStore';
+import { deleteDraft, listDrafts, putDraft, readDrafts, remapDraftPaths } from '../draftStore';
+import { rememberVersion } from '../fileVersions';
 
 const draft = (seq: number, extra = {}) => ({ tabId: 'tab_1', title: 'a.md', content: 'secret', filePath: null, seq, ...extra });
 const file = () => path.join(dir, 'tab_1.json');
@@ -44,6 +45,51 @@ describe('draftStore (main)', () => {
     expect(fs.existsSync(file())).toBe(false);
   });
 
+  it('reads drafts back and marks a changed or missing file', async () => {
+    const source = path.join(dir, 'a.md');
+    fs.writeFileSync(source, 'one');
+    rememberVersion(source, 'one');
+    await putDraft(draft(1, { filePath: source }), () => true);
+    expect((await readDrafts())[0]).toMatchObject({ content: 'secret', approved: true, changedOnDisk: null, state: 'editing' });
+    fs.writeFileSync(source, 'two');
+    expect((await readDrafts())[0].changedOnDisk?.toString()).toBe('two');
+    fs.rmSync(source);
+    expect((await readDrafts())[0].state).toBe('missing');
+  });
+
+  it('takes the version the editor read, not the one on disk at the first draft', async () => {
+    const source = path.join(dir, 'b.md');
+    fs.writeFileSync(source, 'opened');
+    rememberVersion(source, 'opened');
+    fs.writeFileSync(source, 'changed outside');
+    await putDraft(draft(1, { filePath: source }));
+    expect((await readDrafts())[0].changedOnDisk?.toString()).toBe('changed outside');
+  });
+
+  it('keeps one draft per file and renames drafts of the earlier format without losing text', async () => {
+    const source = path.join(dir, 'c.md');
+    fs.writeFileSync(source, 'x');
+    rememberVersion(source, 'x');
+    const first = await putDraft(draft(1, { filePath: source }));
+    const second = await putDraft(draft(2, { tabId: 'tab_2', filePath: source.toUpperCase(), content: 'newer' }));
+    expect(second.id).toBe(first.id);
+    fs.renameSync(path.join(dir, `${first.id}.json`), path.join(dir, 'tab_2.json'));
+    const found = await readDrafts();
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ id: first.id, content: 'newer' });
+  });
+
+  it('sets a conflicting draft aside so a new draft of the file cannot replace it', async () => {
+    const source = path.join(dir, 'held.md');
+    fs.writeFileSync(source, 'two');
+    rememberVersion(source, 'one');
+    await putDraft(draft(1, { filePath: source }));
+    const [held] = await readDrafts();
+    expect(held.state).toBe('held');
+    await putDraft(draft(2, { tabId: 'tab_2', filePath: source, content: 'new' }));
+    expect((await readDrafts()).map((d) => d.content).sort()).toEqual(['new', 'secret']);
+  });
+
   it('refuses a tab id that would leave the folder', async () => {
     expect((await putDraft(draft(1, { tabId: '../x' }))).ok).toBe(false);
   });
@@ -63,6 +109,7 @@ describe('draftStore (main)', () => {
   it('keeps the source hash while the draft lives and follows a moved file', async () => {
     const source = path.join(dir, 'a.txt');
     fs.writeFileSync(source, 'one');
+    rememberVersion(source, 'one');
     await putDraft(draft(1, { filePath: source }));
     const first = (await listDrafts()).drafts[0].sourceHash;
     fs.writeFileSync(source, 'two');

@@ -58,6 +58,7 @@ export async function confirmClose(target: CloseTarget, params: Record<string, s
   if (!isCloseConfirmEnabled()) return true;
   if (target === 'tab') return confirmCleanTabClose(params);
   return showConfirmModal({
+    urgent: target === 'app',
     // The title is the question itself; a second line would only repeat it
     title: t(`close_confirm_${target}`, params),
     message: '',

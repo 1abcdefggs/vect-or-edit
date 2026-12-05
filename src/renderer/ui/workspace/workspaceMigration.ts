@@ -9,7 +9,8 @@ import { holdTabWrites } from '../../editor/io/tabCommit.js';
 import { showChoiceModal } from '../notifications/confirmModal.js';
 import { showToast } from '../notifications/toastManager.js';
 import { syncSettingsToBackend } from '../settings/settingsState.js';
-import { remapPendingDrafts } from '../../editor/io/draftStore.js';
+import { draftsRestored } from '../../editor/io/restoreGate.js';
+import { remapPendingDrafts, renameStoredDrafts } from '../../editor/io/draftStore.js';
 import { movedFileRemapper, remapMovedPaths } from './movedPaths';
 
 function heading(text: string): HTMLElement {
@@ -91,6 +92,7 @@ export async function offerWorkspaceMigration({ atStart }: { atStart: boolean })
     if (moved.length > 0) {
       remapMovedPaths(moved, tabs, localStorage);
       remapPendingDrafts(movedFileRemapper(moved));
+      renameStoredDrafts((result as any).drafts);
       await syncSettingsToBackend();
       editorEvents.emit('onTabRenderNeeded');
       showToast(t('migration_done', { count: moved.length }), 'success');
@@ -102,8 +104,9 @@ export async function offerWorkspaceMigration({ atStart }: { atStart: boolean })
 }
 
 export function initWorkspaceMigration(): void {
-  const run = (atStart: boolean) => {
-    offerWorkspaceMigration({ atStart }).catch((err) => console.warn('[Migration] Could not move the files:', err));
+  const run = async (atStart: boolean) => {
+    if (atStart) await draftsRestored;
+    await offerWorkspaceMigration({ atStart }).catch((err) => console.warn('[Migration] Could not move the files:', err));
   };
   window.addEventListener('app:ready', () => run(true), { once: true });
   document.getElementById('btnMoveTopFiles')?.addEventListener('click', () => run(false));
