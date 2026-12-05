@@ -750,7 +750,7 @@ export async function importDictionary(customPaths) {
       }
       // Encrypted files are refused with a reason; say it instead of doing nothing
       if (res?.encrypted && res.error) showToast(res.error, 'warning');
-      else if (res && !res.canceled && res.error) showToast(t('error_slot_add', { message: res.error }), 'warning');
+      else if (res && !res.canceled && res.error) showToast(res.errorCode ? t(res.errorCode, res.errorParams || {}) : t('error_slot_add', { message: res.error }), 'warning');
     } catch (err) {
       console.error("Failed to import dictionary:", err);
     }

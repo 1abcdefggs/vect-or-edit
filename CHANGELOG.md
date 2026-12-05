@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Importing a knowledge or guideline file asks whether to copy it into the workspace collection (default) or to reference the original; a copy never overwrites a file
+- Importing from the guideline card or the settings page checks every file first and rejects an empty, unreadable or vectorless one; a cancelled or failed import removes the copies it made
 
 ### Changed
 

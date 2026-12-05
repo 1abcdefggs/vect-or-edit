@@ -10,7 +10,7 @@ vi.mock('electron', () => ({
 }));
 vi.mock('../engine/rustEngine', () => ({ getEngine: () => null, getVault: () => null }));
 
-import { askImportMode, placeImportedFile } from '../engine/dictionaryImport';
+import { askImportMode, checkKnowledgeItems, placeImportedFile, placeImportedFiles } from '../engine/dictionaryImport';
 import { resolveProfilePathForKb } from '../engine/knowledgeManager';
 import { guidelinesDir, knowledgeDir } from '../storageRoots';
 
@@ -81,6 +81,40 @@ describe('placeImportedFile', () => {
     expect(await placeImportedFile(win, kb, 'knowledge', 'copy', ws)).toBeNull();
     expect(fs.readFileSync(there, 'utf-8')).toBe('old');
     expect(fs.readdirSync(knowledgeDir(ws)).sort()).toEqual(['a (2).json', 'a.json']);
+  });
+});
+
+describe('checkKnowledgeItems', () => {
+  it('accepts vectors or text only, and names why other files are refused', () => {
+    expect(checkKnowledgeItems('a', [{ vector: [1] }], 0, false)).toBeNull();
+    expect(checkKnowledgeItems('a', [{}], 0, true)).toBeNull();
+    expect(checkKnowledgeItems('a', [{}], 0, false)?.errorCode).toBe('error_slot_no_vector');
+    expect(checkKnowledgeItems('a', [], 2, false)?.errorCode).toBe('error_slot_no_vector');
+    expect(checkKnowledgeItems('a', [], 0, false)?.errorCode).toBe('error_slot_empty');
+  });
+});
+
+describe('placeImportedFiles', () => {
+  const files = () => ['a.json', 'b.json'].map((n) => ({ source: write(path.join(root, 'src', n), `new ${n}`), kind: 'knowledge' as const }));
+
+  it('removes its own copies when a later file is cancelled', async () => {
+    write(path.join(knowledgeDir(ws), 'b.json'), 'old');
+    showMessageBox.mockResolvedValueOnce({ response: 2 });
+    expect(await placeImportedFiles(win, files(), 'copy', ws)).toBeNull();
+    expect(fs.readdirSync(knowledgeDir(ws))).toEqual(['b.json']);
+  });
+
+  it('removes its own copies when a later copy fails, and keeps the originals', async () => {
+    const [a, b] = files();
+    fs.rmSync(b.source);
+    await expect(placeImportedFiles(win, [a, b], 'copy', ws)).rejects.toThrow();
+    expect(fs.readdirSync(knowledgeDir(ws))).toEqual([]);
+    expect(fs.existsSync(a.source)).toBe(true);
+  });
+
+  it('returns every target when all are placed', async () => {
+    const placed = await placeImportedFiles(win, files(), 'copy', ws);
+    expect(placed?.map((p) => path.basename(p.target))).toEqual(['a.json', 'b.json']);
   });
 });
 

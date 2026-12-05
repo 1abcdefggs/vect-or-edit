@@ -18,6 +18,19 @@ export type ImportMode = 'copy' | 'reference';
 
 export const isImportMode = (value: unknown): value is ImportMode => value === 'copy' || value === 'reference';
 
+/** Why a knowledge file cannot be loaded, or null when it can. `items` is empty for an unreadable file */
+export function checkKnowledgeItems(file: string, items: any[], skippedNoVector: number, textOnly: boolean) {
+  const noVector = {
+    errorCode: 'error_slot_no_vector',
+    errorParams: { file },
+    error: `File "${file}" contains no vector embeddings.`
+  };
+  // A text-only dictionary is accepted: its entries serve text search, and it stays out of the vector index
+  if (items.length > 0) return textOnly || Array.isArray(items[0].vector) ? null : noVector;
+  if (skippedNoVector > 0) return noVector;
+  return { errorCode: 'error_slot_empty', errorParams: { file }, error: `File "${file}" is empty or could not be loaded.` };
+}
+
 /** Asks how to import; null when cancelled */
 export async function askImportMode(win: BrowserWindow): Promise<ImportMode | null> {
   const { response } = await dialog.showMessageBox(win, {
@@ -75,7 +88,8 @@ export async function placeImportedFile(
   source: string,
   kind: 'profile' | 'knowledge',
   mode: ImportMode,
-  workspace: string
+  workspace: string,
+  created: string[] = []
 ): Promise<string | null> {
   if (mode === 'reference') return source;
   const dir = kind === 'profile' ? guidelinesDir(workspace) : knowledgeDir(workspace);
@@ -92,5 +106,37 @@ export async function placeImportedFile(
     target = free;
   }
   await fsPromises.copyFile(source, target, fs.constants.COPYFILE_EXCL);
+  created.push(target);
   return target;
+}
+
+export interface ImportFile {
+  source: string;
+  kind: 'profile' | 'knowledge';
+}
+
+/**
+ * Places a whole selection: all or nothing. On a cancel (null) or a failure (thrown) the copies made by this call are
+ * removed; files that were already there stay.
+ */
+export async function placeImportedFiles<T extends ImportFile>(
+  win: BrowserWindow,
+  files: T[],
+  mode: ImportMode,
+  workspace: string
+): Promise<Array<T & { target: string }> | null> {
+  const created: string[] = [];
+  const placed: Array<T & { target: string }> = [];
+  try {
+    for (const file of files) {
+      const target = await placeImportedFile(win, file.source, file.kind, mode, workspace, created);
+      if (!target) break;
+      placed.push({ ...file, target });
+    }
+  } finally {
+    if (placed.length < files.length) {
+      await Promise.all(created.map((p) => fsPromises.rm(p, { force: true }).catch((err) => console.warn('[App] Could not remove a copy:', p, err))));
+    }
+  }
+  return placed.length < files.length ? null : placed;
 }

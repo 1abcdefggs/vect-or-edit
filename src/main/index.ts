@@ -38,7 +38,7 @@ import {
   clearKnowledgeSlots,
   removeCombinedKbTempFile
 } from './engine/knowledgeManager';
-import { askImportMode, isImportMode, placeImportedFile, type ImportMode } from './engine/dictionaryImport';
+import { askImportMode, checkKnowledgeItems, isImportMode, placeImportedFile, placeImportedFiles, type ImportFile, type ImportMode } from './engine/dictionaryImport';
 import { saveUserNote, restoreUserNotesSlot } from './engine/userNotes';
 import { handleSearchVector, handleValidateDocument } from './ipcHandlers';
 import { truncateAndNormalize } from '../shared/embeddingSpace';
@@ -437,35 +437,9 @@ if (!gotTheLock) {
             arr = [];
           }
 
-          if (Array.isArray(arr) && arr.length > 0) {
-            // A text-only dictionary is accepted: its entries serve text search, and it stays out of the vector index
-            const firstItem = arr[0];
-            if (!textOnly && (!firstItem.vector || !Array.isArray(firstItem.vector))) {
-              console.warn(`[App] File ${base} lacks vector embeddings.`);
-              return {
-                success: false,
-                errorCode: 'error_slot_no_vector',
-                errorParams: { file: base },
-                error: `File "${base}" contains no vector embeddings.`
-              };
-            }
-            count = arr.length;
-          } else if (arr.length === 0) {
-            if (skippedNoVector > 0) {
-              return {
-                success: false,
-                errorCode: 'error_slot_no_vector',
-                errorParams: { file: base },
-                error: `File "${base}" contains no vector embeddings.`
-              };
-            }
-            return {
-              success: false,
-              errorCode: 'error_slot_empty',
-              errorParams: { file: base },
-              error: `File "${base}" is empty or could not be loaded.`
-            };
-          }
+          const problem = checkKnowledgeItems(base, arr, skippedNoVector, textOnly);
+          if (problem) return { success: false, ...problem };
+          count = arr.length;
 
           const placed = await place(fp, 'knowledge');
           if (placed === 'cancel') return { success: false, canceled: true };
@@ -608,6 +582,21 @@ if (!gotTheLock) {
           return { success: false, encrypted: true, error: mainT('main_error_import_encrypted') };
         }
 
+        // Every file is checked before anything is asked or copied
+        const files: ImportFile[] = [];
+        for (const source of filePaths) {
+          const kind = await detectFileKind(source);
+          if (kind === 'knowledge') {
+            let normalized = { items: [] as any[], skipped: 0, textOnly: false };
+            try {
+              normalized = normalizeKbPayload(JSON.parse(await fsPromises.readFile(source, 'utf-8')));
+            } catch (e) { }
+            const problem = checkKnowledgeItems(path.basename(source), normalized.items, normalized.skipped, normalized.textOnly);
+            if (problem) return { success: false, ...problem };
+          }
+          files.push({ source, kind });
+        }
+
         const mode = await askImportMode(mainWindow);
         if (!mode) return { success: false, canceled: true };
         // Needed in both modes: the guideline lookup also searches the workspace collection
@@ -615,13 +604,8 @@ if (!gotTheLock) {
         if (mode === 'copy' && !ws.success) return { success: false, error: ws.error };
         const workspace = ws.path ?? '';
         // Every file is placed before the current slots are cleared, so a cancel or a failed copy keeps them
-        const placedFiles: Array<{ source: string; target: string; kind: 'profile' | 'knowledge' }> = [];
-        for (const source of filePaths) {
-          const kind = await detectFileKind(source);
-          const target = await placeImportedFile(mainWindow, source, kind, mode, workspace);
-          if (!target) return { success: false, canceled: true };
-          placedFiles.push({ source, target, kind });
-        }
+        const placedFiles = await placeImportedFiles(mainWindow, files, mode, workspace);
+        if (!placedFiles) return { success: false, canceled: true };
 
         clearKnowledgeSlots();
 
@@ -634,12 +618,14 @@ if (!gotTheLock) {
           const base = path.basename(fp);
           const slotId = `slot_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
           let count = 0;
+          let textOnly = false;
           try {
-            const raw = await fsPromises.readFile(fp, 'utf-8');
-            count = normalizeKbPayload(JSON.parse(raw)).items.length;
+            const normalized = normalizeKbPayload(JSON.parse(await fsPromises.readFile(fp, 'utf-8')));
+            count = normalized.items.length;
+            textOnly = normalized.textOnly;
           } catch (e) { }
 
-          knowledgeSlots.push({ id: slotId, name: base, filePath: fp, itemCount: count });
+          knowledgeSlots.push({ id: slotId, name: base, filePath: fp, itemCount: count, textOnly });
 
           if (!getActiveProfile()) {
             // After a copy the guideline may still lie next to the original only
