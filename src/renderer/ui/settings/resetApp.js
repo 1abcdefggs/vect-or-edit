@@ -56,7 +56,7 @@ export async function resetApp({ dev }) {
     await clearAllKnowledgeSlots();
     await resetGoalProfile();
     await clearAllApiKeys();
-    // Back to the default save folder before .settings.json is written below, so it lands in the folder the next start reads
+    // Back to the default save folder, so the next start uses it
     await window.engineAPI?.resetDefaultWorkspace?.();
     await deleteModelFiles().catch((err) => console.warn('[Reset] Could not remove the model files:', err));
   }
