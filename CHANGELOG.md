@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.138] - 2026-12-06
+
+### Fixed
+
+- Settings: the Japanese reason for an inactive key delete button uses the polite form
+
 ## [0.3.137] - 2026-12-06
 
 ### Changed
