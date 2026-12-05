@@ -16,7 +16,7 @@ import { listTopFiles, moveTopFiles, readAnswer, writeAnswer, chooseFolderName, 
 import { saveStartDir } from './saveStartDir';
 import { rememberVersion, blockDirectWrite, isBlocked } from './fileVersions';
 import { configDir, secretsDir, dataDir, defaultWorkspaceRoot, dataRoot } from './storageRoots';
-import { settingsFilePath } from './settingsFile';
+import { settingsFilePath, inSettingsChain } from './settingsFile';
 
 // Paths the user chose in a dialog during this run; only these may be overwritten without asking again (see savePathAllowlist.ts)
 const savePaths = createSavePathAllowlist();
@@ -497,15 +497,6 @@ export async function resolveMovedFiles(paths: unknown) {
   const found = await findMovedCopies(moveRecordFile(), asked);
   found.filter(({ from }) => savePaths.isApproved(from)).forEach(({ to }) => savePaths.approveFile(to));
   return found;
-}
-
-// Loads and saves share one chain, so a load cannot race a save or the move out of the workspace.
-let settingsChain: Promise<unknown> = Promise.resolve();
-
-function inSettingsChain<T>(run: () => Promise<T>): Promise<T> {
-  const result = settingsChain.then(run, run);
-  settingsChain = result;
-  return result;
 }
 
 export function loadSettings(): Promise<{ success: boolean; settings?: any; error?: string }> {

@@ -261,6 +261,8 @@ export interface EngineAPI {
   /** The places the app uses; opening takes the item key only */
   listStoragePlaces: () => Promise<Array<{ key: string; path: string; exists: boolean; removal: 'free' | 'closed' | 'inApp' | 'key' | null }>>;
   openStoragePlace: (key: string) => Promise<{ success: boolean; error?: string }>;
+  /** Opens the folder picker for the settings file; the main process moves the file there when the folder is allowed */
+  chooseSettingsPlace: () => Promise<{ success: boolean; canceled?: boolean; error?: string; path?: string }>;
   /** The app's LICENSE and the third-party notices as one text; null when they are not bundled */
   getThirdPartyNotices: () => Promise<string | null>;
 }

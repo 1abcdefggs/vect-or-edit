@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.139] - 2026-12-06
+
+### Added
+
+- Settings file: the settings page can move the settings file into a folder inside the workspace (Change folder beside it); the file then stays when the app is uninstalled. Folders outside the workspace or inside app data are refused, and a folder that already holds a settings file is not overwritten
+
 ## [0.3.138] - 2026-12-06
 
 ### Fixed
