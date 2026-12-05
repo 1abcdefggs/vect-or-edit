@@ -7,11 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.127] - 2026-12-05
+
 ### Added
 
 - Settings: "Model folder" keeps embedding models in the app data (default) or in a folder you choose outside it; the app never deletes that folder
 - Settings: "Use models placed in my folder" lists ONNX models placed in your model folder in the Hugging Face layout (off by default)
 - A message says when a downloaded model could not be saved to the model folder (missing folder, full disk)
+- Files: saving, renaming, format switching, restoring or loading a bundle keeps one tab per file; taking a file another tab holds asks first
+- Questions: a later question waits instead of replacing the one on screen
+- Drafts: unsaved text of the last run opens again at start; a file changed outside the app is never overwritten and the user chooses
+- Exit: a warning lists the documents whose unsaved text is not kept as a draft
 
 ### Changed
 
@@ -20,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Models from the browser cache of earlier versions are copied into the model folder at the first start, without network; the old cache is then deleted
 - "Restore all settings" deletes the model files in the app data and goes back to the default model folder; a folder you chose keeps its files
 - First-run setup shows the model folder as the install location
+- Drafts: one draft per document instead of one per tab; drafts named after tabs are renamed at start
+- Drafts: switching to memory only deletes no stored draft
+
+### Fixed
+
+- Closing a duplicated, extracted or bundle copy that was never saved, or loading a bundle over it, asks first
 
 ### Removed
 

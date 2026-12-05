@@ -1,4 +1,7 @@
 import { tabs, activeTabId, switchTab, closeTab, createBlankTab, duplicateTab, setTabFormat, getTabFormat } from './tabState.js';
+import { holdersOf, confirmTakePath, releasePath } from '../io/openDocuments.js';
+import { holdWritesOf } from '../io/writeQueue.js';
+import { withFormatExtension } from '../../../shared/documentFormat';
 import { formatOfName } from '../../../shared/documentFormat';
 import { showConfirmModal } from '../../ui/notifications/confirmModal.js';
 import { editorEvents } from '../core/editorEvents.js';
@@ -187,12 +190,29 @@ export function renderTabs() {
           // A typed extension sets the format; a change of format asks first, as Windows does when an extension changes
           const nextFormat = /\.(md|markdown|txt)$/i.test(newName) ? formatOfName(newName) : null;
           const formatChanges = nextFormat !== null && nextFormat !== getTabFormat(tab);
-          const confirmed = !formatChanges || await showConfirmModal({
+          let confirmed = !formatChanges || await showConfirmModal({
             title: t('rename_format_title'),
             message: t('rename_format_confirm'),
             type: 'warning',
             confirmText: t('ep_change')
           });
+          // The new extension moves a saved tab to another path, which another tab may hold
+          if (confirmed && formatChanges && tab.filePath) {
+            const target = withFormatExtension(tab.filePath, nextFormat);
+            const holders = holdersOf(tabs, target, tab);
+            if (holders.length > 0) {
+              confirmed = await confirmTakePath(target);
+              if (confirmed) {
+                // A save of theirs under way ends first, so it cannot take the path back
+                const release = await holdWritesOf(holders);
+                try {
+                  await releasePath(holders);
+                } finally {
+                  release();
+                }
+              }
+            }
+          }
           if (newName && newName !== tab.title && confirmed) {
             tab.title = newName;
             tab.isDirty = true;

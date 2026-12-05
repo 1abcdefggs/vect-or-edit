@@ -29,7 +29,10 @@ export function extractSelectionToNewTab(mode = 'copy') {
   // The extracted text keeps the format of the document it came from
   const newTitle = withFormatExtension(`${sourceTitle}_extracted`, activeTab ? getTabFormat(activeTab) : getDefaultDocumentFormat());
   const extracted = createNewTab(newTitle, text);
-  if (extracted) writeDraft(extracted);
+  if (extracted) {
+    extracted.isUnsavedCopy = true;
+    writeDraft(extracted);
+  }
 }
 
 export function duplicateCurrentTab() {
@@ -42,7 +45,10 @@ export function duplicateCurrentTab() {
   const newTitle = `${baseTitle}_copy${ext}`;
 
   const copy = createNewTab(newTitle, content);
-  if (copy) writeDraft(copy);
+  if (copy) {
+    copy.isUnsavedCopy = true;
+    writeDraft(copy);
+  }
 }
 
 // Bind event bus listeners

@@ -6,8 +6,10 @@
  * @returns {Promise<{ ok: true, filePath: string } | { ok: false, canceled?: true, error?: string }>}
  */
 import { discardDraft, renewDraft } from './draftStore.js';
+import { saveDocument } from './openDocuments.js';
+import { pendingWrites, queueWrite } from './writeQueue.js';
+import { tabs } from '../tabs/tabState.js';
 
-const pendingWrites = new Map();
 let gate = null;
 
 /**
@@ -27,14 +29,14 @@ export async function holdTabWrites() {
 }
 
 export function commitTabToFile(tab, api = typeof window !== 'undefined' ? window.engineAPI : undefined) {
-  const previous = pendingWrites.get(tab.id) || Promise.resolve();
   const held = gate;
-  const next = previous.then(() => held).then(() => writeTab(tab, api));
-  pendingWrites.set(tab.id, next);
-  next.finally(() => {
-    if (pendingWrites.get(tab.id) === next) pendingWrites.delete(tab.id);
+  const askedPath = tab?.filePath;
+  return queueWrite(tab?.id, async () => {
+    await held;
+    // Another tab took the path while this write waited: it must not turn into a save dialog
+    if (askedPath && !tab.filePath) return { ok: false, canceled: true };
+    return writeTab(tab, api);
   });
-  return next;
 }
 
 async function writeTab(tab, api) {
@@ -47,7 +49,7 @@ async function writeTab(tab, api) {
   let res;
   try {
     // An absolute path writes directly; without one, the main process shows a save dialog.
-    res = await api.saveFile(content, tab.filePath || tab.title || 'untitled.md', !hasPath);
+    res = await saveDocument(api, tabs, tab, content, tab.filePath || tab.title || 'untitled.md', !hasPath);
   } catch (err) {
     return { ok: false, error: err?.message || String(err) };
   }
@@ -60,6 +62,8 @@ async function writeTab(tab, api) {
   }
 
   tab.filePath = savedPath;
+  tab.noAutoSave = false;
+  tab.isUnsavedCopy = false;
   if (tab.model.getValue() === content) {
     tab.isDirty = false;
     discardDraft(tab);

@@ -308,6 +308,7 @@ export function initSystemConsole() {
         await flushChain;
       } else if (mode === 'ask' && logBuffer.length > 0) {
         const save = await showConfirmModal({
+          urgent: true,
           title: t('log_save_exit_title'),
           message: t('log_save_exit_message'),
           type: 'info',

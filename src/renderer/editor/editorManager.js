@@ -57,6 +57,7 @@ editorEvents.on('setEditorContentRequest', ({ text, fileName }) => {
     currentTab.model.setValue(text);
     if (fileName) currentTab.title = fileName;
     currentTab.isDirty = false;
+    currentTab.isUnsavedCopy = false;
     discardDraft(currentTab);
     renderTabs();
     updateStatusBar();

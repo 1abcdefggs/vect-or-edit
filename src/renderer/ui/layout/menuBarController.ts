@@ -25,6 +25,9 @@ import { showToast } from '../notifications/toastManager.js';
 import { setDocumentFormat, announceOpenedEncoding, markSavedAsUtf8 } from '../../editor/ui/statusBarManager.js';
 import { commitTabToFile } from '../../editor/io/tabCommit.js';
 import { t } from '../../core/i18n.js';
+import { saveDocument } from '../../editor/io/openDocuments.js';
+import { unstoredTabs } from '../../editor/io/draftStore.js';
+import { showChoiceModal, suspendQuestions } from '../notifications/confirmModal';
 import { confirmClose } from '../notifications/closeGuard.js';
 import { getWorkspaceRoot } from '../../core/workspaceRoot';
 import { commandManager, type CommandDefinition } from '../../core/commandManager';
@@ -83,8 +86,8 @@ export function registerAppCommands(): void {
     const defaultName = currentTab.filePath || currentTab.title || 'untitled.md';
 
     const doSave = async (force: boolean) => {
-      if (window.engineAPI?.saveFile) {
-        const res = await window.engineAPI.saveFile(content, defaultName, force);
+      if (window.engineAPI) {
+        const res = await saveDocument(window.engineAPI, tabs, currentTab, content, defaultName, force);
         const savedPath = res?.filePath || res?.path;
         if (res?.success && savedPath) {
           markActiveTabSaved(savedPath, currentTab, content);
@@ -139,7 +142,22 @@ export function registerAppCommands(): void {
 
   // Exit and Close Window end the same single window, so both ask first (the close-confirmation setting applies)
   const exitApplication = async () => {
-    if (!(await confirmClose('app'))) return;
+    // Text that no draft can keep is always asked about, whatever the close-confirmation setting says
+    const release = suspendQuestions();
+    const lost = await unstoredTabs(tabs || []);
+    if (lost.length > 0) {
+      // No primary choice: Enter must not throw the text away
+      const ok = await showChoiceModal({
+        urgent: true,
+        title: t('exit_unsaved_title'),
+        message: t('exit_unsaved_message', { count: lost.length }),
+        detail: lost.map((tab: any) => tab.title).join('\n'),
+        choices: [{ id: 'exit', text: t('exit_unsaved_confirm'), danger: true }],
+        cancelText: t('btn_keep_open'),
+        type: 'warning'
+      });
+      if (!ok) return release();
+    } else if (!(await confirmClose('app'))) return release();
     // Listeners (saved logs) finish their work first; a failed listener does not block the exit
     const exit = { tasks: [] as Promise<unknown>[] };
     window.dispatchEvent(new CustomEvent('app:beforeExit', { detail: exit }));

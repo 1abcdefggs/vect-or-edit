@@ -14,10 +14,13 @@ import { formatOfName } from '../shared/documentFormat';
 import { createSavePathAllowlist } from './savePathAllowlist';
 import { listTopFiles, moveTopFiles, readAnswer, writeAnswer, chooseFolderName, recordMoves, findMovedCopies } from './workspaceMigration';
 import { saveStartDir } from './saveStartDir';
+import { rememberVersion, isBlocked } from './fileVersions';
 import { configDir, secretsDir, dataDir, defaultWorkspaceRoot, dataRoot } from './storageRoots';
 
 // Paths the user chose in a dialog during this run; only these may be overwritten without asking again (see savePathAllowlist.ts)
 const savePaths = createSavePathAllowlist();
+export const isSaveApproved = (target: string) => savePaths.isApproved(target);
+export const approveSaveFile = (target: string) => savePaths.approveFile(target);
 
 // The folder of the last export, kept apart from saving. The file keeps its old name so an earlier choice carries over.
 function lastExportDirFile(): string {
@@ -56,17 +59,32 @@ async function writeFileAtomic(target: string, content: string) {
   }
 }
 
-export async function saveFile(content: string, defaultName?: string, forceDialog = false) {
+/** The save target waiting for the user's consent */
+let heldPath: string | null = null;
+
+export async function saveFile(content: string, defaultName?: string, forceDialog = false, openElsewhere: string[] = [], overwriteHeld = false) {
   try {
-    // Overwrite directly only a path the user already chose in a dialog this run; any other absolute path goes through the dialog
-    if (!forceDialog && defaultName && path.isAbsolute(defaultName) && savePaths.isApproved(defaultName)) {
+    // The user agreed to overwrite a path held by another tab: that one write needs no second dialog
+    if (overwriteHeld && defaultName && defaultName === heldPath) {
+      heldPath = null;
       await writeFileAtomic(defaultName, content);
+      savePaths.approveFile(defaultName);
+      rememberVersion(defaultName, content);
+      return { success: true, filePath: defaultName };
+    }
+    // Overwrite directly only a path the user already chose in a dialog this run; any other absolute path goes through the dialog
+    if (!forceDialog && defaultName && path.isAbsolute(defaultName) && savePaths.isApproved(defaultName) && !isBlocked(defaultName)) {
+      await writeFileAtomic(defaultName, content);
+      rememberVersion(defaultName, content);
       return { success: true, filePath: defaultName };
     }
     const startDir = saveStartDir(defaultName, (await getDefaultWorkspace(false)).path, fs.existsSync);
-    const result = await showSaveDialogAndWrite(content, defaultName, startDir, mainT('main_dialog_save_file'), saveFilters(defaultName));
+    const result = await showSaveDialogAndWrite(content, defaultName, startDir, mainT('main_dialog_save_file'), saveFilters(defaultName), openElsewhere);
     // Only a saved document may be overwritten without asking again; an export is a copy
-    if (result.filePath) savePaths.approveFile(result.filePath);
+    if (result.filePath) {
+      savePaths.approveFile(result.filePath);
+      rememberVersion(result.filePath, content);
+    }
     return result;
   } catch (err: any) {
     console.error('Failed to save file:', err);
@@ -110,7 +128,8 @@ async function showSaveDialogAndWrite(
   defaultName: string | undefined,
   startDir: string | undefined,
   title: string,
-  filters: Electron.FileFilter[]
+  filters: Electron.FileFilter[],
+  openElsewhere: string[] = []
 ) {
   const mainWindow = getMainWindow();
   if (!mainWindow) return { success: false, error: 'No main window' };
@@ -125,6 +144,11 @@ async function showSaveDialogAndWrite(
     return { success: false, canceled: true };
   }
 
+  // Another tab holds this file: nothing is written until the user agrees
+  if (openElsewhere.some((p) => path.resolve(p).toLowerCase() === path.resolve(filePath).toLowerCase())) {
+    heldPath = filePath;
+    return { success: false, heldPath: filePath };
+  }
   await writeFileAtomic(filePath, content);
   return { success: true, filePath };
 }
@@ -132,9 +156,13 @@ async function showSaveDialogAndWrite(
 /**
  * Decodes file bytes using BOM, then UTF-8, then Shift_JIS. Falls back to UTF-8 when none fits.
  */
-function decodeText(buffer: Buffer): { encoding: string; text: string } {
+export function decodeText(buffer: Buffer): { encoding: string; text: string; lossy?: boolean } {
   if (buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf) {
-    return { encoding: 'UTF-8', text: buffer.subarray(3).toString('utf-8') };
+    try {
+      return { encoding: 'UTF-8', text: new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(3)) };
+    } catch {
+      return { encoding: 'UTF-8', text: buffer.subarray(3).toString('utf-8'), lossy: true };
+    }
   }
   if (buffer[0] === 0xff && buffer[1] === 0xfe) {
     return { encoding: 'UTF-16LE', text: buffer.subarray(2).toString('utf16le') };
@@ -145,7 +173,8 @@ function decodeText(buffer: Buffer): { encoding: string; text: string } {
   try {
     return { encoding: 'Shift_JIS', text: new TextDecoder('shift_jis', { fatal: true }).decode(buffer) };
   } catch { /* not valid Shift_JIS, or the decoder is unavailable */ }
-  return { encoding: 'UTF-8', text: buffer.toString('utf-8') };
+  // Neither fits: the text has replacement characters and must not be written back unasked
+  return { encoding: 'UTF-8', text: buffer.toString('utf-8'), lossy: true };
 }
 
 export async function openFile() {

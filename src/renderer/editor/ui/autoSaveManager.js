@@ -100,6 +100,13 @@ function showSavedIndicator() {
   }, adhap.STATUS_NOTIFICATION_MS);
 }
 
+/** 'off', 'on', 'pending' (no file yet) or 'blocked' (a restored file that only an explicit save may write) */
+export function autoSaveState(enabled, tab) {
+  if (!enabled) return 'off';
+  if (!tab?.filePath) return 'pending';
+  return tab.noAutoSave ? 'blocked' : 'on';
+}
+
 /**
  * Shows the AutoSave state on the save button: label AUTO or SAVE, the LED colour (CSS state class),
  * the tooltip, and the check mark of the save menu item.
@@ -112,11 +119,10 @@ export function updateAutoSaveUI() {
   const activeTab = typeof getActiveTab === 'function' ? getActiveTab() : null;
   const filePath = activeTab?.filePath || '';
 
-  let state = 'off';
-  if (enabled) state = filePath ? 'on' : 'pending';
-  const tooltip = state === 'on'
-    ? t('autosave_state_on', { path: filePath })
-    : t(`autosave_state_${state}`);
+  const status = autoSaveState(enabled, activeTab);
+  // A blocked tab looks like one that is waiting for a save; only the tooltip names the reason
+  const state = status === 'blocked' ? 'pending' : status;
+  const tooltip = t(`autosave_state_${status}`, { path: filePath });
 
   if (labelEl) labelEl.textContent = state === 'on' ? t('btn_save_auto') : (state === 'pending' ? t('btn_save_as') : t('common_save'));
   if (btnSave) btnSave.dataset.autosaveState = state;
@@ -174,7 +180,8 @@ function reportAutoSaveFailure(tab, error) {
 export function triggerAdaptiveAutoSave(tab, immediate = false) {
   if (!isAutoSaveEnabled() || !tab || !tab.model) return;
   // Auto save writes only to a file the user has chosen; unsaved text is kept as a draft (draftStore.js)
-  if (!tab.filePath) return;
+  // A restored file that could not be read is written only by an explicit save
+  if (!tab.filePath || tab.noAutoSave) return;
 
   if (autoSaveTimers.has(tab.id)) {
     clearTimeout(autoSaveTimers.get(tab.id));

@@ -1,3 +1,4 @@
+import { samePath } from './openDocuments.js';
 import { tabs, activeTabId, renderTabs, switchTab, createNewTab } from '../tabs/tabManager.js';
 import { discardDraft, scheduleDraft, writeDraft } from './draftStore.js';
 import { triggerAdaptiveAutoSave } from '../ui/autoSaveManager.js';
@@ -43,7 +44,8 @@ export async function exportWorkspaceBundle() {
 
 /** True when any open tab has changes that are not saved. Loading a bundle replaces every tab, so this decides the warning. */
 export function hasUnsavedTabs() {
-  return tabs.some(t => t.isDirty);
+  // A copy that was never saved has no file either
+  return tabs.some(t => t.isDirty || (!t.filePath && t.isUnsavedCopy && t.model?.getValue() !== ''));
 }
 
 /**
@@ -76,6 +78,8 @@ export async function importWorkspaceBundle(rawJson) {
 
     // Restore tabs from bundle
     for (const item of data.tabs) {
+      // One tab per file: a second entry of the same path comes in as unnamed
+      if (item.filePath && tabs.some(t => samePath(t.filePath, item.filePath))) item.filePath = null;
       const model = monaco.editor.createModel(item.content || '', 'markdown');
       const tabObj = {
         id: /^[A-Za-z0-9_-]{1,100}$/.test(item.id) ? item.id : `tab_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
@@ -98,7 +102,8 @@ export async function importWorkspaceBundle(rawJson) {
       });
 
       tabs.push(tabObj);
-      if (tabObj.isDirty || !tabObj.filePath) writeDraft(tabObj);
+      tabObj.isUnsavedCopy = !tabObj.filePath;
+      if (tabObj.isDirty || tabObj.isUnsavedCopy) writeDraft(tabObj);
     }
 
     if (tabs.length > 0) {

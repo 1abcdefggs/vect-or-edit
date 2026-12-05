@@ -145,7 +145,7 @@ export interface ModelFolderState {
 export interface EngineAPI {
   searchVector: (vector: number[], limit?: number) => Promise<SearchVectorResponse>;
   setEmbeddingModel?: (modelId: string, allowTruncation?: boolean) => Promise<{ success: boolean; slots?: KnowledgeSlot[] }>;
-  saveFile: (content: string, defaultName?: string, forceDialog?: boolean) => Promise<{ success: boolean, path?: string, filePath?: string, error?: string }>;
+  saveFile: (content: string, defaultName?: string, forceDialog?: boolean, openElsewhere?: string[], overwriteHeld?: boolean) => Promise<{ success: boolean, heldPath?: string, path?: string, filePath?: string, error?: string }>;
   exportFile: (content: string, defaultName?: string) => Promise<{ success: boolean, filePath?: string, canceled?: boolean, error?: string }>;
   openFile: () => Promise<{ success: boolean, path?: string, filePath?: string, fileName?: string, content?: string, encoding?: string, error?: string }>;
   openWorkspace: () => Promise<{ success: boolean, path?: string, error?: string }>;
@@ -168,7 +168,10 @@ export interface EngineAPI {
   resolveMovedFiles: (paths: string[]) => Promise<Array<{ from: string; to: string }>>;
   declineTopFilesMove: () => Promise<{ success: boolean; error?: string }>;
   /** Unsaved text of a tab, kept encrypted in app data (main/draftStore.ts) */
-  putDraft: (draft: { tabId: string; title: string; content: string; filePath: string | null; seq: number }) => Promise<{ ok: boolean; error?: string }>;
+  putDraft: (draft: { tabId: string; title: string; content: string; filePath: string | null; seq: number }) => Promise<{ ok: boolean; id?: string; stale?: boolean; error?: string }>;
+  /** The drafts to restore. diskContent is set when the file differs from the one the draft started from */
+  readDrafts: () => Promise<Array<{ tabId: string; filePath: string | null; title: string; content: string; seq: number; updatedAt: number; id: string; state: 'editing' | 'held' | 'missing' | 'unreadable'; autoSave: boolean; diskKeepsPath: boolean; diskContent: string | null }>>;
+  answerDraft: (id: string, choice: 'both' | 'disk') => Promise<{ ok: boolean; id?: string; autoSave?: boolean; diskContent?: string | null; diskKeepsPath?: boolean }>;
   listDrafts: () => Promise<{ drafts: Array<{ tabId: string; filePath: string | null; title: string; seq: number; sourceHash: string | null; updatedAt: number }>; unreadable: number }>;
   deleteDraft: (tabId: string, seq: number) => Promise<{ ok: boolean }>;
   /** Embedding model files (main/embeddingModelStore.ts). Keys are Transformers.js cache keys; the main process maps them to paths */

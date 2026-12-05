@@ -7,6 +7,7 @@ import { initSettings, loadSettingsFromBackend } from './ui/settings.js';
 import { initStoragePlaces } from './ui/settings/storagePlaces';
 import { syncSettingsToBackend } from './ui/settings/settingsState.js';
 import { reportUnreadableDrafts } from './editor/io/draftStore.js';
+import { restoreDrafts } from './editor/io/draftRestore.js';
 import { migratePlaintextApiKeys, refreshApiKeyStatus } from './core/apiKeyStore.js';
 import { initQuickDictionary } from './search/dictionary.js';
 import { initEditor, updateEditorOptions, initMemoryMonitor, applyEditorCanvasTone, initAutoSaveControls } from './editor/editorManager.js';
@@ -204,5 +205,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   await Promise.all([editorPromise, initModulesPromise]);
   initMemoryMonitor();
   applyEditorCanvasTone();
+  void restoreDrafts().catch((err) => console.warn('[Draft] Restore failed:', err));
   initUpdateChecker();
 });

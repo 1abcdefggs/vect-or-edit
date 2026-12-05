@@ -46,8 +46,9 @@ import { addUserFonts, listUserFonts, readUserFont, removeUserFont } from './use
 import { cancelSend } from './ai/sendCancel';
 import { fetchClaudeSemanticSuggest, fetchGeminiSemanticSuggest, fetchOpenAISemanticSuggest, fetchLLMEmbedding, listGeminiModels, listOpenAIModels, listClaudeModels, isApiKeyProvider, saveApiKey, hasStoredApiKey, clearApiKey } from './ai/aiServices';
 import { createWindow, getMainWindow, saveColorMode } from './windowManager';
-import { saveFile, exportFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData, getTopFiles, moveTopFilesToFolder, declineTopFilesMove, resolveMovedFiles } from './fileSystem';
-import { putDraft, listDrafts, deleteDraft, remapDraftPaths } from './draftStore';
+import { saveFile, exportFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData, getTopFiles, moveTopFilesToFolder, declineTopFilesMove, resolveMovedFiles, isSaveApproved, approveSaveFile, decodeText } from './fileSystem';
+import { putDraft, listDrafts, deleteDraft, remapDraftPaths, readDrafts, answerDraft } from './draftStore';
+import { rememberVersion, rememberHash, blockDirectWrite } from './fileVersions';
 import {
   modelFileSize, readModelFileChunk, beginModelFileWrite, writeModelFileChunk, endModelFileWrite, markModelFetched,
   listModelIds, getModelFolderState, chooseModelFolder, useAppModelFolder, setListUserPlacedModels, resetModelStore,
@@ -162,7 +163,7 @@ if (!gotTheLock) {
     });
 
     // --- File System IPC ---
-    handleTrusted('app:saveFile', (_event, content, defaultName, forceDialog) => saveFile(content, defaultName, forceDialog));
+    handleTrusted('app:saveFile', (_event, content, defaultName, forceDialog, openElsewhere, overwriteHeld) => saveFile(content, defaultName, forceDialog, Array.isArray(openElsewhere) ? openElsewhere.filter((p) => typeof p === 'string') : [], overwriteHeld === true));
     handleTrusted('app:exportFile', (_event, content, defaultName) => exportFile(content, defaultName));
     handleTrusted('app:openFile', () => openFile());
     handleTrusted('app:openWorkspace', () => openWorkspace());
@@ -176,13 +177,50 @@ if (!gotTheLock) {
     handleTrusted('app:getTopFiles', (_event, language: unknown) => getTopFiles(language));
     handleTrusted('app:moveTopFiles', async (_event, names: unknown, language: unknown) => {
       const result = await moveTopFilesToFolder(names, language);
-      if ('moved' in result && result.moved) await remapDraftPaths(result.moved);
-      return result;
+      if (!('moved' in result) || !result.moved) return result;
+      return { ...result, drafts: await remapDraftPaths(result.moved) };
     });
     handleTrusted('app:resolveMovedFiles', (_event, paths: unknown) => resolveMovedFiles(paths));
     handleTrusted('app:declineTopFilesMove', () => declineTopFilesMove());
 
-    handleTrusted('draft:put', (_event, draft: unknown) => putDraft(draft));
+    handleTrusted('draft:put', (_event, draft: unknown) => putDraft(draft, isSaveApproved));
+    // Saving writes UTF-8: a file now in another encoding gets no direct write
+    const diskText = (bytes: Buffer | null | undefined) => {
+      const disk = bytes ? decodeText(bytes) : null;
+      return { diskContent: disk?.text ?? null, diskKeepsPath: !disk || (disk.encoding === 'UTF-8' && !disk.lossy) };
+    };
+    handleTrusted('draft:read', async () => (await readDrafts()).map(({ changedOnDisk, approve, approved: _approved, sourceHash, ...draft }) => {
+      if (draft.filePath && draft.state === 'unreadable') blockDirectWrite(draft.filePath);
+      if (draft.filePath && approve) {
+        approveSaveFile(draft.filePath);
+        if (sourceHash) rememberHash(draft.filePath, sourceHash);
+      }
+      return { ...draft, autoSave: approve, versionUnknown: !sourceHash, ...diskText(changedOnDisk) };
+    }));
+    handleTrusted('draft:answer', async (_event, id: unknown, choice: unknown) => {
+      const next = await answerDraft(id, choice, async (filePath, chosen) => {
+        const win = getMainWindow();
+        if (!win) return false;
+        const { response } = await dialog.showMessageBox(win, {
+          type: 'question',
+          message: mainT(chosen === 'disk' ? 'main_draft_read_discard' : 'main_draft_read_message'),
+          detail: filePath,
+          buttons: [mainT('main_draft_read_ok'), mainT('main_draft_read_cancel')],
+          defaultId: 1,
+          cancelId: 1,
+          noLink: true
+        });
+        return response === 0;
+      });
+      if (!next?.ok || !next.draft?.filePath) return { ok: false, canceled: next?.canceled };
+      // "Open both" without reading the file: only the draft comes back
+      if (!next.changedOnDisk) return choice === 'both' ? { ok: true, id: next.id, autoSave: false, diskContent: null } : { ok: false };
+      const disk = diskText(next.changedOnDisk);
+      const autoSave = next.approve && disk.diskKeepsPath;
+      rememberVersion(next.draft.filePath, next.changedOnDisk);
+      if (autoSave) approveSaveFile(next.draft.filePath);
+      return { ok: true, id: next.id, autoSave, ...disk };
+    });
     handleTrusted('draft:list', () => listDrafts());
     handleTrusted('draft:delete', (_event, tabId: unknown, seq: unknown) => deleteDraft(tabId, seq));
 
