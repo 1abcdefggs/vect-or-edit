@@ -84,6 +84,13 @@ function renderSegments(select, host) {
   });
 }
 
+/** Stacks the buttons of a control one per line when a label does not fit side by side. A hidden control measures nothing and is checked again when it is shown. */
+export function fitSegments(host) {
+  host.classList.remove('ui-segmented--stacked');
+  const cut = Array.from(host.querySelectorAll('button')).some((btn) => btn.scrollWidth > btn.clientWidth);
+  host.classList.toggle('ui-segmented--stacked', cut);
+}
+
 function choose(select, value) {
   if (select.value === value) return;
   select.value = value;
@@ -143,6 +150,7 @@ function enhance(select) {
       renderSwitchWords(select, offWord, onWord);
     } else {
       renderSegments(select, host);
+      fitSegments(host);
     }
   };
 
@@ -161,6 +169,8 @@ function enhance(select) {
   select.tabIndex = -1;
   select.after(group ?? host);
   refresh();
+  // Showing a hidden tab changes the size from zero, which is when the labels can first be measured
+  if (kind !== 'switch' && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => fitSegments(host)).observe(host);
 }
 
 /** Enhances every marked select; safe to call again. */
