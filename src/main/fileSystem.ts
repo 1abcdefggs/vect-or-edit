@@ -16,6 +16,7 @@ import { listTopFiles, moveTopFiles, readAnswer, writeAnswer, chooseFolderName, 
 import { saveStartDir } from './saveStartDir';
 import { rememberVersion, blockDirectWrite, isBlocked } from './fileVersions';
 import { configDir, secretsDir, dataDir, defaultWorkspaceRoot, dataRoot } from './storageRoots';
+import { settingsFilePath } from './settingsFile';
 
 // Paths the user chose in a dialog during this run; only these may be overwritten without asking again (see savePathAllowlist.ts)
 const savePaths = createSavePathAllowlist();
@@ -265,7 +266,7 @@ async function ensureAppDataDirs(): Promise<void> {
   });
 }
 
-// The chosen save folder lives in userData, not in the folder itself: .settings.json is read from that folder.
+// The chosen save folder lives in userData, not in the folder itself.
 const WORKSPACE_LOCATION_FILE = 'workspace-location.json';
 
 async function readChosenWorkspacePath(): Promise<string | null> {
@@ -284,7 +285,6 @@ async function readChosenWorkspacePath(): Promise<string | null> {
  *   - userData/workspace-location.json → config/workspace-location.json
  *   - userData/last-save-dir.json → config/last-save-dir.json
  *   - userData/startup-appearance.json → config/startup-appearance.json
- *   - userData/.settings.json → config/.settings.json (in workspace folder, stays)
  */
 async function migrateOldAppDataLayout(): Promise<void> {
   const userDataPath = dataRoot();
@@ -318,7 +318,7 @@ export function initAppData(): Promise<void> {
   });
 }
 
-/** Save folder for new documents and .settings.json: the folder the user chose, else Documents/VectOrEdit. */
+/** Save folder for new documents: the folder the user chose, else Documents/VectOrEdit. */
 export async function getDefaultWorkspace(createIfMissing?: boolean): Promise<WorkspaceResult> {
   try {
     let chosen = await readChosenWorkspacePath();
@@ -499,11 +499,24 @@ export async function resolveMovedFiles(paths: unknown) {
   return found;
 }
 
-export async function loadSettings() {
+// Loads and saves share one chain, so a load cannot race a save or the move out of the workspace.
+let settingsChain: Promise<unknown> = Promise.resolve();
+
+function inSettingsChain<T>(run: () => Promise<T>): Promise<T> {
+  const result = settingsChain.then(run, run);
+  settingsChain = result;
+  return result;
+}
+
+export function loadSettings(): Promise<{ success: boolean; settings?: any; error?: string }> {
+  return inSettingsChain(readSettings);
+}
+
+async function readSettings(): Promise<{ success: boolean; settings?: any; error?: string }> {
   try {
     const ws = await getDefaultWorkspace(true);
     if (!ws.success) return { success: false, error: ws.error };
-    const settingsPath = path.join(ws.path as string, '.settings.json');
+    const settingsPath = await settingsFilePath(ws.path as string);
     if (fs.existsSync(settingsPath)) {
       const data = await fsPromises.readFile(settingsPath, 'utf-8');
       return { success: true, settings: JSON.parse(data) };
@@ -517,14 +530,13 @@ export async function loadSettings() {
 // Saves run one after another, and each writes a temporary file and renames it over .settings.json.
 // Two saves in flight (the settings store, the first-run setup, closing the page) can no longer interleave
 // their bytes, and a crash in the middle leaves the old file whole.
-let settingsSaveChain: Promise<unknown> = Promise.resolve();
-
 export function saveSettings(settings: any): Promise<{ success: boolean; error?: string }> {
   const run = async (): Promise<{ success: boolean; error?: string }> => {
     try {
       const ws = await getDefaultWorkspace(true);
       if (!ws.success) return { success: false, error: ws.error };
-      const settingsPath = path.join(ws.path as string, '.settings.json');
+      const settingsPath = await settingsFilePath(ws.path as string);
+      await fsPromises.mkdir(path.dirname(settingsPath), { recursive: true });
       const tempPath = `${settingsPath}.tmp`;
       await fsPromises.writeFile(tempPath, JSON.stringify(settings, null, 2), 'utf-8');
       await fsPromises.rename(tempPath, settingsPath);
@@ -533,8 +545,6 @@ export function saveSettings(settings: any): Promise<{ success: boolean; error?:
       return { success: false, error: err.message };
     }
   };
-  const result = settingsSaveChain.then(run, run);
-  settingsSaveChain = result;
-  return result;
+  return inSettingsChain(run);
 }
 

@@ -1,6 +1,5 @@
 /**
- * Save folder for new documents and .settings.json. The main process keeps the choice (userData),
- * because .settings.json itself is read from this folder.
+ * Save folder for new documents. The main process keeps the choice (userData).
  * The folder has two parts the user can change on their own: its location (a folder picker) and its name (text).
  * First-run setup and the settings modal bind the same controls; both follow app:saveLocationChanged.
  */
