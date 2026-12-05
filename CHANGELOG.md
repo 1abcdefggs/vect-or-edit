@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.137] - 2026-12-06
+
+### Changed
+
+- The settings file (.settings.json) is kept in the app data (config folder); an existing one at the top of the save folder is moved there. Settings no longer follow a change of save folder, and deleting the app data deletes them
+
 ## [0.3.136] - 2026-12-06
 
 ### Changed

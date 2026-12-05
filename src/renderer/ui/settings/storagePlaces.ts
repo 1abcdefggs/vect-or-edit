@@ -20,9 +20,9 @@ interface PlacesApi {
 /** The tree of layers 1-3: key and depth, in display order */
 const TREE: ReadonlyArray<[string, number]> = [
   ['app', 0],
-  ['userData', 0], ['config', 1], ['secrets', 1], ['notes', 1], ['fonts', 1], ['logs', 1], ['data', 1],
+  ['userData', 0], ['config', 1], ['settings', 2], ['secrets', 1], ['notes', 1], ['fonts', 1], ['logs', 1], ['data', 1],
   ['drafts', 1], ['sessions', 1], ['tmp', 1], ['models', 1],
-  ['workspace', 0], ['settings', 1], ['guidelines', 1], ['knowledge', 1],
+  ['workspace', 0], ['guidelines', 1], ['knowledge', 1],
   ['userModels', 0],
 ];
 

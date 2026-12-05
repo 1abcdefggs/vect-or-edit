@@ -15,8 +15,8 @@ export function isEmbedConfigured() {
   return Boolean(window.__isLocalAiModelReady);
 }
 
-// Per-installation state that must not travel through .settings.json. That file lives in the save folder and
-// outlives the app data, so a restored "setup completed" flag would skip first-run setup after a reset or reinstall.
+// Per-installation state that must not travel through .settings.json: a restored "setup completed" flag
+// must not skip first-run setup after a reset.
 // The draft mode depends on the install kind (portable copies start in memory only), so it stays on this installation too
 const LOCAL_ONLY_KEYS = [STORAGE_KEYS.AI_SETUP_COMPLETED, STORAGE_KEYS.DRAFT_MODE];
 
