@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.132] - 2026-12-06
+
+### Changed
+
+- Settings: buttons use 14px text and a 36px height, and the line above the MODEL section is 2px, so the sections are easier to tell apart
+- Settings: the AI chat section has the same label style as the other sections, and the provider choice starts under its label
+
+### Fixed
+
+- Toast: the close button stays inside the toast; the 220px minimum width of the message no longer pushes it out
+
 ## [0.3.131] - 2026-12-06
 
 ### Changed

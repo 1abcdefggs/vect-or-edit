@@ -54,12 +54,18 @@
 
 .toast-message {
   flex: 1 1 auto;
-  min-width: 220px;
+  /* A 220px minimum made the close button overhang the right edge by its padding (measured 18px at 800px and wider) */
+  min-width: 0;
 }
 
 .toast-actions {
   flex: 0 0 auto;
   white-space: nowrap;
+}
+
+/* No action buttons: drop the empty box so its flex gap does not push the close button */
+.toast-actions:empty {
+  display: none;
 }
 
 .toast-actions .toast-action-btn {
