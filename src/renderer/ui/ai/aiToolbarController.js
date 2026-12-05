@@ -224,15 +224,17 @@ export function initAiControls() {
     updateSettingsOverview();
   });
 
-  // One announcer for every switch change, whoever caused it (header chip, sidebar, settings page, lost key):
-  // the toast and the log carry the same sentence.
+  // One announcer for every switch change, whoever caused it: the log always records it.
+  // The toast: ON shows a success toast; OFF from the user's own action is log-only (the switch already shows it);
+  // OFF from a lost key ('config', switched off automatically) shows a warning, so the user notices.
   window.addEventListener('app:aiSwitchChanged', (e) => {
     const { which, from, to, source } = e.detail.change;
     const name = which === 'llm' ? 'LLM' : 'Embedding';
     const label = (on) => (on ? 'ON' : 'OFF');
     window.appendSystemLog?.(`[AI] ${name}: ${label(from)} → ${label(to)} (${source})`, 'info');
+    if (!to && source !== 'config') return;
     const toastKey = which === 'llm' ? (to ? 'toast_editor_ai_on' : 'toast_editor_ai_off') : (to ? 'toast_sidebar_ai_on' : 'toast_sidebar_ai_off');
-    showToast(t(toastKey) || `${name}: ${label(to)}`, to ? 'success' : 'info');
+    showToast(t(toastKey) || `${name}: ${label(to)}`, to ? 'success' : 'warning');
   });
 
   // The header chip is the LLM switch: ON opens the chat dock, OFF closes it (the dock follows the state).
