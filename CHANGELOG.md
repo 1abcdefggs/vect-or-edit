@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.128] - 2026-12-05
+
+### Changed
+
+- Dependencies: `tar` is overridden to 8.x (8.1.3) for every package that uses it
+
 ## [0.3.127] - 2026-12-05
 
 ### Added
