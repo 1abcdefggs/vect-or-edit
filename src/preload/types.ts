@@ -150,7 +150,7 @@ export interface EngineAPI {
   openFile: () => Promise<{ success: boolean, path?: string, filePath?: string, fileName?: string, content?: string, encoding?: string, keepsPath?: boolean, error?: string }>;
   openWorkspace: () => Promise<{ success: boolean, path?: string, error?: string }>;
   getDefaultWorkspace: (createIfMissing?: boolean) => Promise<DefaultWorkspaceResponse>;
-  /** Opens a folder picker for the location of the save folder; the folder keeps its name (also where .settings.json is kept). */
+  /** Opens a folder picker for the location of the save folder; the folder keeps its name. */
   chooseDefaultWorkspace: () => Promise<DefaultWorkspaceResponse>;
   /** Renames the save folder in place: same location, new name. Files are not moved. */
   renameDefaultWorkspace: (name: string) => Promise<DefaultWorkspaceResponse>;
