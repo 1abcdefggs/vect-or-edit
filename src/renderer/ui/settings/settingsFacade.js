@@ -1110,13 +1110,12 @@ export function initSettings(updateEditorCb) {
     }
   } catch (_) { }
 
-  if (modalGeminiKeyInput) {
-    modalGeminiKeyInput.addEventListener('change', async () => {
-      const keyVal = modalGeminiKeyInput.value.trim();
-      // Automatically fetch official models from Google upon setting key
-      if (await storeKeyFromInput('gemini', modalGeminiKeyInput)) fetchAndPopulateGeminiModels(keyVal);
-    });
-  }
+  // Saved only by the Save button, never on paste, Enter or blur, so the typed key stays visible (eye icon) until then.
+  // Gemini fetches the official model list after a successful save.
+  document.getElementById('btnSaveGeminiKey')?.addEventListener('click', async () => {
+    const keyVal = modalGeminiKeyInput?.value.trim() ?? '';
+    if (await storeKeyFromInput('gemini', modalGeminiKeyInput)) fetchAndPopulateGeminiModels(keyVal);
+  });
 
   if (btnFetchGeminiModels) {
     btnFetchGeminiModels.addEventListener('click', () => {
@@ -1124,9 +1123,9 @@ export function initSettings(updateEditorCb) {
     });
   }
 
-  // Saved on change (blur or Enter), not on every keystroke, so partial keys are never stored
+  // Saved only by the Save button, so partial keys are never stored and a pasted key is not saved by accident
   if (modalOpenAiKeyInput) {
-    modalOpenAiKeyInput.addEventListener('change', () => storeKeyFromInput('openai', modalOpenAiKeyInput));
+    document.getElementById('btnSaveOpenAiKey')?.addEventListener('click', () => storeKeyFromInput('openai', modalOpenAiKeyInput));
   }
 
   if (modalOpenAiModelSelect) {
@@ -1138,7 +1137,7 @@ export function initSettings(updateEditorCb) {
   }
 
   if (modalClaudeKeyInput) {
-    modalClaudeKeyInput.addEventListener('change', () => storeKeyFromInput('claude', modalClaudeKeyInput));
+    document.getElementById('btnSaveClaudeKey')?.addEventListener('click', () => storeKeyFromInput('claude', modalClaudeKeyInput));
   }
 
   if (modalClaudeModelSelect) {
