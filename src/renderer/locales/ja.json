@@ -780,7 +780,7 @@
   "btn_key_clear_one": "このキーを削除",
   "btn_key_save": "保存",
   "tip_key_clear_one": "この端末に保存した、このプロバイダーのキーだけを削除",
-  "key_clear_none": "保存されているキーがないため、削除できない",
+  "key_clear_none": "保存されているキーがないため、削除できません",
   "heading_provider": "プロバイダー",
   "tip_select_llm_provider": "チャット欄で利用するAIプロバイダーを選択",
   "tip_api_key_input": "APIキーをここに貼り付け",
