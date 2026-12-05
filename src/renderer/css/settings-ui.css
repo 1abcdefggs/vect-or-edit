@@ -124,6 +124,8 @@
 
 .settings-btn:hover { border-color: var(--accent-color, #38bdf8); }
 .settings-btn[hidden] { display: none; }
+/* Settings buttons were 12px text with 4px padding; they now match the 14px body text and a 36px touch height */
+#settingsModal .settings-btn { font-size: var(--fs-14); min-height: 36px; padding: 6px var(--spacing-md); }
 
 .settings-btn--primary {
   color: var(--text-on-accent, #ffffff);
@@ -1101,9 +1103,14 @@
 
 /* AI chat inside the LLM assistant card: a sub-block under the LLM switch, set apart by a rule and its own title */
 .llm-card-steps { margin: 0 0 var(--spacing-sm); padding-left: 1.4em; }
-.llm-chat-block { margin-top: var(--spacing-lg); padding-top: var(--spacing-md); border-top: var(--border-width) solid var(--border-color); }
-.llm-chat-title { display: flex; align-items: center; gap: var(--spacing-xs); margin-bottom: var(--spacing-sm); font-size: var(--fs-16); font-weight: 700; color: var(--text-main); }
-.provider-choice-row { display: flex; align-items: center; gap: var(--spacing-sm); flex-wrap: wrap; margin-top: var(--spacing-sm); }
+/* A heavier rule above each AI chat block, so the section edge is visible at a glance */
+.llm-chat-block { margin-top: var(--spacing-lg); padding-top: var(--spacing-md); border-top: 2px solid var(--border-color); }
+/* Same size, weight and case as the other section labels (USE AI CHAT, API KEY, MODEL) */
+.llm-chat-title { display: flex; align-items: center; gap: var(--spacing-xs); margin-bottom: var(--spacing-sm); font-size: var(--fs-14); font-weight: 600; text-transform: var(--label-transform); color: var(--text-main); }
+/* Choice row starts at the left edge, under the provider label, instead of being pushed to the right end */
+.settings-modal-body .provider-choice-row { display: flex; align-items: center; justify-content: flex-start; gap: var(--spacing-sm); flex-wrap: wrap; margin-top: var(--spacing-sm); }
+.settings-modal-body .provider-choice-row > .ui-segmented { margin-left: 0; }
+/* As tall as the segmented control beside it, so the two read as one row */
 .provider-choice-row[hidden], #aiProviderHint[hidden], #btnClearAiProvider[hidden] { display: none; }
 
 /* Added fonts: the card with its remove button below, and the add row under the cards */
@@ -1116,12 +1123,13 @@
 .font-add-row > .setting-desc { align-self: stretch; min-width: 0; }
 
 /* Delete the saved key: on its own line at the right end, set apart from the check button so the two are not pressed by mistake */
-.api-key-clear { display: flex; align-items: center; justify-content: flex-end; gap: var(--spacing-sm); margin-top: var(--spacing-md); padding-top: var(--spacing-sm); border-top: var(--border-width) solid var(--border-color); }
+/* Same 2px rule as .llm-chat-block: the line between the key row and the next section (MODEL) */
+.api-key-clear { display: flex; align-items: center; justify-content: flex-end; gap: var(--spacing-sm); margin-top: var(--spacing-md); padding-top: var(--spacing-sm); border-top: 2px solid var(--border-color); }
 .api-key-clear > .setting-desc { flex: 1 1 auto; min-width: 0; }
 .api-key-clear > .settings-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* The small heading above the provider choice */
-.llm-provider-title { margin-top: var(--spacing-sm); font-size: var(--fs-14); font-weight: 600; color: var(--text-main); }
+.llm-provider-title { margin-top: var(--spacing-sm); font-size: var(--fs-14); font-weight: 600; text-transform: var(--label-transform); color: var(--text-main); }
 
 /* Names of tabs, settings and cards are labels: uppercase with spacing (tokens in design-tokens.css).
    Sentences (descriptions, guide text) keep their case. Scoped to the settings modal. */
