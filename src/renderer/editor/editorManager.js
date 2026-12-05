@@ -11,6 +11,7 @@ import {
   createBlankTab,
   switchTab,
   closeTab,
+  openDocument,
   renderTabs,
   getActiveTab,
   markActiveTabSaved,
@@ -39,7 +40,7 @@ import {
   TONE_COLORS
 } from './core/editorCore.js';
 
-import { updateStatusBar } from './ui/statusBarManager.js';
+import { updateStatusBar, setDocumentFormat } from './ui/statusBarManager.js';
 import { initMemoryMonitor } from './monitor/memoryMonitor.js';
 import { discardDraft } from './io/draftStore.js';
 import { saveTextToFile } from './io/fileIO.js';
@@ -58,9 +59,10 @@ editorEvents.on('setEditorContentRequest', ({ text, fileName }) => {
     if (fileName) currentTab.title = fileName;
     currentTab.isDirty = false;
     currentTab.isUnsavedCopy = false;
+    currentTab.encoding = 'UTF-8';
     discardDraft(currentTab);
     renderTabs();
-    updateStatusBar();
+    editorEvents.emit('onStatusBarUpdateNeeded');
   } else {
     createNewTab(fileName, text);
   }
@@ -68,7 +70,10 @@ editorEvents.on('setEditorContentRequest', ({ text, fileName }) => {
   if (ed) ed.focus();
 });
 
-editorEvents.on('onStatusBarUpdateNeeded', () => updateStatusBar());
+editorEvents.on('onStatusBarUpdateNeeded', () => {
+  updateStatusBar();
+  setDocumentFormat({ encoding: getActiveTab()?.encoding });
+});
 
 // Re-export full API surface for backwards compatibility
 export {
@@ -81,6 +86,7 @@ export {
   createBlankTab,
   switchTab,
   closeTab,
+  openDocument,
   triggerRpgSavedExpFloat,
   renderTabs,
   getActiveTab,

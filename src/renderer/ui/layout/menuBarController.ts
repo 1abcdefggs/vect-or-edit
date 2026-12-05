@@ -16,13 +16,13 @@ import {
   focusEditor,
   tabs,
   getEditorInstance,
-  setEditorContent,
+  openDocument,
   insertTextIntoEditor
 } from '../../editor/editorManager.js';
 import { showWorkspaceModal } from './topBarRenderer.js';
 import { showAiSetupModal } from '../ai/aiSetupController.js';
 import { showToast } from '../notifications/toastManager.js';
-import { setDocumentFormat, announceOpenedEncoding, markSavedAsUtf8 } from '../../editor/ui/statusBarManager.js';
+import { announceOpenedEncoding } from '../../editor/ui/statusBarManager.js';
 import { commitTabToFile } from '../../editor/io/tabCommit.js';
 import { t } from '../../core/i18n.js';
 import { saveDocument } from '../../editor/io/openDocuments.js';
@@ -91,7 +91,6 @@ export function registerAppCommands(): void {
         const savedPath = res?.filePath || res?.path;
         if (res?.success && savedPath) {
           markActiveTabSaved(savedPath, currentTab, content);
-          markSavedAsUtf8();
           showToast(t('alert_file_saved', { path: savedPath }) || `Saved: ${savedPath}`, 'success');
         }
       }
@@ -119,8 +118,7 @@ export function registerAppCommands(): void {
       const res = await window.engineAPI.openFile();
       if (res && res.success && res.content !== undefined) {
         const fileName = res.fileName || res.filePath || res.path || 'untitled.md';
-        (setEditorContent as any)(res.content, fileName);
-        setDocumentFormat({ encoding: res.encoding || 'UTF-8', fileName });
+        (openDocument as any)({ ...res, fileName });
         announceOpenedEncoding(res.encoding);
       }
     }

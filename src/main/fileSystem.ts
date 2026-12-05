@@ -14,7 +14,7 @@ import { formatOfName } from '../shared/documentFormat';
 import { createSavePathAllowlist } from './savePathAllowlist';
 import { listTopFiles, moveTopFiles, readAnswer, writeAnswer, chooseFolderName, recordMoves, findMovedCopies } from './workspaceMigration';
 import { saveStartDir } from './saveStartDir';
-import { rememberVersion, isBlocked } from './fileVersions';
+import { rememberVersion, blockDirectWrite, isBlocked } from './fileVersions';
 import { configDir, secretsDir, dataDir, defaultWorkspaceRoot, dataRoot } from './storageRoots';
 
 // Paths the user chose in a dialog during this run; only these may be overwritten without asking again (see savePathAllowlist.ts)
@@ -177,6 +177,10 @@ export function decodeText(buffer: Buffer): { encoding: string; text: string; lo
   return { encoding: 'UTF-8', text: buffer.toString('utf-8'), lossy: true };
 }
 
+/** Saving writes UTF-8: only a file read as UTF-8 without replacement keeps its path. */
+export const keepsPath = (decoded: { encoding: string; lossy?: boolean }): boolean =>
+  decoded.encoding === 'UTF-8' && !decoded.lossy;
+
 export async function openFile() {
   const mainWindow = getMainWindow();
   if (!mainWindow) return { success: false, error: 'No main window' };
@@ -191,11 +195,17 @@ export async function openFile() {
     }
 
     const filePath = filePaths[0];
-    savePaths.approveFile(filePath);
     const buffer = await fsPromises.readFile(filePath);
-    const { encoding, text } = decodeText(buffer);
-    const fileName = path.basename(filePath);
-    return { success: true, filePath, fileName, content: text, encoding };
+    const decoded = decodeText(buffer);
+    const keeps = keepsPath(decoded);
+    if (keeps) {
+      savePaths.approveFile(filePath);
+      rememberVersion(filePath, buffer);
+    } else {
+      // Also withdraws an earlier approval: the file is written only through the dialog
+      blockDirectWrite(filePath);
+    }
+    return { success: true, filePath, fileName: path.basename(filePath), content: decoded.text, encoding: decoded.encoding, keepsPath: keeps };
   } catch (err: any) {
     console.error('Failed to open file:', err);
     return { success: false, error: err.message };

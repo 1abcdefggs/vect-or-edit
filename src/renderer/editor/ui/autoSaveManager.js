@@ -6,7 +6,6 @@ import { readStorage } from '../../core/storage.js';
 import { t } from '../../core/i18n.js';
 import { editorEvents } from '../core/editorEvents.js';
 import { getActiveTab } from '../tabs/tabState.js';
-import { markSavedAsUtf8 } from './statusBarManager.js';
 import { commitTabToFile } from '../io/tabCommit.js';
 import { showToast } from '../../ui/notifications/toastManager.js';
 import { syncSettingsToBackend } from '../../ui/settings/settingsState.js';
@@ -163,7 +162,6 @@ async function executeSave(tab) {
 
   if (result.ok) {
     failingTabs.delete(tab.id);
-    markSavedAsUtf8();
     showSavedIndicator();
   } else if (!result.canceled) {
     reportAutoSaveFailure(tab, result.error);

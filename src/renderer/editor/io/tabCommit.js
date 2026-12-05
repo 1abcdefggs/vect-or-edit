@@ -9,6 +9,7 @@ import { discardDraft, renewDraft } from './draftStore.js';
 import { saveDocument } from './openDocuments.js';
 import { pendingWrites, queueWrite } from './writeQueue.js';
 import { tabs } from '../tabs/tabState.js';
+import { editorEvents } from '../core/editorEvents.js';
 
 let gate = null;
 
@@ -64,6 +65,9 @@ async function writeTab(tab, api) {
   tab.filePath = savedPath;
   tab.noAutoSave = false;
   tab.isUnsavedCopy = false;
+  // Files are always written as UTF-8
+  tab.encoding = 'UTF-8';
+  editorEvents.emit('onStatusBarUpdateNeeded', tab.title);
   if (tab.model.getValue() === content) {
     tab.isDirty = false;
     discardDraft(tab);

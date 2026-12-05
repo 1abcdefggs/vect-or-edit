@@ -1,4 +1,4 @@
-import { holdersOf, confirmTakePath, releasePath } from '../io/openDocuments.js';
+import { samePath, holdersOf, confirmTakePath, releasePath } from '../io/openDocuments.js';
 import { holdWritesOf } from '../io/writeQueue.js';
 import { editorEvents } from '../core/editorEvents.js';
 import { readStorage } from '../../core/storage.js';
@@ -29,8 +29,8 @@ const WELCOME_TITLES = [enLocale, jaLocale].map(dict => dict.initial_document_ti
 export let tabs = [];
 export let activeTabId = null;
 let tabCounter = 1;
-/** True while the welcome document is swapped for another language (see the app:languageChanged listener). */
-let isSwappingWelcomeText = false;
+/** True while text is loaded into a tab (a file reload, or the welcome document in another language): not an edit. */
+let isLoadingText = false;
 
 export function getActiveTab() {
   return tabs.find(t => t.id === activeTabId) || null;
@@ -90,7 +90,7 @@ export function createNewTab(title = null, initialContent = null, filePath = nul
   const model = monaco.editor.createModel(contentToSet, DOCUMENT_FORMATS[formatOfName(tabTitle)].languageId);
 
   model.onDidChangeContent((e) => {
-    if (isSwappingWelcomeText) return;
+    if (isLoadingText) return;
     const tab = tabs.find(t => t.id === id);
     if (tab && !tab.isDirty) {
       tab.isDirty = true;
@@ -118,6 +118,45 @@ export function createNewTab(title = null, initialContent = null, filePath = nul
   editorEvents.emit('onTabRenderNeeded');
   switchTab(id);
   return tabObj;
+}
+
+/** Puts the text of the file into a clean tab. A reload is not an edit. */
+function reloadTab(tab, text) {
+  if (tab.model.getValue() === text) return;
+  isLoadingText = true;
+  try {
+    tab.model.setValue(text);
+  } finally {
+    isLoadingText = false;
+  }
+}
+
+/** Shows an opened file. One tab per file: a file already open is shown, not opened twice. */
+export function openDocument({ content, fileName, filePath, keepsPath, encoding = 'UTF-8' }) {
+  const path = keepsPath ? filePath : null;
+  const holder = path && tabs.find((tab) => samePath(tab.filePath, path));
+  if (holder) {
+    if (!holder.isDirty) {
+      reloadTab(holder, content);
+      holder.encoding = encoding;
+    }
+    switchTab(holder.id);
+    return holder;
+  }
+  const previous = getActiveTab();
+  const opened = createNewTab(fileName, content, path);
+  if (opened) {
+    opened.encoding = encoding;
+    editorEvents.emit('onStatusBarUpdateNeeded', opened.title);
+  }
+  // An empty tab without a file makes way for the opened one
+  if (opened && previous && !previous.filePath && previous.model.getValue().trim() === '') {
+    previous.isDirty = false;
+    previous.isUnsavedCopy = false;
+    discardDraft(previous);
+    closeUntouchedTab(previous);
+  }
+  return opened;
 }
 
 /** Removes a tab the user has not typed in (the welcome document, once drafts are restored). */
@@ -293,6 +332,8 @@ export function markActiveTabSaved(savedFilePath, tab = getActiveTab(), written 
     tab.isDirty = written !== undefined && tab.model.getValue() !== written;
     if (savedFilePath) {
       tab.filePath = savedFilePath;
+      // Files are always written as UTF-8
+      tab.encoding = 'UTF-8';
       tab.noAutoSave = false;
       tab.isUnsavedCopy = false;
       const baseName = savedFilePath.split(/[/\\]/).pop();
@@ -316,11 +357,11 @@ if (typeof window !== 'undefined') {
           const newContent = t('initial_document_content');
           if (newContent === currentVal) return;
           // A language swap is not an edit: it must not mark the tab dirty or start AutoSave
-          isSwappingWelcomeText = true;
+          isLoadingText = true;
           try {
             tab.model.setValue(newContent);
           } finally {
-            isSwappingWelcomeText = false;
+            isLoadingText = false;
           }
           tab.isDirty = false;
           // The file name follows the text, but only while it is still the untouched welcome name
