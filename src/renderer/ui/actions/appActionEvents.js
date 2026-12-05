@@ -159,9 +159,14 @@ export function bindAppActionEvents() {
   // Drop files on the Knowledge card: each file becomes one slot, like Add files
   enableFileDrop(document.getElementById('knowledgeModuleCard'), async (paths) => {
     let added = null;
+    let importMode;
     for (const p of paths) {
-      const res = await addKnowledgeSlot(p);
-      if (res?.success) added = res;
+      const res = await addKnowledgeSlot(p, importMode);
+      if (res?.canceled) break;
+      if (res?.success) {
+        added = res;
+        importMode = res.importMode ?? importMode;
+      }
     }
     if (added) {
       document.getElementById('knowledgeModuleCard')?.classList.remove('collapsed');
