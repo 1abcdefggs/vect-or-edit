@@ -962,6 +962,8 @@ export function initSettings(updateEditorCb) {
       if (reason) reason.textContent = isApiKeyConfigured(provider) ? '' : t('key_clear_none');
     });
   };
+  // The reason text is written by script, so it has to be written again in the new language
+  window.addEventListener('app:languageChanged', showKeyState);
   refreshApiKeyStatus().then(() => {
     showKeyState();
     window.dispatchEvent(new Event('app:settingsChanged'));
@@ -1206,6 +1208,11 @@ export function initSettings(updateEditorCb) {
       const resultEl = document.querySelector(`[data-key-check-result="${provider}"]`);
       if (resultEl) resultEl.textContent = '';
       showKeyState();
+      // The model list was fetched with this key: without it the list is not shown (the chosen model is kept)
+      if (provider === 'gemini') {
+        removeStorage('cached_gemini_models');
+        geminiModelPicker?.setModels([]);
+      }
       // Recomputes modelConfigured, which turns the LLM master off when no key remains.
       window.dispatchEvent(new Event('app:settingsChanged'));
       showToast(t('api_clear_done', { service }), 'success');
