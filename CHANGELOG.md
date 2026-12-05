@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.135] - 2026-12-06
+
+### Fixed
+
+- Settings: the reason beside an inactive key delete button follows a change of the display language
+- Settings: the display language description keeps one item per line
+- Settings: deleting the Gemini key also removes the fetched Gemini model list
+
 ## [0.3.133] - 2026-12-06
 
 ### Changed

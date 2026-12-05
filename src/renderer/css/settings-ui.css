@@ -1166,7 +1166,8 @@
 }
 
 /* Menu bar rows (App name to About): the tip keeps the menu name on its own line and the item list below it */
-[data-setting-text][data-desc-key^="tip_menu_"] .setting-desc { white-space: pre-line; }
+[data-setting-text][data-desc-key^="tip_menu_"] .setting-desc,
+[data-setting-text][data-desc-key="setting_language_desc"] .setting-desc { white-space: pre-line; }
 
 /* Storage places: one row per place, indented by its depth in the tree */
 .storage-places { display: flex; flex-direction: column; gap: var(--spacing-sm); }
