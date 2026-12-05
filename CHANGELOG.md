@@ -15,6 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings: the display language description keeps one item per line
 - Settings: deleting the Gemini key also removes the fetched Gemini model list
 
+## [0.3.133] - 2026-12-06
+
+### Changed
+
+- AI switch: turning a switch off from its own control only writes the log; a switch turned off automatically (lost key) shows a warning toast
+
+### Fixed
+
+- AI switch: the Embedding OFF toast no longer appears for a switch the user turned off
+
 ## [0.3.132] - 2026-12-06
 
 ### Changed
