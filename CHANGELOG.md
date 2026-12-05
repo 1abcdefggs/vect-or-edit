@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.131] - 2026-12-06
+
+### Changed
+
+- Settings: each API key field has a Save button on its right; a pasted key or Enter no longer saves it, and the eye icon shows or hides the typed key until you press Save
+
+### Fixed
+
+- Setup: the sentence after the Settings shortcut is cleared when the language changes to English, instead of keeping the Japanese text
+- Settings: segmented controls share one width, and a control whose labels do not fit side by side stacks its buttons instead of cutting the text
+
 ## [0.3.130] - 2026-12-05
 
 ### Fixed

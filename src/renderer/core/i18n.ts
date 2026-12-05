@@ -152,7 +152,8 @@ export function applyI18n(): void {
   document.querySelectorAll<HTMLElement>('[data-i18n]').forEach(el => {
     try {
       const key = el.getAttribute('data-i18n');
-      if (key && i18n[key]) {
+      // An empty English value is a real value (the text is cleared), not a missing key
+      if (key && typeof i18n[key] === "string") {
         if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
           el.placeholder = i18n[key];
         } else if (el.classList.contains('setting-desc') && el.closest('.setting-item') && !el.hasAttribute('data-no-list')) {
