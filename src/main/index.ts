@@ -46,7 +46,7 @@ import { addUserFonts, listUserFonts, readUserFont, removeUserFont } from './use
 import { cancelSend } from './ai/sendCancel';
 import { fetchClaudeSemanticSuggest, fetchGeminiSemanticSuggest, fetchOpenAISemanticSuggest, fetchLLMEmbedding, listGeminiModels, listOpenAIModels, listClaudeModels, isApiKeyProvider, saveApiKey, hasStoredApiKey, clearApiKey } from './ai/aiServices';
 import { createWindow, getMainWindow, saveColorMode } from './windowManager';
-import { saveFile, exportFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData, getTopFiles, moveTopFilesToFolder, declineTopFilesMove, resolveMovedFiles, isSaveApproved, approveSaveFile, decodeText } from './fileSystem';
+import { saveFile, exportFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData, getTopFiles, moveTopFilesToFolder, declineTopFilesMove, resolveMovedFiles, isSaveApproved, approveSaveFile, decodeText, keepsPath } from './fileSystem';
 import { putDraft, listDrafts, deleteDraft, remapDraftPaths, readDrafts, answerDraft } from './draftStore';
 import { rememberVersion, rememberHash, blockDirectWrite } from './fileVersions';
 import {
@@ -184,10 +184,10 @@ if (!gotTheLock) {
     handleTrusted('app:declineTopFilesMove', () => declineTopFilesMove());
 
     handleTrusted('draft:put', (_event, draft: unknown) => putDraft(draft, isSaveApproved));
-    // Saving writes UTF-8: a file now in another encoding gets no direct write
+    // A file now in another encoding gets no direct write
     const diskText = (bytes: Buffer | null | undefined) => {
       const disk = bytes ? decodeText(bytes) : null;
-      return { diskContent: disk?.text ?? null, diskKeepsPath: !disk || (disk.encoding === 'UTF-8' && !disk.lossy) };
+      return { diskContent: disk?.text ?? null, diskKeepsPath: !disk || keepsPath(disk) };
     };
     handleTrusted('draft:read', async () => (await readDrafts()).map(({ changedOnDisk, approve, approved: _approved, sourceHash, ...draft }) => {
       if (draft.filePath && draft.state === 'unreadable') blockDirectWrite(draft.filePath);

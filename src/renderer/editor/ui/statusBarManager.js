@@ -16,25 +16,10 @@ function getStatusElements() {
   return statusElements;
 }
 
-/**
- * Shows the encoding detected on open and the syntax implied by the file name.
- * Untitled documents keep the defaults (UTF-8, Markdown).
- */
-export function setDocumentFormat({ encoding = 'UTF-8', fileName = /** @type {string | null} */ (null) } = {}) {
+/** Shows the encoding of the tab on screen. */
+export function setDocumentFormat({ encoding = 'UTF-8' } = {}) {
   const encodingEl = document.getElementById('statusEncoding');
   if (encodingEl) encodingEl.textContent = encoding;
-
-  const syntaxEl = document.getElementById('statusSyntaxLabel');
-  if (syntaxEl && fileName) {
-    syntaxEl.textContent = /\.txt$/i.test(fileName) ? 'Plain Text' : 'Markdown';
-  }
-}
-
-/**
- * Called after a successful save. Files are always written as UTF-8, so the display follows what was written.
- */
-export function markSavedAsUtf8() {
-  setDocumentFormat({ encoding: 'UTF-8' });
 }
 
 /**

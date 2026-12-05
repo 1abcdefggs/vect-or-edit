@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.136] - 2026-12-06
+
+### Changed
+
+- Open: a UTF-8 file keeps its path, so saving and AutoSave write that file
+
+### Fixed
+
+- Open: a file already open is shown in its tab instead of being opened twice
+- Open: a file that is not read cleanly as UTF-8 is written only through the save dialog
+- Status bar: the encoding follows the tab being shown
+
 ## [0.3.135] - 2026-12-06
 
 ### Fixed

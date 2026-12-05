@@ -9,6 +9,7 @@ export {
   createBlankTab,
   switchTab,
   closeTab,
+  openDocument,
   markActiveTabSaved
 } from './tabState.js';
 

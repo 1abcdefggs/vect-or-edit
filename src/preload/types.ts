@@ -147,7 +147,7 @@ export interface EngineAPI {
   setEmbeddingModel?: (modelId: string, allowTruncation?: boolean) => Promise<{ success: boolean; slots?: KnowledgeSlot[] }>;
   saveFile: (content: string, defaultName?: string, forceDialog?: boolean, openElsewhere?: string[], overwriteHeld?: boolean) => Promise<{ success: boolean, heldPath?: string, path?: string, filePath?: string, error?: string }>;
   exportFile: (content: string, defaultName?: string) => Promise<{ success: boolean, filePath?: string, canceled?: boolean, error?: string }>;
-  openFile: () => Promise<{ success: boolean, path?: string, filePath?: string, fileName?: string, content?: string, encoding?: string, error?: string }>;
+  openFile: () => Promise<{ success: boolean, path?: string, filePath?: string, fileName?: string, content?: string, encoding?: string, keepsPath?: boolean, error?: string }>;
   openWorkspace: () => Promise<{ success: boolean, path?: string, error?: string }>;
   getDefaultWorkspace: (createIfMissing?: boolean) => Promise<DefaultWorkspaceResponse>;
   /** Opens a folder picker for the location of the save folder; the folder keeps its name (also where .settings.json is kept). */

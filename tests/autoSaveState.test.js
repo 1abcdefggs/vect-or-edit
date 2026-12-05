@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/renderer/editor/tabs/tabState.js', () => ({ getActiveTab: () => null }));
 vi.mock('../src/renderer/editor/io/tabCommit.js', () => ({ commitTabToFile: vi.fn() }));
-vi.mock('../src/renderer/editor/ui/statusBarManager.js', () => ({ markSavedAsUtf8: vi.fn() }));
+vi.mock('../src/renderer/editor/ui/statusBarManager.js', () => ({}));
 vi.mock('../src/renderer/ui/settings/settingsState.js', () => ({ syncSettingsToBackend: vi.fn() }));
 vi.mock('../src/renderer/ui/notifications/toastManager.js', () => ({ showToast: vi.fn() }));
 

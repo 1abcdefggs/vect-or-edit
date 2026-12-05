@@ -1,7 +1,7 @@
 import { icons } from '../../core/icons.js';
 import { getWorkspaceRoot } from '../../core/workspaceRoot';
-import { setEditorContent } from '../../editor/editorManager.js';
-import { setDocumentFormat, announceOpenedEncoding } from '../../editor/ui/statusBarManager.js';
+import { openDocument } from '../../editor/editorManager.js';
+import { announceOpenedEncoding } from '../../editor/ui/statusBarManager.js';
 import appLogoUrl from '../../assets/icon.png';
 import { applyI18n } from '../../core/i18n';
 
@@ -59,8 +59,7 @@ export function bindTopLevelUIEvents() {
     if (window.engineAPI && window.engineAPI.openFile) {
       const res = await window.engineAPI.openFile();
       if (res && res.success && res.content !== undefined) {
-        setEditorContent(res.content, res.fileName);
-        setDocumentFormat({ encoding: res.encoding || 'UTF-8', fileName: res.fileName });
+        openDocument(res);
         announceOpenedEncoding(res.encoding);
       }
     }
