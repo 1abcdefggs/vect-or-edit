@@ -614,14 +614,14 @@ function widenForDictionaryLoad() {
   void widenSidebarForDictionary();
 }
 
-export async function addKnowledgeSlot(customPath) {
+export async function addKnowledgeSlot(customPath, importMode) {
   if (window.engineAPI && window.engineAPI.addKnowledgeSlot) {
     try {
-      let res = await window.engineAPI.addKnowledgeSlot(customPath);
+      let res = await window.engineAPI.addKnowledgeSlot(customPath, undefined, importMode);
       if (res && res.requiresPassword) {
         const pwd = await promptForPassword(res.filePath);
         if (pwd) {
-          res = await window.engineAPI.addKnowledgeSlot(res.filePath, pwd);
+          res = await window.engineAPI.addKnowledgeSlot(res.filePath, pwd, res.importMode ?? importMode);
         } else {
           return null;
         }
@@ -636,11 +636,15 @@ export async function addKnowledgeSlot(customPath) {
         const addedNote = added && (added.compat?.state === 'excluded' || added.compat?.state === 'unreadable') ? slotCompatNote(added) : '';
         if (addedNote) showToast(`${added.name}: ${addedNote}`, 'warning');
         // The file type, shown on every add so the owner knows what kind of file it is
+        if (res.copyFailure) showToast(t(res.copyFailure.errorCode, res.copyFailure.errorParams), 'warning');
         if (added) showToast(`${added.name}: ${t(added.textOnly ? 'slot_type_text_only' : 'slot_type_vector', { n: (added.itemCount ?? 0).toLocaleString() })}`, 'info');
         resetVectorSearchResults();
         refreshLinter();
         return res;
-      } else if (res && !res.success && !res.canceled) {
+      } else if (res?.canceled) {
+        // Returned so that a drop of several files stops asking
+        return res;
+      } else if (res && !res.success) {
         const errorMsg = res.errorCode ? t(res.errorCode, res.errorParams || {}) : (res.error || t('error_slot_add', { message: t('ep_unknown') }));
         alert(errorMsg);
       }
@@ -746,6 +750,7 @@ export async function importDictionary(customPaths) {
       }
       // Encrypted files are refused with a reason; say it instead of doing nothing
       if (res?.encrypted && res.error) showToast(res.error, 'warning');
+      else if (res && !res.canceled && res.error) showToast(res.errorCode ? t(res.errorCode, res.errorParams || {}) : t('error_slot_add', { message: res.error }), 'warning');
     } catch (err) {
       console.error("Failed to import dictionary:", err);
     }

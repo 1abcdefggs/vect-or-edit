@@ -74,29 +74,37 @@ export function getRustEngineItemCount() {
   return _rustEngineItemCount;
 }
 
-export function resolveProfilePathForKb(kbPath: string): string | null {
-  const dir = path.dirname(kbPath);
-  const baseName = path.basename(kbPath);
+/**
+ * The guideline that goes with a knowledge file: looked up by name next to the file, then in the other folders in order.
+ * `namedAfter` gives the name to match when the file was copied under a new one.
+ * Generic names (profile.json and the like) count only next to the file: the other folders are shared by many files.
+ */
+export function resolveProfilePathForKb(kbPath: string, otherDirs: string[] = [], namedAfter: string = kbPath): string | null {
+  const baseName = path.basename(namedAfter);
 
   const core = baseName
     .replace(/^kb_/, '')
     .replace(/_knowledge_base\.json$/i, '')
     .replace(/\.json$/i, '');
 
-  const candidateNames = [
+  const ownNames = [
     `guideline_${core}.json`,
     `preset_${core}.json`,
     `${core}_guideline.json`,
     `${core}_preset.json`,
-    `${core}_profile.json`,
-    'guideline.json',
-    'preset.json',
-    'profile.json'
+    `${core}_profile.json`
   ];
+  const besideNames = [...ownNames, 'guideline.json', 'preset.json', 'profile.json'];
 
-  for (const name of candidateNames) {
-    const p = path.join(dir, name);
-    if (fs.existsSync(p)) return p;
+  const places = [
+    { dir: path.dirname(kbPath), names: besideNames },
+    ...otherDirs.map((dir) => ({ dir, names: ownNames }))
+  ];
+  for (const { dir, names } of places) {
+    for (const name of names) {
+      const p = path.join(dir, name);
+      if (fs.existsSync(p)) return p;
+    }
   }
   return null;
 }
