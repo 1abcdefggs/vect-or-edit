@@ -6,7 +6,7 @@
 import { mainT } from './i18n';
 import { app, BrowserWindow, shell, dialog, session } from 'electron';
 import { getStartupStatus } from './startupStatus';
-import { listStoragePlaces, openStoragePlace } from './storagePlaces';
+import { listStoragePlaces, openStoragePlace, chooseSettingsPlace } from './storagePlaces';
 import { handleTrusted, installPermissionPolicy } from './ipcSecurity';
 
 import path from 'node:path';
@@ -113,6 +113,7 @@ if (!gotTheLock) {
     handleTrusted('app:getStartupStatus', () => getStartupStatus());
     handleTrusted('storage:listPlaces', () => listStoragePlaces());
     handleTrusted('storage:openPlace', (_event, key) => openStoragePlace(key));
+    handleTrusted('storage:chooseSettingsPlace', () => chooseSettingsPlace(getMainWindow()));
     handleTrusted('app:requestLogBacklog', () => exportLogBacklog());
     handleTrusted('logs:append', (_event, entries) => appendToCurrentSession(entries));
     handleTrusted('logs:saveSnapshot', (_event, entries) => saveSnapshot(entries));

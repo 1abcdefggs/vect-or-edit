@@ -9,14 +9,15 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, shell } from 'electron';
+import { app, shell, dialog, BrowserWindow } from 'electron';
+import { mainT } from './i18n';
 import { getDefaultWorkspace } from './fileSystem';
 import {
   configDir, secretsDir, dataDir, logDir, fontsDir, draftsDir, sessionsDir, tmpDir,
   embeddingModelsDir, guidelinesDir, knowledgeDir, dataRoot,
 } from './storageRoots';
 import { userNotesPath } from './engine/userNotes';
-import { settingsTarget } from './settingsFile';
+import { settingsPathFor, moveSettingsFolder, type SettingsFolderResult } from './settingsFile';
 import { getModelFolderState } from './embeddingModelStore';
 
 /** How an item may be removed; null: not by hand (the uninstaller removes the app) */
@@ -44,7 +45,7 @@ const PLACES = {
   sessions: { removal: 'closed', resolve: () => sessionsDir() },
   tmp: { removal: 'closed', resolve: () => tmpDir() },
   workspace: { removal: 'free', resolve: (ws) => ws },
-  settings: { removal: 'closed', isFile: true, resolve: () => settingsTarget() },
+  settings: { removal: 'closed', isFile: true, resolve: (ws) => settingsPathFor(ws) },
   guidelines: { removal: 'free', resolve: inWorkspace((ws) => guidelinesDir(ws)) },
   knowledge: { removal: 'free', resolve: inWorkspace((ws) => knowledgeDir(ws)) },
   // Layer 3 (L3-3): only while the user has chosen a model folder of their own; the app never deletes it
@@ -69,6 +70,19 @@ export async function listStoragePlaces(): Promise<StoragePlace[]> {
     const p = def.resolve(ws);
     return { key, path: p, exists: Boolean(p) && fs.existsSync(p), removal: def.removal };
   });
+}
+
+/** The user picks the folder for the settings file (main-process dialog only; the renderer sends no path). */
+export async function chooseSettingsPlace(win: BrowserWindow | null): Promise<SettingsFolderResult> {
+  if (!win) return { success: false, error: 'no-window' };
+  const ws = (await getDefaultWorkspace(false).catch(() => null))?.path ?? '';
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: mainT('main_dialog_settings_folder'),
+    defaultPath: ws || undefined,
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  if (canceled || filePaths.length === 0) return { success: false, canceled: true };
+  return moveSettingsFolder(filePaths[0], ws);
 }
 
 /** Opens a folder, or shows a file selected in its folder. Anything that is not a known key is refused. */

@@ -15,6 +15,7 @@ interface Place {
 interface PlacesApi {
   listStoragePlaces?: () => Promise<Place[]>;
   openStoragePlace?: (key: string) => Promise<{ success: boolean }>;
+  chooseSettingsPlace?: () => Promise<{ success: boolean; canceled?: boolean; error?: string; path?: string }>;
 }
 
 /** The tree of layers 1-3: key and depth, in display order */
@@ -39,6 +40,13 @@ const LOSS_NOTES: Readonly<Record<string, string>> = {
   config: 'storage_removal_config_note',
 };
 
+/** Why the settings file could not move: main-process error code to locale key */
+const SETTINGS_MOVE_ERRORS: Readonly<Record<string, string>> = {
+  'outside-workspace': 'storage_settings_refused_outside_workspace',
+  'app-data': 'storage_settings_refused_app_data',
+  'already-has-settings': 'storage_settings_already_has_settings',
+};
+
 const api = (): PlacesApi | undefined => (window as unknown as { engineAPI?: PlacesApi }).engineAPI;
 
 function element(tag: string, className: string, text = ''): HTMLElement {
@@ -46,6 +54,21 @@ function element(tag: string, className: string, text = ''): HTMLElement {
   el.className = className;
   el.textContent = text;
   return el;
+}
+
+function changeSettingsButton(): HTMLElement {
+  const button = element('button', 'settings-btn', t('storage_place_settings_change')) as HTMLButtonElement;
+  button.type = 'button';
+  button.title = t('tip_storage_place_settings_change');
+  button.addEventListener('click', async () => {
+    const result: { success: boolean; canceled?: boolean; error?: string; path?: string } | undefined =
+      await api()?.chooseSettingsPlace?.().catch(() => ({ success: false }));
+    if (!result || result.canceled) return;
+    if (result.success) showToast(t('storage_settings_moved', { path: result.path ?? '' }), 'success');
+    else showToast(t(SETTINGS_MOVE_ERRORS[result.error ?? ''] ?? 'storage_settings_move_failed'), 'error');
+    void renderStoragePlaces();
+  });
+  return button;
 }
 
 function row(place: Place, depth: number, full: boolean): HTMLElement {
@@ -60,6 +83,7 @@ function row(place: Place, depth: number, full: boolean): HTMLElement {
     text.append(element('div', 'setting-desc', note ? `${advice} ${t(note)}` : advice));
   }
   if (!place.exists) text.append(element('div', 'setting-desc', t('storage_place_missing')));
+  if (place.key === 'settings') text.append(element('div', 'setting-desc', t('storage_place_settings_hint')));
   const button = element('button', 'settings-btn', t('storage_place_open')) as HTMLButtonElement;
   button.type = 'button';
   button.disabled = !place.exists;
@@ -72,7 +96,9 @@ function row(place: Place, depth: number, full: boolean): HTMLElement {
       void renderStoragePlaces();
     }
   });
-  line.append(text, button);
+  const buttons: HTMLElement[] = [button];
+  if (place.key === 'settings') buttons.push(changeSettingsButton());
+  line.append(text, ...buttons);
   return line;
 }
 

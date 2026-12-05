@@ -26,7 +26,7 @@ const DEFAULT_WORKSPACE_DIRNAME = 'VectOrEdit';
 let chosenRoot: string | null = null;
 let portable = false;
 
-function isInside(candidate: string, parent: string): boolean {
+export function isInside(candidate: string, parent: string): boolean {
   const rel = path.relative(parent, candidate);
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 }

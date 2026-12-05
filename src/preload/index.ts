@@ -138,6 +138,7 @@ const engineAPI: EngineAPI = {
   getStartupStatus: () => ipcRenderer.invoke('app:getStartupStatus'),
   listStoragePlaces: () => ipcRenderer.invoke('storage:listPlaces'),
   openStoragePlace: (key: string) => ipcRenderer.invoke('storage:openPlace', key),
+  chooseSettingsPlace: () => ipcRenderer.invoke('storage:chooseSettingsPlace'),
   getThirdPartyNotices: () => ipcRenderer.invoke('app:getThirdPartyNotices')
 };
 
