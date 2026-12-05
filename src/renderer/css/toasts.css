@@ -22,7 +22,8 @@
 
 .app-toast {
   position: fixed;
-  top: 52px;
+  /* Below the editor toolbar, tab bar and step tabs (step tabs end at y 198 at 1920x1040), so the toast covers no control */
+  top: 199px;
   left: 50%;
   transform: translateX(-50%);
   /* Overlay tokens (variables.css): the opposite of the window mode, so the toast stands out in both modes */

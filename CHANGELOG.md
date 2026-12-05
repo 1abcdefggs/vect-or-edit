@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.130] - 2026-12-05
+
+### Fixed
+
+- Toast: notifications appear below the editor toolbar and step tabs instead of covering their buttons
+
 ## [0.3.129] - 2026-12-05
 
 ### Fixed
