@@ -35,23 +35,58 @@ export function getActiveModelId() {
   }
 }
 
-/** Set of model ids whose files were fetched successfully on this device. */
-export function getDownloadedModelIds() {
+/** Model ids found in the model folder (main/embeddingModelStore.ts); filled by refreshDownloadedModelIds */
+let downloadedIds = new Set();
+
+/** False where there is no main process (the page in a plain browser): models stay in the browser cache there */
+export function hasModelStore() {
+  return typeof window !== 'undefined' && typeof window.engineAPI?.listEmbeddingModelFiles === 'function';
+}
+
+/** The list kept in localStorage, used only without a model folder */
+function readBrowserList() {
   try {
-    const raw = readStorage(STORAGE_KEYS.EMBEDDING_MODELS_DOWNLOADED);
-    const parsed = raw ? JSON.parse(raw) : [];
+    const parsed = JSON.parse(readStorage(STORAGE_KEYS.EMBEDDING_MODELS_DOWNLOADED) || '[]');
     return new Set(Array.isArray(parsed) ? parsed : []);
   } catch {
     return new Set();
   }
 }
 
-export function markModelDownloaded(modelId) {
-  try {
-    const ids = getDownloadedModelIds();
-    ids.add(modelId);
-    localStorage.setItem(STORAGE_KEYS.EMBEDDING_MODELS_DOWNLOADED, JSON.stringify([...ids]));
-  } catch {
-    // Storage unavailable: the model still works, only the "downloaded" badge is lost.
+/** Set of model ids whose files are in the model folder, as last read from the main process. */
+export function getDownloadedModelIds() {
+  return new Set(downloadedIds);
+}
+
+/** Reads the model folder again. The list in localStorage is used only without a model folder: the files are the record. */
+export async function refreshDownloadedModelIds() {
+  if (!hasModelStore()) {
+    downloadedIds = readBrowserList();
+    return getDownloadedModelIds();
   }
+  try {
+    const ids = await window.engineAPI?.listEmbeddingModelFiles?.();
+    if (Array.isArray(ids)) downloadedIds = new Set(ids);
+  } catch {
+    // Folder unreadable: keep the last list
+  }
+  return getDownloadedModelIds();
+}
+
+/** After a model loaded or downloaded: the app counts it as fetched (even when its files were placed by the user) */
+export async function markModelDownloaded(modelId) {
+  if (!hasModelStore()) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.EMBEDDING_MODELS_DOWNLOADED, JSON.stringify([...readBrowserList(), modelId].filter((id, i, all) => all.indexOf(id) === i)));
+    } catch {
+      // Storage unavailable: the model still works, only the "downloaded" badge is lost
+    }
+    return refreshDownloadedModelIds();
+  }
+  try {
+    await window.engineAPI?.markModelFetched?.(modelId);
+  } catch {
+    // Not marked: in a folder of the user's own it is listed only when models placed there are allowed
+  }
+  return refreshDownloadedModelIds();
 }

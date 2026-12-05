@@ -14,9 +14,10 @@ import { applyEditorCanvasTone, exportWorkspaceBundle, importWorkspaceBundle, ha
 import { syncSettingsToBackend } from './settingsState.js';
 import { setSettingRowLocked } from './settingsLocks.js';
 import { showToast } from '../notifications/toastManager.js';
-import { notifyEmbeddingModelsChanged } from '../../search/searchLocalAi.js';
+import { notifyEmbeddingModelsChanged, isLocalAiLoading, isLocalAiReadyState } from '../../search/searchLocalAi.js';
 import { EMBEDDING_MODELS, getActiveModelId, getDownloadedModelIds, getEmbeddingModel } from '../../search/embeddingModels.js';
 import { bindEmbeddingModelEvents, renderEmbeddingModelList } from './embeddingModelList.js';
+import { initModelFolderSettings } from './modelFolderSettings.js';
 import { initEmbeddingSourceController } from './embeddingSourceController.js';
 import settingsLayout from './settings-layout.json';
 import { renderThemeCards } from '../components/themeCards.js';
@@ -1212,12 +1213,18 @@ export function initSettings(updateEditorCb) {
     });
   });
 
-  // The model is already on disk (downloaded in an earlier run or in setup): no download button, say what to do next
-  if (btnInitLocalAi && getDownloadedModelIds().has(getActiveModelId())) {
-    btnInitLocalAi.style.display = 'none';
+  // The model is already on disk (downloaded in an earlier run or in setup): no download button, say what to do next.
+  // The list comes from the model folder after start-up and changes with the folder, so this runs on every change of
+  // that list. While a model loads or once it is ready, the load progress and the ready text own the badge
+  const showDownloadedStandby = () => {
+    if (!btnInitLocalAi || isLocalAiReadyState() || isLocalAiLoading()) return;
+    const downloaded = getDownloadedModelIds().has(getActiveModelId());
+    btnInitLocalAi.style.display = downloaded ? 'none' : '';
     const localAiStatusBadge = document.getElementById('localAiStatusBadge');
-    if (localAiStatusBadge) localAiStatusBadge.textContent = t('local_ai_downloaded_standby');
-  }
+    if (localAiStatusBadge) localAiStatusBadge.textContent = t(downloaded ? 'local_ai_downloaded_standby' : 'local_ai_status_standby');
+  };
+  showDownloadedStandby();
+  window.addEventListener('app:embeddingModelsChanged', showDownloadedStandby);
 
   if (btnInitLocalAi) {
     btnInitLocalAi.addEventListener('click', () => {
@@ -1238,6 +1245,7 @@ export function initSettings(updateEditorCb) {
     bindEmbeddingModelEvents(embeddingModelList, { onUse: useEmbeddingModel });
     renderEmbeddingModelList(embeddingModelList, { onUse: useEmbeddingModel });
   }
+  initModelFolderSettings();
   // The Knowledge card shows which model it searches with, and so does the sidebar; both follow every change of the active model
   const renderKnowledgeModelName = () => {
     const modelId = getActiveModelId();

@@ -16,6 +16,7 @@ import {
   embeddingModelsDir, guidelinesDir, knowledgeDir, dataRoot,
 } from './storageRoots';
 import { userNotesPath } from './engine/userNotes';
+import { getModelFolderState } from './embeddingModelStore';
 
 /** How an item may be removed; null: not by hand (the uninstaller removes the app) */
 export type Removal = 'free' | 'closed' | 'inApp' | 'key' | null;
@@ -45,6 +46,11 @@ const PLACES = {
   settings: { removal: 'free', isFile: true, resolve: inWorkspace((ws) => path.join(ws, '.settings.json')) },
   guidelines: { removal: 'free', resolve: inWorkspace((ws) => guidelinesDir(ws)) },
   knowledge: { removal: 'free', resolve: inWorkspace((ws) => knowledgeDir(ws)) },
+  // Layer 3 (L3-3): only while the user has chosen a model folder of their own; the app never deletes it
+  userModels: { removal: 'free', resolve: () => {
+    const state = getModelFolderState();
+    return state.mode === 'custom' ? state.path : '';
+  } },
 } satisfies Record<string, PlaceDef>;
 
 export type PlaceKey = keyof typeof PLACES;

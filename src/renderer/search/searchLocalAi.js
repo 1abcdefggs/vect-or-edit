@@ -1,10 +1,12 @@
 import { t, tLog } from '../core/i18n.js';
-import { readStorage } from '../core/storage.js';
+import { readStorage, removeStorage } from '../core/storage.js';
 import { setLedStatus, led } from '../core/statusManager.js';
 import { i18n } from '../core/i18n.js';
 import { renderResults } from './searchUi.js';
 import { STORAGE_KEYS, DEFAULTS } from '../core/constants.js';
-import { markModelDownloaded, getActiveModelId, getDownloadedModelIds } from './embeddingModels.js';
+import { markModelDownloaded, getActiveModelId, refreshDownloadedModelIds, hasModelStore } from './embeddingModels.js';
+import { attachModelStoreRelay, isModelStoreMessage } from './modelStoreRelay.js';
+import { showToast } from '../ui/notifications/toastManager.js';
 
 let isLocalAiReady = false;
 let isLocalAiDownloading = false;
@@ -20,6 +22,10 @@ let isWorkerInitialized = false;
 
 let nextRequestId = 1;
 const pendingRequests = new Map();
+// Settles when the old browser cache has been copied into the model folder (once per start); model loads wait for it,
+// so a model being copied is not downloaded at the same time
+let resolveMigration = () => {};
+const migrationDone = new Promise((resolve) => { resolveMigration = resolve; });
 
 /** Tell the model list (settings) to re-render its Download / Use / Active states. */
 export function notifyEmbeddingModelsChanged() {
@@ -29,7 +35,7 @@ export function notifyEmbeddingModelsChanged() {
 /** Ask the worker to fetch a model's files without switching the active model. */
 export function requestEmbeddingModelDownload(modelId) {
   if (!embeddingWorker) return;
-  embeddingWorker.postMessage({ type: 'download', model: modelId, requestId: `download_${Date.now()}` });
+  void migrationDone.then(() => embeddingWorker?.postMessage({ type: 'download', model: modelId, requestId: `download_${Date.now()}` }));
 }
 
 export function initLocalAiWorker(getCurrentResults) {
@@ -52,16 +58,42 @@ export function initLocalAiWorker(getCurrentResults) {
     isLocalAiDownloading = true;
     loadingModel = modelToLoad;
     loggedModelFiles.clear();
-    if (embeddingWorker) {
-      embeddingWorker.postMessage({ type: 'init', model: modelToLoad });
-    }
+    void migrationDone.then(() => embeddingWorker?.postMessage({ type: 'init', model: modelToLoad }));
   });
 
   try {
     embeddingWorker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    attachModelStoreRelay(embeddingWorker);
     embeddingWorker.addEventListener('message', (e) => {
       const data = e.data || {};
+      if (isModelStoreMessage(data)) return;
       const { requestId, status, error, vector } = data;
+
+      // 0. Old browser cache copied: the list now comes from the model folder; a model already on this device loads.
+      // Until the worker reports ready, the Embedding counts as not configured
+      if (status === 'migrate-done') {
+        if (data.failed > 0 || data.skipped > 0) {
+          console.warn(`[Embedding] The old model cache is kept: ${data.failed} file(s) could not be copied, ${data.skipped} have names the model folder does not accept`);
+        } else if (data.store !== false) {
+          removeStorage(STORAGE_KEYS.EMBEDDING_MODELS_DOWNLOADED);
+        }
+        resolveMigration();
+        void refreshDownloadedModelIds().then((ids) => {
+          notifyEmbeddingModelsChanged();
+          const activeModel = getActiveModelId();
+          if (ids.has(activeModel)) {
+            window.dispatchEvent(new CustomEvent('app:requestLocalAiInit', { detail: { model: activeModel } }));
+          }
+        });
+        return;
+      }
+
+      // A downloaded file could not be stored (folder missing, disk full): the model works now but is not kept
+      if (status === 'store-write-failed') {
+        window.appendSystemLog?.(tLog('log_model_store_write_failed', { model: data.model }), 'warn');
+        showToast(t('model_store_write_failed', { model: String(data.model).split('/').pop() }), 'error');
+        return;
+      }
 
       // 1. Route request-specific results
       if (requestId && pendingRequests.has(requestId)) {
@@ -81,8 +113,7 @@ export function initLocalAiWorker(getCurrentResults) {
       // 2a. Background download (does not change the active model)
       if (status && status.startsWith('download-') && data.model) {
         if (status === 'download-complete') {
-          markModelDownloaded(data.model);
-          notifyEmbeddingModelsChanged();
+          void markModelDownloaded(data.model).then(notifyEmbeddingModelsChanged);
         }
         window.dispatchEvent(new CustomEvent('app:embeddingModelDownload', {
           detail: {
@@ -146,8 +177,7 @@ export function initLocalAiWorker(getCurrentResults) {
         setLedStatus('ai', true, led('led_ai_ready', { model: modelShortName }));
         window.dispatchEvent(new CustomEvent('app:settingsChanged'));
         window.dispatchEvent(new CustomEvent('app:aiModelProgress', { detail: { pct: 100, status: 'ready', model: loadedModel } }));
-        markModelDownloaded(loadedModel);
-        notifyEmbeddingModelsChanged();
+        void markModelDownloaded(loadedModel).then(notifyEmbeddingModelsChanged);
         
         if (modalDownloadProgress) modalDownloadProgress.style.display = 'none';
         if (localAiStatusBadge) {
@@ -182,14 +212,15 @@ export function initLocalAiWorker(getCurrentResults) {
         }
       }
     });
-    // A model already on this device loads at startup. Until the worker reports ready, the Embedding counts as not configured
-    const activeModel = getActiveModelId();
-    if (getDownloadedModelIds().has(activeModel)) {
-      window.dispatchEvent(new CustomEvent('app:requestLocalAiInit', { detail: { model: activeModel } }));
-    }
+    embeddingWorker.postMessage({ type: 'migrate', store: hasModelStore(), requestId: `migrate_${Date.now()}` });
   } catch (e) {
     console.error("Worker initialization failed", e);
   }
+}
+
+/** True while a model is being loaded or downloaded for use (between the init request and ready or error) */
+export function isLocalAiLoading() {
+  return isLocalAiDownloading;
 }
 
 export function isLocalAiReadyState() {

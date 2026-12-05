@@ -463,7 +463,7 @@ First-run Setup, Preferences & Settings, Documentation"></div>
             </select>
           </div>
 
-          <div class="storage-places" data-ui="set:storage-places" data-storage-places="secrets models"></div>
+          <div class="storage-places" data-ui="set:storage-places" data-storage-places="secrets models userModels"></div>
 
           <!-- The embedding model is a separate setting, in the Sidebar tab: a pointer to it, not a row of this card -->
           <div class="settings-pointer">
@@ -610,6 +610,28 @@ First-run Setup, Preferences & Settings, Documentation"></div>
                 </div>
                 <!-- Embedding model list: rendered from search/embeddingModels.js (Download / Use / Active) -->
                 <div id="embeddingModelList" class="embedding-model-list"></div>
+                <!-- Where the model files are kept (main/embeddingModelStore.ts; ui/settings/modelFolderSettings.js) -->
+                <div data-setting-row>
+                  <div data-setting-text data-label-key="setting_model_folder" data-label-text="Model folder" data-desc-key="setting_model_folder_desc" data-desc-text="Where the embedding model files are kept. App data is the default. My folder is a folder you choose outside the app data; the app never deletes it, and a full reset leaves its files as they are."></div>
+                  <div class="setting-actions">
+                    <select id="modalModelFolderSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_model_folder">
+                      <option value="app" selected data-i18n="opt_model_folder_app">App data</option>
+                      <option value="custom" data-i18n="opt_model_folder_custom">My folder</option>
+                    </select>
+                    <button id="btnChooseModelFolder" class="settings-btn" type="button" hidden data-i18n-title="tip_choose_model_folder">
+                      <span data-i18n="model_folder_choose">Choose folder...</span>
+                    </button>
+                  </div>
+                </div>
+                <div id="modelFolderPath" class="setting-desc setting-path"></div>
+                <div id="modelFolderProblem" class="setting-desc" hidden></div>
+                <div data-setting-row>
+                  <div data-setting-text data-label-key="setting_user_placed_models" data-label-text="Use models placed in my folder" data-desc-key="setting_user_placed_models_desc" data-desc-text="On: ONNX models you placed in My folder in the Hugging Face layout (owner/model with config.json and onnx/) are listed as downloaded. Off: only models the app downloaded are listed. Only models in the list above can be used." data-reason-id="userPlacedModelsReason" data-reason-key="setting_user_placed_models_off_reason" data-reason-text="Not available while the model folder is App data. Choose My folder to use it."></div>
+                  <select id="modalUserPlacedModelsSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_user_placed_models">
+                    <option value="on" data-i18n="opt_toggle_on">On</option>
+                    <option value="off" data-i18n="opt_toggle_off" selected>Off</option>
+                  </select>
+                </div>
                 <div id="modalAiDownloadProgress" style="display: none;">
                   <div class="setting-item-head setting-desc">
                     <span id="modalAiDownloadFile" data-i18n="ai_setup_downloading">Downloading...</span>

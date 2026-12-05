@@ -301,12 +301,12 @@ function renderModelId() {
   if (el) el.textContent = SETUP_MODEL;
 }
 
-/** Shows where the model ends up: the app's own data folder (the browser build has none). */
+/** Shows where the model ends up: the model folder (main/embeddingModelStore.ts; the browser build has none). */
 async function showInstallPath() {
   const el = $('setupInstallPath');
   if (!el) return;
   try {
-    el.textContent = (await window.engineAPI?.getUserDataPath?.()) || t('setup_ai_fact_place_browser');
+    el.textContent = (await window.engineAPI?.getModelFolder?.())?.path || t('setup_ai_fact_place_browser');
   } catch {
     el.textContent = t('setup_ai_fact_place_browser');
   }

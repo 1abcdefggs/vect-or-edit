@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Settings: "Model folder" keeps embedding models in the app data (default) or in a folder you choose outside it; the app never deletes that folder
+- Settings: "Use models placed in my folder" lists ONNX models placed in your model folder in the Hugging Face layout (off by default)
+- A message says when a downloaded model could not be saved to the model folder (missing folder, full disk)
+
+### Changed
+
+- Embedding models are stored as plain files in the Hugging Face layout (`Vector\EmbeddingModels\` in the app data) instead of the browser cache
+- The downloaded-model list is read from the model folder, not from browser storage
+- Models from the browser cache of earlier versions are copied into the model folder at the first start, without network; the old cache is then deleted
+- "Restore all settings" deletes the model files in the app data and goes back to the default model folder; a folder you chose keeps its files
+- First-run setup shows the model folder as the install location
+
+### Removed
+
+- The `app:getUserDataPath` IPC channel (first-run setup now shows the model folder)
+
 ## [0.3.126] - 2026-12-05
 
 ### Added
