@@ -183,14 +183,17 @@ async function closeOnce(tabId) {
   }
 
   if (shouldSave) {
-    const text = closingTab.model.getValue();
-    // A save, not an export: the dialog starts from the document's folder
     // Without the preload API (a plain browser) the text is downloaded instead
-    const res = window.engineAPI?.saveFile
-      ? await (await import('../io/openDocuments.js')).saveDocument(window.engineAPI, tabs, closingTab, text, closingTab.filePath || closingTab.title, true)
-      : await (await import('../io/fileIO.js')).saveTextToFile(text, closingTab.title, formatOfName(closingTab.title) === 'text' ? 'txt' : 'md');
-    if (!res?.success) {
-      return; // Abort close if saving fails or is cancelled
+    if (!window.engineAPI?.saveFile) {
+      const { saveTextToFile } = await import('../io/fileIO.js');
+      const res = await saveTextToFile(closingTab.model.getValue(), closingTab.title, formatOfName(closingTab.title) === 'text' ? 'txt' : 'md');
+      if (!res?.success) return;
+    } else {
+      const { commitTabToFile } = await import('../io/tabCommit.js');
+      const res = await commitTabToFile(closingTab);
+      if (!res.ok && !res.canceled) showToast(t('save_failed'), 'error');
+      // Text typed while the write was under way is not in the file: the tab stays
+      if (!res.ok || closingTab.isDirty) return;
     }
   }
 

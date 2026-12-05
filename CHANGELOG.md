@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.129] - 2026-12-05
+
+### Fixed
+
+- "Save and close" writes a document that already has a file without asking for a place again, and waits for a save already under way
+- The exit warning no longer lists an empty unnamed copy
+
 ## [0.3.128] - 2026-12-05
 
 ### Changed

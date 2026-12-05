@@ -139,7 +139,7 @@ if (typeof window !== 'undefined') {
 
 /** Stores the drafts of every unsaved tab and resolves to the tabs whose text would be lost by closing. */
 export async function unstoredTabs(openTabs) {
-  const unsaved = openTabs.filter((tab) => tab.isDirty || (!tab.filePath && tab.isUnsavedCopy));
+  const unsaved = openTabs.filter((tab) => tab.isDirty || (!tab.filePath && tab.isUnsavedCopy && tab.model.getValue() !== ''));
   const kept = await Promise.all(unsaved.map((tab) => writeDraft(tab)));
   // A tab saved while its draft was written has nothing to lose
   return unsaved.filter((tab, i) => !kept[i] && (tab.isDirty || !tab.filePath));
