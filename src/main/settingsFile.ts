@@ -79,11 +79,52 @@ export async function settingsFilePath(workspace: string): Promise<string> {
   return target;
 }
 
-async function writePointer(dir: string): Promise<void> {
+async function writePointer(dir: string | null): Promise<void> {
   const file = path.join(configDir(), POINTER);
+  if (dir === null) {
+    await fs.rm(file, { force: true });
+    return;
+  }
   await fs.mkdir(configDir(), { recursive: true });
   await fs.writeFile(`${file}.tmp`, JSON.stringify({ dir }, null, 2), 'utf-8');
   await fs.rename(`${file}.tmp`, file);
+}
+
+/** True while the pointer names a folder the user chose (it may be missing; then the default file is used). */
+export const hasChosenSettingsFolder = (): boolean => fsSync.existsSync(path.join(configDir(), POINTER));
+
+/**
+ * Brings the settings file back to the app data folder and removes the pointer. Refused when the app data
+ * folder already holds a settings file (its content is never overwritten).
+ */
+export function resetSettingsFolder(workspace: string): Promise<SettingsFolderResult> {
+  return inSettingsChain(async (): Promise<SettingsFolderResult> => {
+    const from = await settingsFilePath(workspace);
+    const to = defaultTarget();
+    if (path.resolve(from) === path.resolve(to)) {
+      await writePointer(null);
+      return { success: true, path: configDir() };
+    }
+    if (await exists(to)) return { success: false, error: 'already-has-settings' };
+    const hadFile = await exists(from);
+    try {
+      if (hadFile) {
+        const data = await fs.readFile(from, 'utf-8');
+        JSON.parse(data);
+        await fs.mkdir(configDir(), { recursive: true });
+        await fs.writeFile(`${to}.tmp`, data, 'utf-8');
+        await fs.rename(`${to}.tmp`, to);
+        if (await fs.readFile(to, 'utf-8') !== data) throw new Error('Copy differs');
+      }
+      await writePointer(null);
+    } catch (err) {
+      console.warn('[Settings] Could not bring the settings file back to the app data:', err);
+      await fs.rm(to, { force: true }).catch(() => {});
+      return { success: false, error: 'move-failed' };
+    }
+    if (hadFile) await fs.rm(from, { force: true }).catch((err) => console.warn('[Settings] Settings file left in the chosen folder:', err));
+    return { success: true, path: configDir() };
+  });
 }
 
 /**

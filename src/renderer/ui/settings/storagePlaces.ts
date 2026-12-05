@@ -10,12 +10,14 @@ interface Place {
   path: string;
   exists: boolean;
   removal: 'free' | 'closed' | 'inApp' | 'key' | null;
+  chosenByUser?: boolean;
 }
 
 interface PlacesApi {
   listStoragePlaces?: () => Promise<Place[]>;
   openStoragePlace?: (key: string) => Promise<{ success: boolean }>;
   chooseSettingsPlace?: () => Promise<{ success: boolean; canceled?: boolean; error?: string; path?: string }>;
+  resetSettingsPlace?: () => Promise<{ success: boolean; error?: string; path?: string }>;
 }
 
 /** The tree of layers 1-3: key and depth, in display order */
@@ -71,6 +73,21 @@ function changeSettingsButton(): HTMLElement {
   return button;
 }
 
+function resetSettingsButton(): HTMLElement {
+  const button = element('button', 'settings-btn', t('storage_place_settings_reset')) as HTMLButtonElement;
+  button.type = 'button';
+  button.title = t('tip_storage_place_settings_reset');
+  button.addEventListener('click', async () => {
+    const result: { success: boolean; error?: string } | undefined =
+      await api()?.resetSettingsPlace?.().catch(() => ({ success: false }));
+    if (!result) return;
+    if (result.success) showToast(t('storage_settings_reset_done'), 'success');
+    else showToast(t(SETTINGS_MOVE_ERRORS[result.error ?? ''] ?? 'storage_settings_move_failed'), 'error');
+    void renderStoragePlaces();
+  });
+  return button;
+}
+
 function row(place: Place, depth: number, full: boolean): HTMLElement {
   const line = element('div', 'storage-place');
   line.style.setProperty('--storage-depth', String(depth));
@@ -98,6 +115,7 @@ function row(place: Place, depth: number, full: boolean): HTMLElement {
   });
   const buttons: HTMLElement[] = [button];
   if (place.key === 'settings') buttons.push(changeSettingsButton());
+  if (place.chosenByUser) buttons.push(resetSettingsButton());
   line.append(text, ...buttons);
   return line;
 }

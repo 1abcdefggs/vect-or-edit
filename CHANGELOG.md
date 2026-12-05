@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.140] - 2026-12-06
+
+### Added
+
+- Settings file: a Back to default place button beside the settings file moves it from the chosen folder back to the app data folder
+
 ## [0.3.139] - 2026-12-06
 
 ### Added
