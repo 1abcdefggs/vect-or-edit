@@ -23,7 +23,11 @@ const TREE: ReadonlyArray<[string, number]> = [
   ['userData', 0], ['config', 1], ['secrets', 1], ['notes', 1], ['fonts', 1], ['logs', 1], ['data', 1],
   ['drafts', 1], ['sessions', 1], ['tmp', 1], ['models', 1],
   ['workspace', 0], ['settings', 1], ['guidelines', 1], ['knowledge', 1],
+  ['userModels', 0],
 ];
+
+/** Places that exist only by a choice of the user: no row while they have no path */
+const ONLY_WHEN_SET: ReadonlySet<string> = new Set(['userModels']);
 
 /** What is lost when the place is deleted: key to locale key */
 const LOSS_NOTES: Readonly<Record<string, string>> = {
@@ -81,7 +85,8 @@ export async function renderStoragePlaces(): Promise<void> {
     const keys: ReadonlyArray<[string, number]> = full ? TREE : wanted.split(' ').map((key): [string, number] => [key, 0]);
     box.replaceChildren(...keys.flatMap(([key, depth]) => {
       const place = places.find((p) => p.key === key);
-      return place ? [row(place, depth, full)] : [];
+      if (!place || (ONLY_WHEN_SET.has(key) && !place.path)) return [];
+      return [row(place, depth, full)];
     }));
   });
 }

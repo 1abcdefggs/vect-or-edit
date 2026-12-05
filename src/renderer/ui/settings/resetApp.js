@@ -8,7 +8,7 @@ import { removeStorage } from '../../core/storage.js';
  * Reset.
  *
  * full: everything goes back to the first-run state: preferences, the loaded KNOWLEDGE and guideline, the API keys,
- *       the downloaded model files. The first-run setup shows again.
+ *       the downloaded model files in app data and the model folder choice. The first-run setup shows again.
  * dev:  the same, except what is slow to get back (the model files) or tedious to enter again: the API keys, the
  *       chosen provider and models, the loaded KNOWLEDGE and guideline, and the save folder (kept by the main
  *       process, not by these preferences). The first-run setup shows again.
@@ -26,11 +26,21 @@ const KEPT_BY_DEV_RESET = [
   'cached_gemini_models',
   STORAGE_KEYS.LOCAL_EMBEDDING_MODEL,
   STORAGE_KEYS.EMBEDDING_SOURCE,
+  // The only record of downloaded models where there is no model folder (the page in a plain browser)
   STORAGE_KEYS.EMBEDDING_MODELS_DOWNLOADED
 ];
 
-/** Removes the downloaded embedding model files (the browser cache that transformers.js fills). */
-async function deleteModelCaches() {
+/**
+ * Removes the downloaded embedding model files in app data and the model folder choice (main/embeddingModelStore.ts),
+ * and the browser cache that older versions filled. A folder the user chose (layer 3) keeps its files.
+ */
+async function deleteModelFiles() {
+  try {
+    await window.engineAPI?.resetModelStore?.();
+  } catch (err) {
+    // The old browser cache below is still cleared
+    console.warn('[Reset] Could not remove the model folder:', err);
+  }
   if (typeof caches === 'undefined') return;
   const names = await caches.keys();
   await Promise.all(names.filter((name) => name.toLowerCase().includes('transformers')).map((name) => caches.delete(name)));
@@ -48,7 +58,7 @@ export async function resetApp({ dev }) {
     await clearAllApiKeys();
     // Back to the default save folder before .settings.json is written below, so it lands in the folder the next start reads
     await window.engineAPI?.resetDefaultWorkspace?.();
-    await deleteModelCaches().catch((err) => console.warn('[Reset] Could not remove the model cache:', err));
+    await deleteModelFiles().catch((err) => console.warn('[Reset] Could not remove the model files:', err));
   }
 
   const keep = new Set(dev ? KEPT_BY_DEV_RESET : []);

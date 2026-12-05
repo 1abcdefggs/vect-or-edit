@@ -31,6 +31,18 @@ const engineAPI: EngineAPI = {
   putDraft: (draft) => ipcRenderer.invoke('draft:put', draft),
   listDrafts: () => ipcRenderer.invoke('draft:list'),
   deleteDraft: (tabId: string, seq: number) => ipcRenderer.invoke('draft:delete', tabId, seq),
+  modelFileSize: (key: string) => ipcRenderer.invoke('models:fileSize', key),
+  readModelFileChunk: (key: string, offset: number, length: number) => ipcRenderer.invoke('models:readChunk', key, offset, length),
+  beginModelFileWrite: (key: string) => ipcRenderer.invoke('models:writeBegin', key),
+  writeModelFileChunk: (id: string, chunk: Uint8Array) => ipcRenderer.invoke('models:writeChunk', id, chunk),
+  endModelFileWrite: (id: string, ok: boolean) => ipcRenderer.invoke('models:writeEnd', id, ok),
+  markModelFetched: (modelId: string) => ipcRenderer.invoke('models:markFetched', modelId),
+  listEmbeddingModelFiles: () => ipcRenderer.invoke('models:list'),
+  getModelFolder: () => ipcRenderer.invoke('models:getFolder'),
+  chooseModelFolder: () => ipcRenderer.invoke('models:chooseFolder'),
+  useAppModelFolder: () => ipcRenderer.invoke('models:useAppFolder'),
+  setListUserPlacedModels: (on: boolean) => ipcRenderer.invoke('models:setListUserPlaced', on),
+  resetModelStore: () => ipcRenderer.invoke('models:reset'),
   loadSettings: () => ipcRenderer.invoke('app:loadSettings'),
   saveSettings: (settings: any) => ipcRenderer.invoke('app:saveSettings', settings),
   validateDocument: (text: string) => ipcRenderer.invoke('app:validateDocument', text),
@@ -124,7 +136,6 @@ const engineAPI: EngineAPI = {
   getStartupStatus: () => ipcRenderer.invoke('app:getStartupStatus'),
   listStoragePlaces: () => ipcRenderer.invoke('storage:listPlaces'),
   openStoragePlace: (key: string) => ipcRenderer.invoke('storage:openPlace', key),
-  getUserDataPath: () => ipcRenderer.invoke('app:getUserDataPath'),
   getThirdPartyNotices: () => ipcRenderer.invoke('app:getThirdPartyNotices')
 };
 

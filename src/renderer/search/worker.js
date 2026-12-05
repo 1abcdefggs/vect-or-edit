@@ -1,9 +1,31 @@
 import { pipeline, env } from '@huggingface/transformers';
 import { getEmbeddingModel } from './embeddingModels.js';
+import { createModelFileCache, migrateOldCache } from './modelFileCache.js';
+
+// Model files live in the model folder kept by the main process (main/embeddingModelStore.ts), not in the browser cache
+// (the page in a plain browser has no main process and keeps the browser cache: see the migrate message).
+// The worker reaches them through the page: it posts { type: 'modelStore' } and the page answers with 'modelStoreResult'
+let nextStoreCall = 1;
+const storeCalls = new Map();
+function callModelStore(op, args, transfer = []) {
+    return new Promise((resolve, reject) => {
+        const callId = nextStoreCall++;
+        storeCalls.set(callId, { resolve, reject });
+        self.postMessage({ type: 'modelStore', op, args, callId }, transfer);
+    });
+}
 
 env.allowLocalModels = false;
-env.useBrowserCache = true;
-env.useCustomCache = false;
+env.useBrowserCache = false;
+env.useCustomCache = true;
+// A file that could not be stored is reported once per model, so the page can say the download was not kept
+const reportedWriteFailures = new Set();
+env.customCache = createModelFileCache(callModelStore, (url) => {
+    const model = url.split('/').slice(3, 5).join('/');
+    if (reportedWriteFailures.has(model)) return;
+    reportedWriteFailures.add(model);
+    self.postMessage({ status: 'store-write-failed', model });
+});
 
 // Configure WASM SIMD for CPU acceleration without crossOriginIsolated warnings
 if (env.backends?.onnx?.wasm) {
@@ -44,6 +66,35 @@ class PipelineSingleton {
 // Model will only be initialized when explicitly requested by the user
 self.addEventListener('message', async (event) => {
     const { text, type, model, requestId, kind } = event.data;
+    if (type === 'modelStoreResult') {
+        const { callId, result, error } = event.data;
+        const pending = storeCalls.get(callId);
+        if (!pending) return;
+        storeCalls.delete(callId);
+        if (error) pending.reject(new Error(error));
+        else pending.resolve(result);
+        return;
+    }
+
+    if (type === 'migrate') {
+        // Once per start, before a model loads: copies the old browser cache into the model folder.
+        // Without the main process (the page in a plain browser) there is no model folder: keep the browser cache
+        if (event.data.store === false) {
+            env.useCustomCache = false;
+            env.customCache = null;
+            env.useBrowserCache = true;
+            self.postMessage({ status: 'migrate-done', found: false, copied: 0, failed: 0, skipped: 0, store: false, requestId });
+            return;
+        }
+        try {
+            const result = await migrateOldCache(callModelStore);
+            self.postMessage({ status: 'migrate-done', ...result, requestId });
+        } catch (err) {
+            self.postMessage({ status: 'migrate-done', found: true, copied: 0, failed: 1, skipped: 0, error: err.message, requestId });
+        }
+        return;
+    }
+
     if (type === 'init') {
         // Explicit trigger for model download / initialization
         try {
@@ -55,7 +106,7 @@ self.addEventListener('message', async (event) => {
     }
 
     if (type === 'download') {
-        // Fetch model files into the browser cache without switching the active model.
+        // Fetch model files into the model folder without switching the active model.
         // The pipeline is dropped right after loading, so the singleton keeps its current model.
         try {
             await pipeline('feature-extraction', model, {

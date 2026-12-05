@@ -130,6 +130,18 @@ export interface DefaultWorkspaceResponse {
   error?: string;
 }
 
+export type ModelFolderProblem = 'not-absolute' | 'missing' | 'inside-app-data' | 'inside-app';
+
+/** Where embedding model files are kept: the default folder in app data, or a folder the user chose (layer 3) */
+export interface ModelFolderState {
+  mode: 'app' | 'custom';
+  path: string;
+  appPath: string;
+  exists: boolean;
+  listUserPlaced: boolean;
+  problem?: ModelFolderProblem;
+}
+
 export interface EngineAPI {
   searchVector: (vector: number[], limit?: number) => Promise<SearchVectorResponse>;
   setEmbeddingModel?: (modelId: string, allowTruncation?: boolean) => Promise<{ success: boolean; slots?: KnowledgeSlot[] }>;
@@ -159,6 +171,19 @@ export interface EngineAPI {
   putDraft: (draft: { tabId: string; title: string; content: string; filePath: string | null; seq: number }) => Promise<{ ok: boolean; error?: string }>;
   listDrafts: () => Promise<{ drafts: Array<{ tabId: string; filePath: string | null; title: string; seq: number; sourceHash: string | null; updatedAt: number }>; unreadable: number }>;
   deleteDraft: (tabId: string, seq: number) => Promise<{ ok: boolean }>;
+  /** Embedding model files (main/embeddingModelStore.ts). Keys are Transformers.js cache keys; the main process maps them to paths */
+  modelFileSize: (key: string) => Promise<number | null>;
+  readModelFileChunk: (key: string, offset: number, length: number) => Promise<Uint8Array | null>;
+  beginModelFileWrite: (key: string) => Promise<string | null>;
+  writeModelFileChunk: (id: string, chunk: Uint8Array) => Promise<boolean>;
+  endModelFileWrite: (id: string, ok: boolean) => Promise<boolean>;
+  markModelFetched: (modelId: string) => Promise<boolean>;
+  listEmbeddingModelFiles: () => Promise<string[]>;
+  getModelFolder: () => Promise<ModelFolderState>;
+  chooseModelFolder: () => Promise<ModelFolderState & { canceled?: boolean; refused?: ModelFolderProblem }>;
+  useAppModelFolder: () => Promise<ModelFolderState>;
+  setListUserPlacedModels: (on: boolean) => Promise<ModelFolderState>;
+  resetModelStore: () => Promise<void>;
   loadSettings: () => Promise<{ success: boolean, settings?: any, error?: string }>;
   saveSettings: (settings: any) => Promise<{ success: boolean, error?: string }>;
   validateDocument: (text: string) => Promise<ValidationResponse>;
@@ -233,8 +258,6 @@ export interface EngineAPI {
   /** The places the app uses; opening takes the item key only */
   listStoragePlaces: () => Promise<Array<{ key: string; path: string; exists: boolean; removal: 'free' | 'closed' | 'inApp' | 'key' | null }>>;
   openStoragePlace: (key: string) => Promise<{ success: boolean; error?: string }>;
-  /** Folder where the app keeps its own data (settings, encrypted keys, model cache) */
-  getUserDataPath: () => Promise<string>;
   /** The app's LICENSE and the third-party notices as one text; null when they are not bundled */
   getThirdPartyNotices: () => Promise<string | null>;
 }

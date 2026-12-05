@@ -48,6 +48,11 @@ import { fetchClaudeSemanticSuggest, fetchGeminiSemanticSuggest, fetchOpenAISema
 import { createWindow, getMainWindow, saveColorMode } from './windowManager';
 import { saveFile, exportFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData, getTopFiles, moveTopFilesToFolder, declineTopFilesMove, resolveMovedFiles } from './fileSystem';
 import { putDraft, listDrafts, deleteDraft, remapDraftPaths } from './draftStore';
+import {
+  modelFileSize, readModelFileChunk, beginModelFileWrite, writeModelFileChunk, endModelFileWrite, markModelFetched,
+  listModelIds, getModelFolderState, chooseModelFolder, useAppModelFolder, setListUserPlacedModels, resetModelStore,
+  removeStaleModelParts
+} from './embeddingModelStore';
 import { getCursorBaseSize } from './cursorSize';
 import { installEgressPolicy } from './net/egressPolicy';
 
@@ -117,8 +122,6 @@ if (!gotTheLock) {
     } catch (err) {
       console.warn('[logs] could not remove old saved logs:', err);
     }
-    // Where the app keeps its own data (the embedding model is cached inside it); shown in first-run setup
-    handleTrusted('app:getUserDataPath', () => app.getPath('userData'));
     // The app's own license plus the generated third-party notices (scripts/generate-notices.mjs); null when not bundled
     handleTrusted('app:getThirdPartyNotices', () => {
       const dirs = app.isPackaged
@@ -182,6 +185,21 @@ if (!gotTheLock) {
     handleTrusted('draft:put', (_event, draft: unknown) => putDraft(draft));
     handleTrusted('draft:list', () => listDrafts());
     handleTrusted('draft:delete', (_event, tabId: unknown, seq: unknown) => deleteDraft(tabId, seq));
+
+    // Embedding model files (embeddingModelStore.ts): the worker names cache keys, never paths; each is checked there
+    void removeStaleModelParts().catch((err) => console.warn('[models] Could not remove unfinished downloads:', err));
+    handleTrusted('models:fileSize', (_event, key: unknown) => modelFileSize(key));
+    handleTrusted('models:readChunk', (_event, key: unknown, offset: unknown, length: unknown) => readModelFileChunk(key, offset, length));
+    handleTrusted('models:writeBegin', (_event, key: unknown) => beginModelFileWrite(key));
+    handleTrusted('models:writeChunk', (_event, id: unknown, chunk: unknown) => writeModelFileChunk(id, chunk));
+    handleTrusted('models:writeEnd', (_event, id: unknown, ok: unknown) => endModelFileWrite(id, ok));
+    handleTrusted('models:markFetched', (_event, modelId: unknown) => markModelFetched(modelId));
+    handleTrusted('models:list', () => listModelIds());
+    handleTrusted('models:getFolder', () => getModelFolderState());
+    handleTrusted('models:chooseFolder', () => chooseModelFolder());
+    handleTrusted('models:useAppFolder', () => useAppModelFolder());
+    handleTrusted('models:setListUserPlaced', (_event, on: unknown) => setListUserPlacedModels(on));
+    handleTrusted('models:reset', () => resetModelStore());
 
     handleTrusted('app:loadSettings', () => loadSettings());
     handleTrusted('app:saveSettings', (_event, settings) => saveSettings(settings));

@@ -72,7 +72,7 @@ export const STORAGE_KEYS = {
   CONFIRM_TAB_CLOSE: 'vect_confirm_tab_close',
   AI_SETUP_COMPLETED: 'vect_ai_setup_completed',
   LOCAL_EMBEDDING_MODEL: 'vect_local_embedding_model',
-  /** JSON array of embedding model ids whose files were fetched on this device */
+  /** JSON array of downloaded embedding model ids, used only without a model folder (the page in a plain browser); removed after the migration (searchLocalAi.js) */
   EMBEDDING_MODELS_DOWNLOADED: 'vect_embedding_models_downloaded',
   /** 'on' | 'off': real-time validation (engine linter) in the editor */
   LINTER_ENABLED: 'vect_linter_enabled',
