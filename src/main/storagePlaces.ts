@@ -17,7 +17,7 @@ import {
   embeddingModelsDir, guidelinesDir, knowledgeDir, dataRoot,
 } from './storageRoots';
 import { userNotesPath } from './engine/userNotes';
-import { settingsPathFor, moveSettingsFolder, type SettingsFolderResult } from './settingsFile';
+import { settingsPathFor, moveSettingsFolder, resetSettingsFolder, hasChosenSettingsFolder, type SettingsFolderResult } from './settingsFile';
 import { getModelFolderState } from './embeddingModelStore';
 
 /** How an item may be removed; null: not by hand (the uninstaller removes the app) */
@@ -27,6 +27,8 @@ interface PlaceDef {
   removal: Removal;
   isFile?: boolean;
   resolve: (workspace: string) => string;
+  /** True when the user chose a place for it (the settings file); shows the back-to-default action */
+  chosenByUser?: () => boolean;
 }
 
 const inWorkspace = (make: (ws: string) => string) => (ws: string): string => (ws ? make(ws) : '');
@@ -45,7 +47,7 @@ const PLACES = {
   sessions: { removal: 'closed', resolve: () => sessionsDir() },
   tmp: { removal: 'closed', resolve: () => tmpDir() },
   workspace: { removal: 'free', resolve: (ws) => ws },
-  settings: { removal: 'closed', isFile: true, resolve: (ws) => settingsPathFor(ws) },
+  settings: { removal: 'closed', isFile: true, resolve: (ws) => settingsPathFor(ws), chosenByUser: () => hasChosenSettingsFolder() },
   guidelines: { removal: 'free', resolve: inWorkspace((ws) => guidelinesDir(ws)) },
   knowledge: { removal: 'free', resolve: inWorkspace((ws) => knowledgeDir(ws)) },
   // Layer 3 (L3-3): only while the user has chosen a model folder of their own; the app never deletes it
@@ -62,13 +64,16 @@ export interface StoragePlace {
   path: string;
   exists: boolean;
   removal: Removal;
+  chosenByUser?: boolean;
 }
 
 export async function listStoragePlaces(): Promise<StoragePlace[]> {
   const ws = (await getDefaultWorkspace(false).catch(() => null))?.path ?? '';
   return (Object.entries(PLACES) as Array<[PlaceKey, PlaceDef]>).map(([key, def]) => {
     const p = def.resolve(ws);
-    return { key, path: p, exists: Boolean(p) && fs.existsSync(p), removal: def.removal };
+    const place: StoragePlace = { key, path: p, exists: Boolean(p) && fs.existsSync(p), removal: def.removal };
+    if (def.chosenByUser) place.chosenByUser = def.chosenByUser();
+    return place;
   });
 }
 
@@ -83,6 +88,12 @@ export async function chooseSettingsPlace(win: BrowserWindow | null): Promise<Se
   });
   if (canceled || filePaths.length === 0) return { success: false, canceled: true };
   return moveSettingsFolder(filePaths[0], ws);
+}
+
+/** Brings the settings file back to the app data folder (the reverse of chooseSettingsPlace). */
+export async function resetSettingsPlace(): Promise<SettingsFolderResult> {
+  const ws = (await getDefaultWorkspace(false).catch(() => null))?.path ?? '';
+  return resetSettingsFolder(ws);
 }
 
 /** Opens a folder, or shows a file selected in its folder. Anything that is not a known key is refused. */

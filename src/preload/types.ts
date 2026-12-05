@@ -259,10 +259,12 @@ export interface EngineAPI {
   getAppVersion: () => Promise<string>;
   getStartupStatus: () => Promise<{ installMode: 'installed' | 'portable'; items: Array<{ key: string; path: string; exists: boolean }> }>;
   /** The places the app uses; opening takes the item key only */
-  listStoragePlaces: () => Promise<Array<{ key: string; path: string; exists: boolean; removal: 'free' | 'closed' | 'inApp' | 'key' | null }>>;
+  listStoragePlaces: () => Promise<Array<{ key: string; path: string; exists: boolean; removal: 'free' | 'closed' | 'inApp' | 'key' | null; chosenByUser?: boolean }>>;
   openStoragePlace: (key: string) => Promise<{ success: boolean; error?: string }>;
   /** Opens the folder picker for the settings file; the main process moves the file there when the folder is allowed */
   chooseSettingsPlace: () => Promise<{ success: boolean; canceled?: boolean; error?: string; path?: string }>;
+  /** Brings the settings file back to the app data folder */
+  resetSettingsPlace: () => Promise<{ success: boolean; error?: string; path?: string }>;
   /** The app's LICENSE and the third-party notices as one text; null when they are not bundled */
   getThirdPartyNotices: () => Promise<string | null>;
 }
