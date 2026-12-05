@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../src/renderer/core/i18n.js', () => ({ t: (key) => key }));
 vi.mock('../src/renderer/ui/notifications/toastManager.js', () => ({ showToast: vi.fn() }));
 
-import { discardDraft, setDraftMode, writeDraft } from '../src/renderer/editor/io/draftStore.js';
+import { discardDraft, setDraftMode, unstoredTabs, writeDraft } from '../src/renderer/editor/io/draftStore.js';
 
 const tab = { id: 'tab_w', title: 'a.md', model: { getValue: () => 'text' } };
 let api;
@@ -43,5 +43,15 @@ describe('draft writes', () => {
     expect(api.deleteDraft).toHaveBeenCalledWith('tab_w', first);
     await writeDraft(tab);
     expect(api.putDraft.mock.calls[2][0].seq).toBeGreaterThan(api.putDraft.mock.calls[1][0].seq);
+  });
+});
+
+describe('tabs whose text closing would lose', () => {
+  const copy = (id, text) => ({ id, title: `${id}.md`, filePath: null, isDirty: false, isUnsavedCopy: true, model: { getValue: () => text } });
+
+  it('leaves out an empty copy in memory mode', async () => {
+    vi.stubGlobal('localStorage', { getItem: () => 'memory' });
+    const full = copy('tab_full', 'x');
+    expect(await unstoredTabs([copy('tab_empty', ''), full])).toEqual([full]);
   });
 });
