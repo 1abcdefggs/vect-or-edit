@@ -244,6 +244,9 @@
 }
 
 .api-key-field:focus-within { border-color: var(--accent-color, #38bdf8); }
+
+.api-key-row { display: flex; align-items: center; gap: 8px; }
+.api-key-row > .api-key-field { flex: 1; min-width: 0; }
 .api-key-field > .material-symbols-outlined { font-size: var(--fs-18); color: var(--text-muted); margin-right: 4px; flex-shrink: 0; }
 
 .api-key-field input {
@@ -349,14 +352,16 @@
 .ui-switch:focus-visible, .ui-segmented button:focus-visible { outline: 2px solid var(--accent-color, #38bdf8); outline-offset: 2px; }
 
 /* Segmented buttons: the active one is filled */
-/* Each segment row is right-aligned inside the host, and the host keeps its width (it does not shrink), so the last button ends at the row's right edge on every settings row (S17) */
+/* Every segmented control has the same fixed width (style_rules: segmented-alignment). Its left edge is therefore the same on every settings row, and every button in a control has the same width */
 .ui-segmented {
-  display: inline-flex;
+  display: flex;
+  box-sizing: border-box;
+  width: var(--segmented-width, 20rem);
   flex: 0 0 auto;
   /* Pushed to the row's right side, next to the info button, so the free space is not split by space-between */
   margin-left: auto;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: stretch;
   padding: 2px;
   gap: 2px;
   border-radius: 8px;
@@ -365,7 +370,11 @@
 }
 
 .ui-segmented button {
-  padding: 5px 12px;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 5px 8px;
   font-size: var(--settings-label-size);
   color: var(--text-muted);
   background: transparent;
@@ -378,8 +387,9 @@
 .ui-segmented button:hover { color: var(--text-main); }
 /* One row per option group (an <option data-group="...">); a row wraps only when it is too narrow */
 .ui-segment-row {
-  display: inline-flex;
-  flex-wrap: wrap;
+  display: flex;
+  /* The row rule for a setting's last child sets align-items: center on the host, so each row stretches itself */
+  align-self: stretch;
   align-items: center;
   gap: 2px;
 }
@@ -401,6 +411,10 @@
   background: var(--accent-color, #38bdf8);
   font-weight: 600;
 }
+
+/* A label that does not fit side by side: one button per line, same control width (choiceControls.js sets the class) */
+.ui-segmented--stacked .ui-segment-row { flex-direction: column; align-items: stretch; }
+.ui-segmented--stacked button { flex: 0 0 auto; white-space: normal; }
 
 /* Large segmented: for prominent multi-choice selectors like provider picker */
 .ui-segmented--lg button {

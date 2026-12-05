@@ -372,12 +372,15 @@ First-run Setup, Preferences & Settings, Documentation"></div>
                 <div class="setting-item-head">
                   <div data-setting-text data-label-key="setting_gemini_key" data-label-text="Gemini API Key" data-desc-key="setting_gemini_key_desc" data-desc-text="Will be saved securely to your local device."></div>
                 </div>
+                <div class="api-key-row">
                 <div class="api-key-field">
                   <span class="material-symbols-outlined">key</span>
                   <input type="password" id="modalGeminiKeyInput" placeholder="AIzaSy..." autocomplete="off" spellcheck="false" data-i18n-title="tip_api_key_input">
                   <button type="button" id="btnToggleGeminiKeyVisibility" data-i18n-title="tip_toggle_key_visibility">
                     <span class="material-symbols-outlined">visibility_off</span>
                   </button>
+                </div>
+                <button type="button" class="settings-btn settings-btn--primary api-key-save" id="btnSaveGeminiKey" data-ui="set:api-key-save" data-i18n="btn_key_save" data-i18n-title="tip_key_save">Save</button>
                 </div>
                 <div class="api-key-clear">
                   <span class="setting-desc" data-key-clear-reason="gemini"></span>
@@ -405,12 +408,15 @@ First-run Setup, Preferences & Settings, Documentation"></div>
                 <div class="setting-item-head">
                   <div data-setting-text data-label-key="setting_openai_key" data-label-text="OpenAI API Key" data-desc-key="setting_openai_key_desc" data-desc-text="Will be saved securely to your local device."></div>
                 </div>
+                <div class="api-key-row">
                 <div class="api-key-field">
                   <span class="material-symbols-outlined">key</span>
                   <input type="password" id="modalOpenAiKeyInput" placeholder="sk-proj-..." autocomplete="off" spellcheck="false" data-i18n-title="tip_api_key_input">
                   <button type="button" id="btnToggleOpenAiKeyVisibility" data-i18n-title="tip_toggle_key_visibility">
                     <span class="material-symbols-outlined">visibility_off</span>
                   </button>
+                </div>
+                <button type="button" class="settings-btn settings-btn--primary api-key-save" id="btnSaveOpenAiKey" data-ui="set:api-key-save" data-i18n="btn_key_save" data-i18n-title="tip_key_save">Save</button>
                 </div>
                 <div class="api-key-clear">
                   <span class="setting-desc" data-key-clear-reason="openai"></span>
@@ -432,12 +438,15 @@ First-run Setup, Preferences & Settings, Documentation"></div>
                 <div class="setting-item-head">
                   <div data-setting-text data-label-key="setting_claude_key" data-label-text="Anthropic API Key" data-desc-key="setting_claude_key_desc" data-desc-text="Will be saved securely to your local device."></div>
                 </div>
+                <div class="api-key-row">
                 <div class="api-key-field">
                   <span class="material-symbols-outlined">key</span>
                   <input type="password" id="modalClaudeKeyInput" placeholder="sk-ant-api03-..." autocomplete="off" spellcheck="false" data-i18n-title="tip_api_key_input">
                   <button type="button" id="btnToggleClaudeKeyVisibility" data-i18n-title="tip_toggle_key_visibility">
                     <span class="material-symbols-outlined">visibility_off</span>
                   </button>
+                </div>
+                <button type="button" class="settings-btn settings-btn--primary api-key-save" id="btnSaveClaudeKey" data-ui="set:api-key-save" data-i18n="btn_key_save" data-i18n-title="tip_key_save">Save</button>
                 </div>
                 <div class="api-key-clear">
                   <span class="setting-desc" data-key-clear-reason="claude"></span>
