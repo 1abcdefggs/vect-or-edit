@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.126] - 2026-12-05
+
 ### Added
 
 - Importing a knowledge or guideline file asks whether to copy it into the workspace collection (default) or to reference the original; a copy never overwrites a file
