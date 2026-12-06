@@ -152,7 +152,7 @@ describe('copy of the previous app data after the choice', () => {
     expect(paths.userData).toBe(defaultData);
     expect(roots.activeDataRoot()).toBeNull();
     expect(fs.existsSync(path.join(chosen, 'Data'))).toBe(false);
-    expect(roots.dataCopyFailures().attempts).toBe(3);
+    expect(roots.dataCopyFailures()).toEqual({ attempts: 3, lastError: 'disk full' });
   });
 
   it('choosing the folder again resets the failure count, and the copy then runs', async () => {
