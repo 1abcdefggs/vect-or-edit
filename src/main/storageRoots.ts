@@ -165,6 +165,7 @@ export function applyStorageRoots(): void {
   const marker = readMarker(markerFile, markerForbidden);
   marked = marker?.root ?? null;
   copyAttempts = marker?.attempts ?? 0;
+  copyLastError = marker?.lastError ?? null;
   // Derived from the marker at every start, so a choice made before this file existed, or a marker dropped or reset
   // by another path, never leaves the uninstaller with a missing or stale location. No file while the copy is given up.
   writeUninstallLocation(marker && marker.attempts < MAX_COPY_ATTEMPTS ? marker.root : null);

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.142] - 2026-12-07
+
+### Fixed
+
+- After a restart the app restores the last copy error from the location marker, so the settings notice about a failed copy shows the error again.
+
 ## [0.3.141] - 2026-12-07
 
 ### Added
