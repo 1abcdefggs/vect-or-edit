@@ -53,6 +53,51 @@ describe('writeDataLocation (installed)', () => {
     expect(next.dataRoot()).toBe(path.join(chosen, 'Data'));
   });
 
+  it('writes the uninstaller location as UTF-16LE INI with a BOM, and removes it with the marker', async () => {
+    const roots = await load();
+    const chosen = path.join(root, 'Chosen \u65e5\u672c\u8a9e');
+    fs.mkdirSync(chosen);
+    const iniPath = path.join(paths.userData, 'config', 'uninstall-location.ini');
+    expect(roots.writeDataLocation(chosen)).toEqual({ ok: true });
+    const bytes = fs.readFileSync(iniPath);
+    expect(bytes[0]).toBe(0xff);
+    expect(bytes[1]).toBe(0xfe);
+    expect(bytes.subarray(2).toString('utf16le')).toBe(`[Data]\r\nRoot=${chosen}\r\n`);
+    expect(fs.existsSync(`${iniPath}.tmp`)).toBe(false);
+    expect(roots.writeDataLocation(null)).toEqual({ ok: true });
+    expect(fs.existsSync(iniPath)).toBe(false);
+  });
+
+  it('derives the uninstaller location from an existing marker at start, and drops a stale one', async () => {
+    const chosen = path.join(root, 'Chosen');
+    fs.mkdirSync(chosen);
+    const iniPath = path.join(paths.userData, 'config', 'uninstall-location.ini');
+    // A marker written before the INI existed
+    fs.mkdirSync(path.dirname(markerPath()), { recursive: true });
+    fs.writeFileSync(markerPath(), JSON.stringify({ root: chosen }));
+    await load();
+    expect(fs.readFileSync(iniPath).subarray(2).toString('utf16le')).toBe(`[Data]\r\nRoot=${chosen}\r\n`);
+    // The marker is gone (reset by another path): the stale INI goes with it
+    fs.rmSync(markerPath());
+    await load();
+    expect(fs.existsSync(iniPath)).toBe(false);
+    // The copy was given up: the uninstaller is not pointed at the folder
+    fs.writeFileSync(markerPath(), JSON.stringify({ root: chosen, attempts: 3 }));
+    await load();
+    expect(fs.existsSync(iniPath)).toBe(false);
+  });
+
+  it('keeps the folder choice when the uninstaller location file cannot be written', async () => {
+    const roots = await load();
+    const chosen = path.join(root, 'Chosen');
+    fs.mkdirSync(chosen);
+    // A folder in the place of the INI makes the rename fail
+    fs.mkdirSync(path.join(paths.userData, 'config', 'uninstall-location.ini'), { recursive: true });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(roots.writeDataLocation(chosen)).toEqual({ ok: true });
+    expect(JSON.parse(fs.readFileSync(markerPath(), 'utf-8'))).toEqual({ root: chosen });
+  });
+
   it('refuses a relative path, a missing folder, and a folder inside the app', async () => {
     const roots = await load();
     expect(roots.writeDataLocation('relative\\folder')).toEqual({ ok: false, problem: 'not-absolute' });

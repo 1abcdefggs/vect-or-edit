@@ -1,0 +1,15 @@
+{
+  "_comment": "Source of build/installer-strings.nsh (SR-11). Edit here, then run: node scripts/generate-installer-strings.mjs",
+  "keys": {
+    "VO_UN_KEEP_TITLE": { "en": "Choose what to delete", "ja": "削除するものを選ぶ" },
+    "VO_UN_KEEP_SUB": { "en": "Everything is kept unless you tick it.", "ja": "チェックしたものだけ削除します。初期状態ではすべて残します。" },
+    "VO_UN_KEEP_INTRO": { "en": "Your workspace folder (documents) is never deleted by this uninstaller.", "ja": "作業フォルダ（文書）は、このアンインストーラーでは削除しません。" },
+    "VO_UN_IRREV": { "en": "Settings, API keys, unsaved drafts and logs (cannot be restored)", "ja": "設定、API キー、保存していない下書き、ログ（元に戻せません）" },
+    "VO_UN_DRAFTS_PRE": { "en": "Unsaved drafts found: ", "ja": "保存していない下書きが " },
+    "VO_UN_DRAFTS_POST": { "en": " file(s)", "ja": " 件あります" },
+    "VO_UN_REGEN": { "en": "Caches and temporary files (created again when needed)", "ja": "キャッシュと一時ファイル（必要なときに作り直されます）" },
+    "VO_UN_MODELS": { "en": "Downloaded embedding models (large; download again to use)", "ja": "ダウンロードした埋め込みモデル（容量が大きく、使うには再ダウンロードが必要）" },
+    "VO_UN_INTERNAL": { "en": "Browser internal data (session, storage, preferences)", "ja": "ブラウザ内部のデータ（セッション、保存領域、環境設定）" },
+    "VO_UN_LINK_FOUND": { "en": "A folder to delete is a link (junction or symlink). Nothing was deleted. Remove the link, then run the uninstaller again:", "ja": "削除対象のフォルダにリンク（ジャンクションまたはシンボリックリンク）があるため、何も削除していません。リンクを外してから、アンインストーラーをもう一度実行してください。" }
+  }
+}
