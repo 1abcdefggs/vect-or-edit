@@ -25,6 +25,7 @@ import { bindToggleSwitch } from '../components/toggleSwitch.js';
 import { renderInfoTips } from '../components/infoTip.js';
 import { applyFormatToUnsavedTabs, getDefaultDocumentFormat } from '../../editor/tabs/tabState.js';
 import { renderSaveLocationTree } from '../../core/startupTree';
+import { bindDataRootChoice } from './dataRootChoice.js';
 
 // Dictionary keys of the step names, in order; they name the tabs and the Back / Next buttons
 const STEP_KEYS = ['setup_step_appearance', 'setup_step_workspace', 'setup_step_ai'];
@@ -176,6 +177,7 @@ function bindSetup() {
     idleHintKey: 'setup_folder_name_commit_hint',
     browserTextKey: 'setup_save_location_browser'
   });
+  void bindSetupDataRoot();
   // The whole frame is the field: a click anywhere in it starts typing, so the pencil does not look like a separate button
   $('setupFolderName')?.closest('.first-run-name-box')?.addEventListener('click', () => $('setupFolderName').focus());
 
@@ -438,7 +440,22 @@ async function cancelSetup() {
   } catch (err) {
     console.warn('[Setup] Could not restore the choices from when setup opened:', err);
   }
+  await dataRootChoice?.cancel();
   window.engineAPI?.closeWindow?.();
+}
+
+/** The step 2 choice of app data and documents (SR-08). Portable shows only the folder button. */
+let dataRootChoice = null;
+async function bindSetupDataRoot() {
+  const status = await window.engineAPI?.getStartupStatus?.().catch(() => null);
+  dataRootChoice = bindDataRootChoice({
+    api: window.engineAPI,
+    installMode: status?.installMode === 'portable' ? 'portable' : 'installed',
+    switchEl: $('toggleSetupDataRoot'),
+    chooseBtn: $('btnSetupDataRootChoose'),
+    pathEl: $('setupDataRootPath'),
+    restartEl: $('setupDataRootRestart')
+  });
 }
 
 /**
@@ -482,6 +499,13 @@ async function finishSetup() {
   const delaySeconds = readDelaySeconds();
   if (delaySeconds !== null) setAutoSaveDelayMs(delaySeconds * 1000);
   updateAutoSaveUI();
+  // The data folder choice is written only now; a refused folder keeps setup open so the user can pick another
+  const dataRoot = await dataRootChoice?.apply();
+  if (dataRoot && !dataRoot.ok) {
+    showToast(t('save_location_failed'), 'error');
+    isFinishing = false;
+    return;
+  }
   try {
     await saveCloudKey();
   } catch (err) {

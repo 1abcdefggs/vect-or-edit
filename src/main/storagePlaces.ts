@@ -1,5 +1,5 @@
 /**
- * @api-source electron: app, shell
+ * @api-source electron: app, BrowserWindow, dialog, shell
  * @api-table  local: electron_main_modules_map.csv
  * @api-check  2026-12-05 (shell module page; breaking changes read down to part of 23.0; skill electron-api)
  */
@@ -19,6 +19,7 @@ import {
 import { userNotesPath } from './engine/userNotes';
 import { settingsPathFor, moveSettingsFolder, resetSettingsFolder, hasChosenSettingsFolder, type SettingsFolderResult } from './settingsFile';
 import { getModelFolderState } from './embeddingModelStore';
+import { writeDataLocation, activeDataRoot, type DataLocationProblem } from './storageRoots';
 
 /** How an item may be removed; null: not by hand (the uninstaller removes the app) */
 export type Removal = 'free' | 'closed' | 'inApp' | 'key' | null;
@@ -88,6 +89,53 @@ export async function chooseSettingsPlace(win: BrowserWindow | null): Promise<Se
   });
   if (canceled || filePaths.length === 0) return { success: false, canceled: true };
   return moveSettingsFolder(filePaths[0], ws);
+}
+
+export type DataRootResult = { ok: true; path?: string } | { ok: false; canceled?: boolean; problem?: DataLocationProblem };
+
+/**
+ * The folder the user picked for app data and documents, waiting for the setup to finish (or the settings change to apply).
+ * undefined: no change pending; null: back to the default places; a path: that folder. Nothing is written until applied.
+ */
+let pendingDataRoot: string | null | undefined;
+
+/** The user picks a folder in the main-process dialog. The renderer sends no path. Nothing is written yet. */
+export async function chooseDataRootPlace(win: BrowserWindow | null): Promise<DataRootResult> {
+  if (!win) return { ok: false, problem: "not-writable" };
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  if (canceled || filePaths.length === 0) return { ok: false, canceled: true };
+  pendingDataRoot = filePaths[0];
+  return { ok: true, path: filePaths[0] };
+}
+
+/** Back to the default places. Nothing is written until applied. */
+export function resetDataRootPlace(): DataRootResult {
+  pendingDataRoot = null;
+  return { ok: true };
+}
+
+/** The data root in use, and a choice waiting to be applied (undefined: none). */
+export function dataRootState(): { active: string | null; pending: string | null | undefined } {
+  return { active: activeDataRoot(), pending: pendingDataRoot };
+}
+
+/** Drops a pending choice (setup cancelled). */
+export function cancelDataRootPlace(): void {
+  pendingDataRoot = undefined;
+}
+
+/**
+ * Writes the pending choice into the marker (a change takes effect at the next start). Returns changed: false when
+ * nothing was pending. A refused folder stays pending so the user can pick another or cancel.
+ */
+export function applyDataRootPlace(): { ok: true; changed: boolean } | { ok: false; problem: DataLocationProblem } {
+  if (pendingDataRoot === undefined) return { ok: true, changed: false };
+  const result = writeDataLocation(pendingDataRoot);
+  if (!result.ok) return { ok: false, problem: result.problem };
+  pendingDataRoot = undefined;
+  return { ok: true, changed: true };
 }
 
 /** Brings the settings file back to the app data folder (the reverse of chooseSettingsPlace). */

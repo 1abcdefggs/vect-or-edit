@@ -6,14 +6,14 @@
 import { mainT } from './i18n';
 import { app, BrowserWindow, shell, dialog, session } from 'electron';
 import { getStartupStatus } from './startupStatus';
-import { listStoragePlaces, openStoragePlace, chooseSettingsPlace, resetSettingsPlace } from './storagePlaces';
+import { listStoragePlaces, openStoragePlace, chooseSettingsPlace, resetSettingsPlace, chooseDataRootPlace, resetDataRootPlace, applyDataRootPlace, cancelDataRootPlace, dataRootState } from './storagePlaces';
 import { handleTrusted, installPermissionPolicy } from './ipcSecurity';
 
 import path from 'node:path';
 import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
 
-import { applyStorageRoots, prepareTempDir, guidelinesDir } from './storageRoots';
+import { applyStorageRoots, finishPendingDataCopy, retakeLockAfterCopy, prepareTempDir, guidelinesDir } from './storageRoots';
 import { initLogger, exportLogBacklog } from './logger';
 import { appendToCurrentSession, saveSnapshot, listSessions, readSession, pruneOldSessions } from './logStore';
 import { initRustEngine, getEngine, getVault, isRustBinaryLoaded } from './engine/rustEngine';
@@ -83,7 +83,12 @@ if (app.isPackaged) {
 }
 
 // 1. Single Instance Lock duplicate startup prevention
-const gotTheLock = app.requestSingleInstanceLock({ appVersion: app.getVersion() });
+let gotTheLock = app.requestSingleInstanceLock({ appVersion: app.getVersion() });
+if (gotTheLock) {
+  // The lock is held, so no second instance copies the same data; the copy comes before any file under userData is used.
+  // After a copy userData is a new folder, so the lock is taken again on it.
+  gotTheLock = retakeLockAfterCopy(finishPendingDataCopy());
+}
 if (!gotTheLock) {
   app.quit();
 } else {
@@ -115,6 +120,11 @@ if (!gotTheLock) {
     handleTrusted('storage:openPlace', (_event, key) => openStoragePlace(key));
     handleTrusted('storage:chooseSettingsPlace', () => chooseSettingsPlace(getMainWindow()));
     handleTrusted('storage:resetSettingsPlace', () => resetSettingsPlace());
+    handleTrusted('storage:chooseDataRoot', () => chooseDataRootPlace(getMainWindow()));
+    handleTrusted('storage:resetDataRoot', () => resetDataRootPlace());
+    handleTrusted('storage:applyDataRoot', () => applyDataRootPlace());
+    handleTrusted('storage:cancelDataRoot', () => cancelDataRootPlace());
+    handleTrusted('storage:dataRootState', () => dataRootState());
     handleTrusted('app:requestLogBacklog', () => exportLogBacklog());
     handleTrusted('logs:append', (_event, entries) => appendToCurrentSession(entries));
     handleTrusted('logs:saveSnapshot', (_event, entries) => saveSnapshot(entries));

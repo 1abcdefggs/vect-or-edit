@@ -265,6 +265,11 @@ export interface EngineAPI {
   chooseSettingsPlace: () => Promise<{ success: boolean; canceled?: boolean; error?: string; path?: string }>;
   /** Brings the settings file back to the app data folder */
   resetSettingsPlace: () => Promise<{ success: boolean; error?: string; path?: string }>;
+  chooseDataRoot: () => Promise<{ ok: boolean; canceled?: boolean; path?: string; problem?: string }>;
+  resetDataRoot: () => Promise<{ ok: boolean; problem?: string }>;
+  applyDataRoot: () => Promise<{ ok: boolean; changed?: boolean; problem?: string }>;
+  cancelDataRoot: () => Promise<void>;
+  dataRootState: () => Promise<{ active: string | null; pending: string | null | undefined }>;
   /** The app's LICENSE and the third-party notices as one text; null when they are not bundled */
   getThirdPartyNotices: () => Promise<string | null>;
 }
