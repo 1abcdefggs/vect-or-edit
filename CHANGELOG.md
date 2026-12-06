@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.143] - 2026-12-07
+
+### Changed
+
+- The right-click "open settings" on the View menu's language item opens the Display language row, not only its card.
+
+### Fixed
+
+- A jump to a control that is drawn as a replacement (the hidden language select) scrolls to its row instead of doing nothing.
+
 ## [0.3.142] - 2026-12-07
 
 ### Added
