@@ -18,6 +18,12 @@ export const DATA_LOCATION_FILE = 'data-location.json';
 /** The file in Data that makes a folder layout portable; the folder names alone could match a normal install */
 export const PORTABLE_MARKER_FILE = 'portable.json';
 
+/**
+ * The same location as DATA_LOCATION_FILE, as a UTF-16LE INI file ([Data] Root=...) for the NSIS uninstaller,
+ * which cannot read JSON with Japanese paths. Lives in the installed default config folder only.
+ */
+export const UNINSTALL_LOCATION_FILE = 'uninstall-location.ini';
+
 const APP_DIRNAME = 'App';
 const DATA_DIRNAME = 'Data';
 const WORKSPACE_DIRNAME = 'Workspace';
@@ -93,6 +99,28 @@ function writeMarkerFile(file: string, content: Record<string, unknown>): void {
   fs.renameSync(`${file}.tmp`, file);
 }
 
+/**
+ * Writes or removes the uninstaller's location file: UTF-16LE with a BOM, as NSIS ReadINIStr reads it.
+ * Never throws: a failure here must not fail the folder choice; the next start writes the file again.
+ */
+function writeUninstallLocation(root: string | null): void {
+  if (!uninstallLocationFile) return;
+  try {
+    if (root === null) {
+      fs.rmSync(uninstallLocationFile, { force: true });
+      return;
+    }
+    fs.mkdirSync(path.dirname(uninstallLocationFile), { recursive: true });
+    const tmp = `${uninstallLocationFile}.tmp`;
+    // The BOM (U+FEFF) is written first so NSIS reads the file as Unicode
+    const CRLF = String.fromCharCode(13) + String.fromCharCode(10);
+    fs.writeFileSync(tmp, Buffer.from(String.fromCharCode(0xfeff) + '[Data]' + CRLF + 'Root=' + root + CRLF, 'utf16le'));
+    fs.renameSync(tmp, uninstallLocationFile);
+  } catch (err) {
+    console.warn('[storage] Could not update the uninstaller location file:', err);
+  }
+}
+
 /** Makes <root>/Data the userData folder. False, with a warning, when it cannot be written. */
 function useDataFolder(root: string): boolean {
   const data = path.join(root, DATA_DIRNAME);
@@ -114,6 +142,8 @@ function useDataFolder(root: string): boolean {
 /** Where the marker is kept, remembered before userData moves (the default userData path is lost after setPath). */
 let markerFile: string | null = null;
 let markerForbidden: string[] = [];
+/** The uninstaller's copy of the location; null in the portable version, which has no uninstaller */
+let uninstallLocationFile: string | null = null;
 
 export function applyStorageRoots(): void {
   const defaultData = app.getPath('userData');
@@ -125,13 +155,18 @@ export function applyStorageRoots(): void {
     const data = path.join(portableRoot, DATA_DIRNAME);
     markerFile = path.join(data, DATA_LOCATION_FILE);
     markerForbidden = [data, path.join(portableRoot, APP_DIRNAME)];
+    uninstallLocationFile = null;
   } else {
     markerFile = path.join(defaultData, 'config', DATA_LOCATION_FILE);
     markerForbidden = [defaultData, path.dirname(app.getPath('exe'))];
+    uninstallLocationFile = path.join(defaultData, 'config', UNINSTALL_LOCATION_FILE);
   }
   const marker = readMarker(markerFile, markerForbidden);
   marked = marker?.root ?? null;
   copyAttempts = marker?.attempts ?? 0;
+  // Derived from the marker at every start, so a choice made before this file existed, or a marker dropped or reset
+  // by another path, never leaves the uninstaller with a missing or stale location. No file while the copy is given up.
+  writeUninstallLocation(marker && marker.attempts < MAX_COPY_ATTEMPTS ? marker.root : null);
   const dataExisted = marked !== null && fs.existsSync(path.join(marked, DATA_DIRNAME));
   // The copy is for the installed version only: in the portable version the previous data is its own Data folder,
   // and the userData under %APPDATA% belongs to the normal install
@@ -172,7 +207,7 @@ const COPY_SKIP_TOP = new Set([
 ]);
 
 /** Relative paths not copied: the marker belongs to the default place, the models are large and SR-06 moves them */
-const COPY_SKIP_REL = [path.join('config', DATA_LOCATION_FILE), path.join('Vector', 'EmbeddingModels')];
+const COPY_SKIP_REL = [path.join('config', DATA_LOCATION_FILE), path.join('config', UNINSTALL_LOCATION_FILE), path.join('Vector', 'EmbeddingModels')];
 const COPY_DONE_FILE = 'copy-done.json';
 /** Extra space kept free after the copy, on top of 10% of the data size */
 const COPY_MARGIN_BYTES = 50 * 1024 * 1024;
@@ -360,6 +395,7 @@ export function writeDataLocation(root: string | null): { ok: true } | { ok: fal
   if (!markerFile) return { ok: false, problem: 'no-marker-place' };
   if (root === null) {
     fs.rmSync(markerFile, { force: true });
+    writeUninstallLocation(null);
     return { ok: true };
   }
   if (!path.isAbsolute(root)) return { ok: false, problem: 'not-absolute' };
@@ -381,6 +417,7 @@ export function writeDataLocation(root: string | null): { ok: true } | { ok: fal
   }
   try {
     // A new choice starts the failure count again (no attempts in the marker)
+    writeUninstallLocation(root);
     writeMarkerFile(markerFile, { root });
   } catch {
     return { ok: false, problem: 'not-writable' };

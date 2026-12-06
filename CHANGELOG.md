@@ -7,13 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.141] - 2026-12-07
+
 ### Added
 
 - Setup step 2 and the settings page offer "Keep app data and documents in one folder" (off by default). Choosing a folder writes a location marker that applies after a restart. At the next start the installed version copies its app data (without caches, logs and embedding models) into the folder, checks every file by size and SHA-256, and switches over only when the copy is complete; the old data stays in place. The single instance lock is taken again on the new folder after the copy. Links and special entries are left out and listed in `copy-done.json`. After three failed copies the app stops trying and uses the default places until the folder is chosen again.
 
+- The uninstaller shows a page that asks what to delete: settings, API keys and unsaved drafts (cannot be restored), caches and temporary files, downloaded embedding models, and browser internal data. Everything is kept unless ticked, and the workspace folder is never deleted. The page shows the number of unsaved drafts. A silent uninstall or an update does not show the page and deletes nothing.
+- The uninstaller stops before deleting anything when a folder it would delete is a junction or symbolic link, and lists the links.
+- The app writes its data location to `config/uninstall-location.ini` (UTF-16LE) so the uninstaller can find a moved data folder.
+
 ### Changed
 
 - The settings restart button now runs the same before-exit tasks as Exit, so drafts and logs are saved before the app restarts.
+- The installer and uninstaller are available in English and Japanese only (`installerLanguages`).
 
 ## [0.3.140] - 2026-12-06
 

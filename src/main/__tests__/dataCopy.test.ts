@@ -91,6 +91,7 @@ describe('copy of the previous app data after the choice', () => {
     expect(fs.existsSync(path.join(data, 'Vector', 'EmbeddingModels'))).toBe(false);
     expect(fs.existsSync(path.join(data, 'SingletonLock'))).toBe(false);
     expect(fs.existsSync(path.join(data, 'config', 'data-location.json'))).toBe(false);
+    expect(fs.existsSync(path.join(data, 'config', 'uninstall-location.ini'))).toBe(false);
     expect(fs.existsSync(path.join(chosen, 'Data.tmp'))).toBe(false);
 
     const done = JSON.parse(fs.readFileSync(path.join(data, 'copy-done.json'), 'utf-8'));
