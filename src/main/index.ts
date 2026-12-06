@@ -6,6 +6,7 @@
 import { mainT } from './i18n';
 import { app, BrowserWindow, shell, dialog, session } from 'electron';
 import { getStartupStatus } from './startupStatus';
+import { apiKeysNeedReentry, dataCopyFailures, MAX_COPY_ATTEMPTS } from './storageRoots';
 import { listStoragePlaces, openStoragePlace, chooseSettingsPlace, resetSettingsPlace, chooseDataRootPlace, resetDataRootPlace, applyDataRootPlace, cancelDataRootPlace, dataRootState } from './storagePlaces';
 import { handleTrusted, installPermissionPolicy } from './ipcSecurity';
 
@@ -125,6 +126,8 @@ if (!gotTheLock) {
     handleTrusted('storage:applyDataRoot', () => applyDataRootPlace());
     handleTrusted('storage:cancelDataRoot', () => cancelDataRootPlace());
     handleTrusted('storage:dataRootState', () => dataRootState());
+    handleTrusted('storage:apiKeysNeedReentry', () => apiKeysNeedReentry());
+    handleTrusted('storage:dataCopyFailures', () => ({ ...dataCopyFailures(), limit: MAX_COPY_ATTEMPTS }));
     handleTrusted('app:requestLogBacklog', () => exportLogBacklog());
     handleTrusted('logs:append', (_event, entries) => appendToCurrentSession(entries));
     handleTrusted('logs:saveSnapshot', (_event, entries) => saveSnapshot(entries));

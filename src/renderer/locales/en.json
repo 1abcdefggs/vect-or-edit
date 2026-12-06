@@ -1665,6 +1665,8 @@
   "setup_data_root_default": "Default: Off.",
   "setup_data_root_choose": "Choose a folder",
   "setup_data_root_restart": "Restart the app to apply the change.",
+  "setup_data_root_keys_not_copied": "API keys were not copied to the chosen folder. Enter them again in the AI settings. The old keys stay in the old place.",
+  "setup_data_root_copy_failed": "Copying app data to the chosen folder failed {attempts} times (last error: {error}). The default places are used. Choose the folder again to retry.",
   "doc_lang_title": "The language of this document. Point at it to choose Auto, Japanese or English; the language sets the wrapping and word-separation defaults for this document",
   "doc_lang_option_auto": "Auto",
   "doc_lang_option_ja": "Japanese",

@@ -1,4 +1,5 @@
 import { icons } from '../../core/icons.js';
+import { showDataCopyNotice, showKeysNotCopiedNotice } from './dataCopyNotice';
 import { readGeminiModel } from '../../core/geminiModel.js';
 import { readStorage, removeStorage, writeStorage } from '../../core/storage.js';
 import { changeLanguage, currentLang, i18n, t } from '../../core/i18n.js';
@@ -1861,10 +1862,14 @@ async function bindSettingsDataRoot() {
     row?.setAttribute('hidden', '');
     return;
   }
-  const [status, state] = await Promise.all([
+  const [status, state, failures, keysNeedReentry] = await Promise.all([
     api.getStartupStatus?.().catch(() => null),
     api.dataRootState?.().catch(() => null),
+    api.dataCopyFailures?.().catch(() => null),
+    api.apiKeysNeedReentry?.().catch(() => false),
   ]);
+  showDataCopyNotice(document.getElementById('settingsDataRootCopyFailed'), failures);
+  showKeysNotCopiedNotice(document.getElementById('settingsDataRootKeysNotCopied'), keysNeedReentry);
   bindDataRootChoice({
     api,
     installMode: status?.installMode === 'portable' ? 'portable' : 'installed',

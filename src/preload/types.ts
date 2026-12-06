@@ -270,6 +270,8 @@ export interface EngineAPI {
   applyDataRoot: () => Promise<{ ok: boolean; changed?: boolean; problem?: string }>;
   cancelDataRoot: () => Promise<void>;
   dataRootState: () => Promise<{ active: string | null; pending: string | null | undefined }>;
+  apiKeysNeedReentry: () => Promise<boolean>;
+  dataCopyFailures: () => Promise<{ attempts: number; lastError: string | null; limit: number }>;
   /** The app's LICENSE and the third-party notices as one text; null when they are not bundled */
   getThirdPartyNotices: () => Promise<string | null>;
 }

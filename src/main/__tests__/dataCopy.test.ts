@@ -82,7 +82,7 @@ describe('copy of the previous app data after the choice', () => {
 
     const data = path.join(chosen, 'Data');
     expect(fs.readFileSync(path.join(data, 'Local State'), 'utf-8')).toBe('{"os_crypt":"key"}');
-    expect(fs.existsSync(path.join(data, 'secrets', 'key.bin'))).toBe(true);
+    expect(fs.existsSync(path.join(data, 'secrets'))).toBe(false);
     expect(fs.existsSync(path.join(data, 'drafts', 'a.txt'))).toBe(true);
     expect(fs.existsSync(path.join(data, 'Local Storage', 'leveldb', 'x.log'))).toBe(true);
     expect(fs.existsSync(path.join(data, 'Vector', 'Other', 'o.txt'))).toBe(true);
@@ -95,11 +95,21 @@ describe('copy of the previous app data after the choice', () => {
     expect(fs.existsSync(path.join(chosen, 'Data.tmp'))).toBe(false);
 
     const done = JSON.parse(fs.readFileSync(path.join(data, 'copy-done.json'), 'utf-8'));
-    expect(done.files).toBe(6);
+    expect(done.files).toBe(5);
+    expect(done.skippedPaths).toEqual(['secrets']);
     expect(paths.userData).toBe(data);
     expect(roots.activeDataRoot()).toBe(chosen);
     // the old data stays where it was
     expect(fs.existsSync(path.join(defaultData, 'secrets', 'key.bin'))).toBe(true);
+  });
+
+  it('tells the user to enter the API keys again only after a copy that left them behind, until a key exists', async () => {
+    const fresh = await start();
+    expect(fresh.apiKeysNeedReentry()).toBe(false);
+    expect(fresh.finishPendingDataCopy()).toBe('copied');
+    expect(fresh.apiKeysNeedReentry()).toBe(true);
+    write(path.join(chosen, 'Data', 'secrets', 'new.bin'), 'entered');
+    expect(fresh.apiKeysNeedReentry()).toBe(false);
   });
 
   it('a later start uses the copy and does not copy again', async () => {
@@ -153,7 +163,7 @@ describe('copy of the previous app data after the choice', () => {
     expect(paths.userData).toBe(defaultData);
     expect(roots.activeDataRoot()).toBeNull();
     expect(fs.existsSync(path.join(chosen, 'Data'))).toBe(false);
-    expect(roots.dataCopyFailures().attempts).toBe(3);
+    expect(roots.dataCopyFailures()).toEqual({ attempts: 3, lastError: 'disk full' });
   });
 
   it('choosing the folder again resets the failure count, and the copy then runs', async () => {
@@ -205,8 +215,8 @@ describe('copy of the previous app data after the choice', () => {
     const roots = await start();
     expect(roots.finishPendingDataCopy()).toBe('copied');
     const done = JSON.parse(fs.readFileSync(path.join(chosen, 'Data', 'copy-done.json'), 'utf-8'));
-    expect(done.skipped).toBe(1);
-    expect(done.skippedPaths).toEqual([path.join('Vector', 'link')]);
+    expect(done.skipped).toBe(2);
+    expect([...done.skippedPaths].sort()).toEqual(['secrets', path.join('Vector', 'link')].sort());
     expect(fs.existsSync(path.join(chosen, 'Data', 'Vector', 'link'))).toBe(false);
   });
 
@@ -298,7 +308,8 @@ describe('choice in the settings page and portable version', () => {
 
     const next = await start();
     expect(next.finishPendingDataCopy()).toBe('copied');
-    expect(fs.existsSync(path.join(chosen, 'Data', 'secrets', 'key.bin'))).toBe(true);
+    expect(fs.existsSync(path.join(chosen, 'Data', 'secrets'))).toBe(false);
+    expect(fs.readFileSync(path.join(chosen, 'Data', 'Local State'), 'utf-8')).toBe('{"os_crypt":"key"}');
   });
 
   it('the portable version never copies the normal install data into its folder', async () => {
@@ -330,7 +341,7 @@ describe('copy safety: space, cleanup that cannot throw', () => {
     defaultData = path.join(root, 'AppData', 'vect-or-edit');
     chosen = path.join(root, 'Chosen');
     fs.mkdirSync(chosen, { recursive: true });
-    write(path.join(defaultData, 'secrets', 'key.bin'), 'secret');
+    write(path.join(defaultData, 'drafts', 'a.txt'), 'draft');
     write(path.join(defaultData, 'config', 'data-location.json'), JSON.stringify({ root: chosen }));
   });
 

@@ -414,6 +414,8 @@
   "setup_data_root_default": "既定はオフです。",
   "setup_data_root_choose": "フォルダを選ぶ",
   "setup_data_root_restart": "変更を反映するには、アプリを再起動してください。",
+  "setup_data_root_keys_not_copied": "API キーは選んだフォルダにコピーされていません。AI の設定で入力し直してください。古いキーは元の場所に残っています。",
+  "setup_data_root_copy_failed": "選んだフォルダへのアプリデータのコピーが {attempts} 回失敗しました（最後のエラー: {error}）。既定の場所を使っています。もう一度フォルダを選ぶと再試行します。",
   "setup_save_location_browser": "ブラウザ版: 文書はこのブラウザに下書きとして保存されます",
   "setup_autosave_heading": "自動保存",
   "setup_ai_embed_later": "この機能を初めて使うときに、後から導入できます。",

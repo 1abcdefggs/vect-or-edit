@@ -72,11 +72,11 @@ function isForbiddenRoot(root: string, forbidden: string[]): boolean {
 /** Failed copies a marker may record before the copy is no longer tried at start */
 export const MAX_COPY_ATTEMPTS = 3;
 
-type Marker = { root: string; attempts: number };
+type Marker = { root: string; attempts: number; lastError: string | null };
 
 /** The root the marker names, when it can be used: an existing folder outside every forbidden one */
 function readMarker(file: string, forbidden: string[]): Marker | null {
-  let parsed: { root?: unknown; attempts?: unknown };
+  let parsed: { root?: unknown; attempts?: unknown; lastError?: unknown };
   try {
     parsed = JSON.parse(fs.readFileSync(file, 'utf-8')) ?? {};
   } catch {
@@ -89,7 +89,8 @@ function readMarker(file: string, forbidden: string[]): Marker | null {
     return null;
   }
   const attempts = typeof parsed.attempts === 'number' && Number.isInteger(parsed.attempts) && parsed.attempts > 0 ? parsed.attempts : 0;
-  return { root, attempts };
+  const lastError = typeof parsed.lastError === 'string' ? parsed.lastError.slice(0, 200) : null;
+  return { root, attempts, lastError };
 }
 
 /** Writes the marker through a temporary file and a rename, so a reader never sees half a file */
@@ -204,11 +205,15 @@ const COPY_SKIP_TOP = new Set([
   'Cache', 'Code Cache', 'GPUCache', 'GPUPersistentCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'DawnCache',
   'Crashpad', 'logs', 'tmp', 'Service Worker', 'SingletonLock', 'SingletonCookie', 'SingletonSocket', 'lockfile',
   'DevToolsActivePort',
+  // API keys stay in the old place; the user enters them again (owner decision C6, option A)
+  'secrets',
 ]);
 
 /** Relative paths not copied: the marker belongs to the default place, the models are large and SR-06 moves them */
 const COPY_SKIP_REL = [path.join('config', DATA_LOCATION_FILE), path.join('config', UNINSTALL_LOCATION_FILE), path.join('Vector', 'EmbeddingModels')];
 const COPY_DONE_FILE = 'copy-done.json';
+/** Top-level folders left out on purpose that copy-done.json still lists, so the user can be told */
+const COPY_REPORT_TOP = new Set(['secrets']);
 /** Extra space kept free after the copy, on top of 10% of the data size */
 const COPY_MARGIN_BYTES = 50 * 1024 * 1024;
 
@@ -225,7 +230,10 @@ function listCopyFiles(base: string, dir = base, out: CopyList = { items: [], sk
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const abs = path.join(dir, entry.name);
     const rel = path.relative(base, abs);
-    if (skipForCopy(rel)) continue;
+    if (skipForCopy(rel)) {
+      if (COPY_REPORT_TOP.has(rel)) out.skipped.push(rel);
+      continue;
+    }
     if (entry.isDirectory()) {
       out.items.push({ rel, kind: 'dir', size: 0 });
       listCopyFiles(base, abs, out);
@@ -233,6 +241,21 @@ function listCopyFiles(base: string, dir = base, out: CopyList = { items: [], sk
     else out.skipped.push(rel);
   }
   return out;
+}
+
+/**
+ * True when the last copy into this folder left the API keys behind and none have been entered since:
+ * copy-done.json lists `secrets` and the secrets folder holds no file (read-only, for the settings page)
+ */
+export function apiKeysNeedReentry(): boolean {
+  try {
+    const done = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), COPY_DONE_FILE), 'utf-8'));
+    if (!Array.isArray(done.skippedPaths) || !done.skippedPaths.includes('secrets')) return false;
+    const dir = secretsDir();
+    return !fs.existsSync(dir) || fs.readdirSync(dir).length === 0;
+  } catch {
+    return false;
+  }
 }
 
 const HASH_CHUNK_BYTES = 1024 * 1024;
