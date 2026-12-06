@@ -37,11 +37,22 @@
   /* Settings page spacing: one value each. The page padding is the same on all four sides and above the nav list; the gap sits between cards (cards have no margin of their own) */
   --settings-page-pad: 16px;
   --settings-card-gap: 12px;
-  --settings-card-pad: 12px 16px;
+  /* Card padding, split so the card heading can pull out by exactly the same amount (it spans the card's inner width) */
+  --settings-card-pad-y: 12px;
+  --settings-card-pad-x: 16px;
   /* Settings page icons: one size, the size of the label beside them (card heading, nav entry, setting row).
      The tab icon is the exception: it keeps the shared 24px icon size */
   --settings-label-size: var(--fs-18);
   --settings-icon-size: var(--settings-label-size);
+  /* Card heading icon: one step larger than the heading text (owner decision, 2026-12-06), so the glyph reads as the same weight as the text */
+  --settings-card-icon-size: var(--fs-20);
+  /* On/off switch (.ui-switch and .toggle-switch): the height is the item name size; width, knob and travel follow from it.
+     Corners use --radius-sm. Header pills and the AutoSave menu keep their own size on purpose. */
+  --switch-height: var(--settings-label-size);
+  --switch-width: calc(var(--switch-height) * 1.8);
+  --switch-inset: 2px;
+  --switch-knob: calc(var(--switch-height) - 2 * var(--border-width, 1px) - 2 * var(--switch-inset));
+  --switch-travel: calc(var(--switch-width) - var(--switch-height));
   --label-transform: uppercase;
   --label-tracking: 0.04em;
   /* Button padding from the font size alone (golden ratio, em based): vertical 1/phi^3, horizontal 1/phi.

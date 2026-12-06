@@ -47,7 +47,7 @@ function markupCards(): Record<string, string[]> {
     const from = m.index ?? 0;
     const to = i + 1 < starts.length ? (starts[i + 1].index ?? end) : end;
     const block = html.slice(from, to);
-    result[m[1]] = [...block.matchAll(/<h4 data-card-heading[^>]*data-key="([^"]+)"/g)].map((h) => h[1]);
+    result[m[1]] = [...block.matchAll(/<h4 [^>]*data-card-heading[^>]*data-key="([^"]+)"/g)].map((h) => h[1]);
   });
   return result;
 }

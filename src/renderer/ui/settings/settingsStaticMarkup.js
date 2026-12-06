@@ -4,6 +4,8 @@
  * The string builders are pure (no DOM), so they can be checked without a window.
  */
 
+import { MENU_DROPDOWNS } from '../layout/menuDefinitions.js';
+
 const escapeAttr = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
 /** The icon and the title of a card heading (the h4 keeps its own element). */
@@ -91,7 +93,22 @@ export function renderStaticSettingsText(root = document) {
         : undefined
     });
   });
+  root.querySelectorAll('[data-menu-items]').forEach((el) => {
+    el.querySelector('.setting-desc')?.insertAdjacentHTML('afterend', menuItemListMarkup(el.dataset.menuItems));
+  });
   nameRowControls(root);
+}
+
+/**
+ * The items of one menu dropdown as a list: each item's name and its tip. The list is read from the definition the
+ * menu itself uses (menuDefinitions.js), so an item added there shows here too. Separators are left out.
+ */
+export function menuItemListMarkup(menu) {
+  const items = (MENU_DROPDOWNS[menu] ?? []).filter((item) => !item.separator);
+  return '<ul class="desc-list menu-item-list">'
+    + items.map((item) => `<li><span data-i18n="${escapeAttr(item.label)}"></span> — <span data-i18n="${escapeAttr(item.tip)}"></span>`
+      + `${item.settingsJump ? ` ${settingJumpMarkup({ key: 'setting_jump_display_language', text: '', ...item.settingsJump })}` : ''}</li>`).join('')
+    + '</ul>';
 }
 
 let labelSeq = 0;

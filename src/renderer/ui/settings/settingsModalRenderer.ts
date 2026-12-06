@@ -56,36 +56,28 @@ function attachVisibilityToggleToRow(item: SettingItemDef): void {
     lock.append(glyph, text);
     wrapper.appendChild(lock);
   } else {
-    // Shown and Hidden as two choices side by side: both words stay visible and the current one is filled
-    const group = document.createElement('div');
-    group.className = 'vis-segmented';
-    group.setAttribute('role', 'radiogroup');
-    group.setAttribute('data-ui-key', visKey);
-    if (labelEl) group.setAttribute('aria-labelledby', labelEl.id);
-    for (const isShown of [true, false]) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'vis-choice';
-      btn.setAttribute('role', 'radio');
-      const icon = document.createElement('span');
-      icon.className = 'material-symbols-outlined';
-      icon.ariaHidden = 'true';
-      const word = document.createElement('span');
-      word.className = 'vis-choice-word';
-      btn.append(icon, word);
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (settingsStore.isVisible(visKey) === isShown) return;
-        settingsStore.setVisibility(visKey, isShown);
-        paintVisChoices(group, isShown);
-        // Parts that other features lean on say what stopped being available, and how to get it back
-        if (!isShown && item.hideNoticeKey) showToast(`${t(item.hideNoticeKey)} ${t('hide_notice_restore')}`, 'warning');
-      });
-      group.appendChild(btn);
-    }
-    paintVisChoices(group, settingsStore.isVisible(visKey));
-    wrapper.appendChild(group);
+    // One eye button: the icon shows the state, the tooltip names the state and what a click does (owner decision, 2026-12-06)
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'vis-toggle';
+    btn.setAttribute('role', 'switch');
+    btn.setAttribute('data-ui-key', visKey);
+    if (labelEl) btn.setAttribute('aria-labelledby', labelEl.id);
+    const icon = document.createElement('span');
+    icon.className = 'material-symbols-outlined';
+    icon.ariaHidden = 'true';
+    btn.append(icon);
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const next = !settingsStore.isVisible(visKey);
+      settingsStore.setVisibility(visKey, next);
+      paintVisToggle(btn, next);
+      // Parts that other features lean on say what stopped being available, and how to get it back
+      if (!next && item.hideNoticeKey) showToast(`${t(item.hideNoticeKey)} ${t('hide_notice_restore')}`, 'warning');
+    });
+    paintVisToggle(btn, settingsStore.isVisible(visKey));
+    wrapper.appendChild(btn);
   }
 
   // Prepend wrapper to the setting row label area
@@ -97,20 +89,13 @@ function attachVisibilityToggleToRow(item: SettingItemDef): void {
   }
 }
 
-/** Writes the two Shown/Hidden choices: the current one is filled and marked, both keep their icon and word. */
-function paintVisChoices(group: HTMLElement, isVisible: boolean): void {
-  // The Shown choice is built first, so it is the first button of the group
-  group.querySelectorAll<HTMLButtonElement>('.vis-choice').forEach((btn, index) => {
-    const shown = index === 0;
-    const current = shown === isVisible;
-    btn.setAttribute('aria-checked', String(current));
-    btn.classList.toggle('is-current', current);
-    btn.title = t(shown ? 'tip_vis_show' : 'tip_vis_hide');
-    const icon = btn.querySelector('.material-symbols-outlined');
-    if (icon) icon.textContent = shown ? 'visibility' : 'visibility_off';
-    const word = btn.querySelector('.vis-choice-word');
-    if (word) word.textContent = t(shown ? 'vis_state_shown' : 'vis_state_hidden');
-  });
+/** Writes the eye button: icon and tooltip follow the current state. The tooltip is the state, then what a click does. */
+function paintVisToggle(btn: HTMLButtonElement, isVisible: boolean): void {
+  btn.setAttribute('aria-checked', String(isVisible));
+  const icon = btn.querySelector('.material-symbols-outlined');
+  if (icon) icon.textContent = isVisible ? 'visibility' : 'visibility_off';
+  // The tooltip names what a click does: 非表示 while shown, 表示 while hidden
+  btn.title = t(isVisible ? 'vis_state_hidden' : 'vis_state_shown');
 }
 
 function findTargetRowForItem(item: SettingItemDef): HTMLElement | null {
@@ -194,9 +179,9 @@ window.addEventListener('app:languageChanged', () => {
   document.querySelectorAll<HTMLElement>('[data-vis-group-heading]').forEach((el) => {
     el.textContent = t(`vis_group_${el.getAttribute('data-vis-group-heading')}`);
   });
-  // Shown/Hidden choices: the words and tooltips are written once at build time, so they are written again here
-  document.querySelectorAll<HTMLElement>('.vis-segmented[data-ui-key]').forEach((group) => {
-    paintVisChoices(group, settingsStore.isVisible(group.getAttribute('data-ui-key') as UiKey));
+  // Eye buttons: the icon and tooltip are written once at build time, so they are written again here
+  document.querySelectorAll<HTMLButtonElement>('.vis-toggle[data-ui-key]').forEach((btn) => {
+    paintVisToggle(btn, settingsStore.isVisible(btn.getAttribute('data-ui-key') as UiKey));
   });
   document.querySelectorAll<HTMLElement>('.vis-state-required').forEach((lock) => {
     lock.title = formatTipText('tip_vis_locked', t('tip_vis_locked'));

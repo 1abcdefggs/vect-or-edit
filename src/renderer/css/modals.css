@@ -227,30 +227,23 @@
   flex-shrink: 0;
 }
 
-/* The one sentence at the top of the settings page; the gear inside a sentence follows the text size */
-.settings-gear-intro {
-  margin: 0 0 var(--spacing-sm, 8px);
-  font-size: var(--fs-12);
-  line-height: 1.5;
-  color: var(--text-muted);
+/* A card heading kept for the nav, the jump links and the collapse control, but not drawn: the tab name already says it */
+.settings-card-heading-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-.settings-gear-intro .settings-key-icon,
+/* The gear inside a description follows the text size */
 .setting-desc .settings-key-icon {
   font-size: 1.2em;
   vertical-align: text-bottom;
-}
-
-/* The area sentence (S3): its own description box at the card-description size (--fs-15), like the Menu bar and THEME descriptions */
-.settings-tab-desc {
-  display: block;
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: var(--settings-note-bg);
-  font-size: var(--fs-15);
-  line-height: 1.5;
-  color: var(--text-muted);
 }
 
 .settings-tab-btn {
@@ -467,7 +460,7 @@
   background: rgba(15, 23, 42, 0.72);
   border: var(--border-width) solid var(--border-color, rgba(255, 255, 255, 0.08));
   border-radius: 10px;
-  padding: var(--settings-card-pad);
+  padding: var(--settings-card-pad-y) var(--settings-card-pad-x);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
@@ -482,7 +475,6 @@
   font-weight: 600;
   /* Accent is reserved for things you can select or operate; a heading is text. Exception (S5, owner decision): the heading icon uses the active colour; the heading text does not */
   color: var(--text-main);
-  border-bottom: var(--border-width) solid var(--border-color, rgba(255, 255, 255, 0.06));
   padding-bottom: var(--spacing-sm);
   display: flex;
   align-items: center;

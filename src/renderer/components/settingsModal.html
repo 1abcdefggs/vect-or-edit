@@ -21,7 +21,6 @@
         <span class="material-symbols-outlined">help</span><span class="settings-guide-label" data-i18n="settings_help_title">Help</span><span class="material-symbols-outlined settings-guide-arrow" aria-hidden="true">chevron_right</span>
       </button>
     </div>
-    <p id="settingsTabDesc" class="settings-tab-desc" data-i18n="tab_desc_appearance">Menu bar, theme and appearance mode, display language and zoom, save location and workspace.</p>
     <div class="settings-split">
     <nav class="settings-nav" aria-label="Settings sections">
         <div class="settings-search">
@@ -34,107 +33,42 @@
     </nav>
 
     <div class="modal-body settings-modal-body">
-      <!-- One sentence for the whole page: the tabs follow the window from top to bottom, each area has a gear to its tab. {gear} is drawn as the icon (core/gearToken.ts) -->
-      <p class="settings-gear-intro" data-i18n="settings_gear_intro">Settings follow the window from top to bottom: Title Bar, Editor, Sidebar, System. The {gear} in each area opens its tab.</p>
 
       <!-- Tab 1: Header (hdr) - what the title bar and its menus control -->
       <div id="tabAppearance" class="settings-tab-content active">
         <div class="settings-section-card">
+          <h4 class="settings-card-heading-hidden" data-card-heading data-icon="palette" data-key="grp_title_bar" data-text="Title bar"></h4>
+          <p class="card-section-desc" data-i18n="grp_title_bar_desc">The strip across the top of the window. From left to right: app name, menu bar, theme and appearance, display scale, and the settings and collapse buttons.</p>
+        </div>
+
+        <div class="settings-section-card">
+          <h4 data-card-heading data-icon="info" data-key="grp_app_name" data-text="App name and version"></h4>
+          <div data-setting-row data-vis-target="h_logo">
+            <div data-setting-text data-label-key="vis_h_logo" data-label-text="App name" data-desc-key="settings_app_name_desc" data-desc-text="Left end of the title bar"></div>
+          </div>
+        </div>
+
+        <div class="settings-section-card">
           <h4 data-card-heading data-icon="format_list_bulleted" data-key="grp_menu_bar" data-text="Menu bar"></h4>
           <p class="card-section-desc" data-i18n="grp_menu_bar_desc">Select which menus to display. Hidden menu functions remain accessible via keyboard shortcuts and toolbar buttons.</p>
-          <div data-setting-row data-vis-target="h_logo">
-            <div data-setting-text data-label-key="vis_h_logo" data-label-text="App name" data-desc-key="tip_menu_app_name" data-desc-text="App name and version"></div>
-          </div>
           <div data-setting-row data-vis-target="h_menu_file">
-            <div data-setting-text data-label-key="vis_h_menu_file" data-label-text="File" data-desc-key="tip_menu_file" data-desc-text="File
-New File, Open File, Open Workspace, Save As, Close Tab, Close All Tabs, Exit"></div>
+            <div data-setting-text data-label-key="vis_h_menu_file" data-label-text="File" data-desc-key="settings_menu_file_desc" data-desc-text="Create, open, save and close documents and workspaces; quit the app" data-menu-items="menuDropdownFile" data-jump-key="setting_jump_workspace_files" data-jump-text="Save location and workspace settings" data-jump-tab="tabAppearance" data-jump-card="grp_workspace_files"></div>
           </div>
           <div data-setting-row data-vis-target="h_menu_edit">
-            <div data-setting-text data-label-key="vis_h_menu_edit" data-label-text="Edit" data-desc-key="tip_menu_edit" data-desc-text="Edit
-Undo, Redo, Cut, Copy, Paste, Select All"></div>
+            <div data-setting-text data-label-key="vis_h_menu_edit" data-label-text="Edit" data-desc-key="settings_menu_edit_desc" data-desc-text="Undo, redo and the clipboard for the document" data-menu-items="menuDropdownEdit"></div>
           </div>
           <div data-setting-row data-vis-target="h_menu_view">
-            <div data-setting-text data-label-key="vis_h_menu_view" data-label-text="View" data-desc-key="tip_menu_view" data-desc-text="View
-Toggle Suggest Sidebar, Toggle System Logs, Zoom In, Zoom Out, Reset Zoom, Toggle Theme, Toggle Language"></div>
+            <div data-setting-text data-label-key="vis_h_menu_view" data-label-text="View" data-desc-key="settings_menu_view_desc" data-desc-text="The sidebar and log panel, zoom, theme and language" data-menu-items="menuDropdownView"></div>
           </div>
           <div data-setting-row data-vis-target="h_menu_window">
-            <div data-setting-text data-label-key="vis_h_menu_window" data-label-text="Window" data-desc-key="tip_menu_window" data-desc-text="Window
-Minimize, Maximize, Close"></div>
+            <div data-setting-text data-label-key="vis_h_menu_window" data-label-text="Window" data-desc-key="settings_menu_window_desc" data-desc-text="Minimize, maximize and close the window" data-menu-items="menuDropdownWindow"></div>
           </div>
           <div data-setting-row data-vis-target="h_menu_help">
-            <div data-setting-text data-label-key="vis_h_menu_help" data-label-text="Help" data-desc-key="tip_menu_help" data-desc-text="Help
-First-run Setup, Preferences & Settings, Documentation"></div>
+            <div data-setting-text data-label-key="vis_h_menu_help" data-label-text="Help" data-desc-key="settings_menu_help_desc" data-desc-text="The first-run setup again and the documentation" data-menu-items="menuDropdownHelp"></div>
           </div>
           <div data-setting-row data-vis-target="h_menu_about">
             <div data-setting-text data-label-key="vis_h_menu_about" data-label-text="About" data-desc-key="tip_menu_about" data-desc-text="Show the version and project details"></div>
           </div>
-        </div>
-
-        <div class="settings-section-card">
-          <h4 data-card-heading data-icon="palette" data-key="common_theme" data-text="Theme"></h4>
-          <p class="card-section-desc" data-i18n="common_theme_section_desc">Configure the colour scheme and theme. The theme shows its light or dark face depending on the appearance mode.</p>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="color_mode_label" data-label-text="Appearance" data-desc-key="color_mode_desc" data-desc-text="Match system, light or dark. The theme shows its light or dark face."></div>
-            <select id="modalColorModeSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_color_mode"></select>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="common_theme" data-label-text="Color Theme" data-desc-key="setting_theme_desc" data-desc-text="Switch color palette and titlebar theme."></div>
-            <div id="modalThemeCards" class="theme-card-grid settings-theme-cards" data-i18n-title="tip_set_theme"></div>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="overlay_color_label" data-label-text="Popup colour" data-desc-key="overlay_color_desc" data-desc-text="Colour of the popups that appear when you select text (copy and paste), the right-click menu, and the tooltip shown when you hover over a button. Invert shows them on a dark surface in light mode and a light surface in dark mode, so they stand out from the window."></div>
-            <div id="modalOverlayColorCards" class="settings-theme-cards popup-color-cards" role="group" data-i18n-aria="overlay_color_label"></div>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="tooltip_on_label" data-label-text="Tooltips" data-desc-key="tooltip_on_desc" data-desc-text="Show the tooltip when you hover over a button, with no delay. Off uses the standard tooltip of the system instead." data-reason-id="tooltipOffReason" data-reason-ui="set:tooltip-off-reason" data-reason-key="tooltip_off_reason" data-reason-text="Not available while Tooltips is off, because the system's standard tooltip is used."></div>
-            <select id="modalTooltipEnabledSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_tooltip_on">
-              <option value="on" data-i18n="opt_toggle_on">On</option>
-              <option value="off" data-i18n="opt_toggle_off">Off</option>
-            </select>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="tooltip_width_label" data-label-text="Tooltip width" data-desc-key="tooltip_width_desc" data-desc-text="Line length of the tooltip shown when you hover over a button. Short wraps long text onto two lines; Long lets a line run wider."></div>
-            <select id="modalTooltipWidthSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_tooltip_width">
-              <option value="short" data-i18n="tooltip_width_short">Short (2 lines)</option>
-              <option value="long" data-i18n="tooltip_width_long">Long</option>
-            </select>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="scrollbar_scale_label" data-label-text="Scrollbar size" data-desc-key="scrollbar_scale_desc" data-desc-text="Width of the scrollbars. A wide bar shows that content is hidden."></div>
-            <select id="modalScrollbarScaleSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_scrollbar_scale">
-              <option value="3" data-i18n="scrollbar_scale_3">3x (default)</option>
-              <option value="2" data-i18n="scrollbar_scale_2">2x</option>
-              <option value="1" data-i18n="scrollbar_scale_1">1x</option>
-              <option value="0.5" data-i18n="scrollbar_scale_05">0.5x</option>
-            </select>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="scrollbar_active_label" data-label-text="Active scrollbar colour" data-desc-key="scrollbar_active_desc" data-desc-text="Colour the scrollbar thumb with the accent colour, so it stands out. Off uses a neutral grey."></div>
-            <select id="modalScrollbarActiveSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_scrollbar_active">
-              <option value="on" data-i18n="scrollbar_active_on">On (default)</option>
-              <option value="off" data-i18n="scrollbar_active_off">Off</option>
-            </select>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="tooltip_gap_label" data-label-text="Tooltip distance" data-desc-key="tooltip_gap_desc" data-desc-text="Distance between the pointer and the tooltip shown when you hover over a button. Near keeps the tooltip close to the pointer; Far moves it away from the pointer."></div>
-            <select id="modalTooltipGapSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_tooltip_gap">
-              <option value="near" data-i18n="tooltip_gap_near">Near</option>
-              <option value="standard" data-i18n="tooltip_gap_standard" selected>Standard</option>
-              <option value="far" data-i18n="tooltip_gap_far">Far</option>
-            </select>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="setting_confirm_close" data-label-text="Confirm before closing" data-desc-key="setting_confirm_close_desc" data-desc-text="Ask first when you close something with ×, so a stray click cannot close it. Tabs with unsaved changes are always asked about."></div>
-            <select id="modalConfirmCloseSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_confirm_close">
-              <option value="on" selected data-i18n="opt_confirm_close_on">Ask first (recommended)</option>
-              <option value="off" data-i18n="opt_confirm_close_off">Close at once</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="settings-section-card">
-          <h4 data-card-heading data-icon="zoom_in" data-key="monaco_group_display" data-text="Display"></h4>
-          <p class="card-section-desc" data-i18n="monaco_group_display_desc">Adjust display language and overall UI size.</p>
           <div data-setting-row>
             <div data-setting-text data-label-key="common_language" data-label-text="Display language" data-desc-key="setting_language_desc" data-desc-text="Choose the display language. The screen switches at once."
               data-jump-key="setting_language_log_jump" data-jump-text="The log language is set apart: System log" data-jump-tab="tabSystem" data-jump-card="settings_group_logs"></div>
@@ -142,34 +76,6 @@ First-run Setup, Preferences & Settings, Documentation"></div>
               <option value="en" data-i18n="lang_en">English (EN)</option>
               <option value="ja" data-i18n="lang_ja">Japanese (JA)</option>
             </select>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="setting_ui_scaling" data-label-text="UI Scaling (Zoom)" data-desc-key="setting_ui_scaling_desc" data-desc-text="Adjust the overall size of the application UI."></div>
-            <div class="zoom-slider-control">
-              <input id="modalZoomSlider" class="header-zoom-slider" type="range" min="0.5" max="3" step="0.1" value="1"
-                data-i18n-title="tip_set_zoom" data-i18n-aria="setting_ui_scaling" data-ui-control="slider">
-              <span id="modalZoomPercent" class="header-zoom-text">100%</span>
-            </div>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="key_tone_label" data-label-text="Settings icon colour" data-icon="settings" data-desc-key="key_tone_desc" data-desc-text="The colour of the gear icons that open settings. Inverse stands out from the accent colour; Accent uses the accent colour itself."></div>
-            <div id="modalKeyTonePicker" class="key-tone-picker" role="radiogroup" data-i18n-aria="key_tone_label" aria-label="Settings icon colour">
-              <div class="key-tone-options">
-                <button type="button" class="key-tone-option" role="radio" aria-checked="false" data-tone="inverse" data-i18n-title="tip_set_key_tone">
-                  <span class="material-symbols-outlined key-tone-gear" data-tone="inverse" aria-hidden="true">settings</span><span data-i18n="key_tone_inverse">Inverse of accent</span>
-                </button>
-                <button type="button" class="key-tone-option" role="radio" aria-checked="false" data-tone="accent" data-i18n-title="tip_set_key_tone">
-                  <span class="material-symbols-outlined key-tone-gear" data-tone="accent" aria-hidden="true">settings</span><span data-i18n="key_tone_accent">Accent</span>
-                </button>
-              </div>
-              <!-- The gears as they are applied now, in each area: the same colour as the real gears -->
-              <ul class="key-tone-areas" aria-label="Areas">
-                <li><span class="material-symbols-outlined settings-key-icon" aria-hidden="true">settings</span><span data-i18n="key_tone_area_header">Title Bar</span></li>
-                <li><span class="material-symbols-outlined settings-key-icon" aria-hidden="true">settings</span><span data-i18n="key_tone_area_editor">Editor</span></li>
-                <li><span class="material-symbols-outlined settings-key-icon" aria-hidden="true">settings</span><span data-i18n="key_tone_area_sidebar">Sidebar</span></li>
-                <li><span class="material-symbols-outlined settings-key-icon" aria-hidden="true">settings</span><span data-i18n="key_tone_area_log">Log panel</span></li>
-              </ul>
-            </div>
           </div>
         </div>
 
@@ -229,10 +135,138 @@ First-run Setup, Preferences & Settings, Documentation"></div>
             </div>
           </div>
         </div>
+        <div class="settings-section-card">
+          <h4 data-card-heading data-icon="palette" data-key="common_theme" data-text="Theme"></h4>
+          <p class="card-section-desc" data-i18n="common_theme_section_desc">Configure the colour scheme and theme. The theme shows its light or dark face depending on the appearance mode.</p>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="color_mode_label" data-label-text="Appearance" data-desc-key="color_mode_desc" data-desc-text="Match system, light or dark. The theme shows its light or dark face."></div>
+            <select id="modalColorModeSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_color_mode"></select>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="common_theme" data-label-text="Color Theme" data-desc-key="setting_theme_desc" data-desc-text="Switch color palette and titlebar theme."></div>
+            <div id="modalThemeCards" class="theme-card-grid settings-theme-cards" data-i18n-title="tip_set_theme"></div>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="overlay_color_label" data-label-text="Popup colour" data-desc-key="overlay_color_desc" data-desc-text="Colour of the popups that appear when you select text (copy and paste), the right-click menu, and the tooltip shown when you hover over a button. Invert shows them on a dark surface in light mode and a light surface in dark mode, so they stand out from the window."></div>
+            <div id="modalOverlayColorCards" class="settings-theme-cards popup-color-cards" role="group" data-i18n-aria="overlay_color_label"></div>
+          </div>
+          <div class="tooltip-group" id="tooltipGroup">
+            <div class="tooltip-sample" aria-hidden="true">
+              <button type="button" class="tooltip-sample-target" tabindex="-1" data-tip-exempt="a sample, it does nothing" data-i18n="tooltip_sample_target">Button</button>
+              <div class="instant-tooltip tooltip-sample-tip" data-i18n="tooltip_sample_text">Shown when you hover over a button. Long text wraps onto two lines.</div>
+            </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="tooltip_on_label" data-label-text="Tooltips" data-desc-key="tooltip_on_desc" data-desc-text="Show the tooltip when you hover over a button, with no delay. Off uses the standard tooltip of the system instead." data-reason-id="tooltipOffReason" data-reason-ui="set:tooltip-off-reason" data-reason-key="tooltip_off_reason" data-reason-text="Not available while Tooltips is off, because the system's standard tooltip is used."></div>
+            <select id="modalTooltipEnabledSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_tooltip_on">
+              <option value="on" data-i18n="opt_toggle_on">On</option>
+              <option value="off" data-i18n="opt_toggle_off">Off</option>
+            </select>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="tooltip_width_label" data-label-text="Tooltip width" data-desc-key="tooltip_width_desc" data-desc-text="Line length of the tooltip shown when you hover over a button. Short wraps long text onto two lines; Long lets a line run wider."></div>
+            <select id="modalTooltipWidthSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_tooltip_width">
+              <option value="short" data-i18n="tooltip_width_short">Short (2 lines)</option>
+              <option value="long" data-i18n="tooltip_width_long">Long</option>
+            </select>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="tooltip_gap_label" data-label-text="Tooltip distance" data-desc-key="tooltip_gap_desc" data-desc-text="Distance between the pointer and the tooltip shown when you hover over a button. Near keeps the tooltip close to the pointer; Far moves it away from the pointer."></div>
+            <select id="modalTooltipGapSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_tooltip_gap">
+              <option value="near" data-i18n="tooltip_gap_near">Near</option>
+              <option value="standard" data-i18n="tooltip_gap_standard" selected>Standard</option>
+              <option value="far" data-i18n="tooltip_gap_far">Far</option>
+            </select>
+          </div>
+          </div>
+        </div>
+
+        <div class="settings-section-card">
+          <h4 data-card-heading data-icon="zoom_in" data-key="monaco_group_display" data-text="Display zoom"></h4>
+          <p class="card-section-desc" data-i18n="monaco_group_display_desc">Adjust display language and overall UI size.</p>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="setting_ui_scaling" data-label-text="UI Scaling (Zoom)" data-desc-key="setting_ui_scaling_desc" data-desc-text="Adjust the overall size of the application UI."></div>
+            <div class="zoom-slider-control">
+              <input id="modalZoomSlider" class="header-zoom-slider" type="range" min="0.5" max="3" step="0.1" value="1"
+                data-i18n-title="tip_set_zoom" data-i18n-aria="setting_ui_scaling" data-ui-control="slider">
+              <span id="modalZoomPercent" class="header-zoom-text">100%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section-card">
+          <h4 data-card-heading data-icon="settings" data-key="grp_settings_gear" data-text="Settings button"></h4>
+          <p class="card-section-desc" data-i18n="grp_settings_gear_desc">The gear at the right end of the title bar opens the settings. Its colour is chosen below.</p>
+          <div data-setting-row data-vis-target="h_settings_btn" data-ui-key="hdr:settings-btn">
+            <div data-setting-text data-label-key="vis_h_settings_btn" data-label-text="Settings button (header gear)" data-desc-key="vis_desc_h_settings_btn" data-desc-text="Show or hide the gear at the right end of the title bar."></div>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="key_tone_label" data-label-text="Settings icon colour" data-icon="settings" data-desc-key="key_tone_desc" data-desc-text="The colour of the gear icons that open settings. Inverse stands out from the accent colour; Accent uses the accent colour itself."></div>
+            <div id="modalKeyTonePicker" class="key-tone-picker" role="radiogroup" data-i18n-aria="key_tone_label" aria-label="Settings icon colour">
+              <div class="key-tone-options">
+                <button type="button" class="key-tone-option" role="radio" aria-checked="false" data-tone="inverse" data-i18n-title="tip_set_key_tone">
+                  <span class="material-symbols-outlined key-tone-gear" data-tone="inverse" aria-hidden="true">settings</span><span data-i18n="key_tone_inverse">Inverse of accent</span>
+                </button>
+                <button type="button" class="key-tone-option" role="radio" aria-checked="false" data-tone="accent" data-i18n-title="tip_set_key_tone">
+                  <span class="material-symbols-outlined key-tone-gear" data-tone="accent" aria-hidden="true">settings</span><span data-i18n="key_tone_accent">Accent</span>
+                </button>
+              </div>
+              <!-- The gears as they are applied now, in each area: the same colour as the real gears -->
+              <ul class="key-tone-areas" aria-label="Areas">
+                <li><span class="material-symbols-outlined settings-key-icon" aria-hidden="true">settings</span><span data-i18n="key_tone_area_header">Title Bar</span></li>
+                <li><span class="material-symbols-outlined settings-key-icon" aria-hidden="true">settings</span><span data-i18n="key_tone_area_editor">Editor</span></li>
+                <li><span class="material-symbols-outlined settings-key-icon" aria-hidden="true">settings</span><span data-i18n="key_tone_area_sidebar">Sidebar</span></li>
+                <li><span class="material-symbols-outlined settings-key-icon" aria-hidden="true">settings</span><span data-i18n="key_tone_area_log">Log panel</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section-card">
+          <h4 data-card-heading data-icon="visibility" data-key="grp_header_collapse" data-text="Collapse button"></h4>
+          <p class="card-section-desc" data-i18n="grp_header_collapse_desc">Collapses the title bar to a thin strip.</p>
+          <div data-setting-row data-vis-target="h_minimize_btn">
+            <div data-setting-text data-label-key="vis_h_minimize_btn" data-label-text="Collapse button (title bar)" data-desc-key="vis_desc_h_minimize_btn" data-desc-text="Show or hide the button that collapses the title bar."></div>
+          </div>
+        </div>
+
+        <div class="settings-section-card">
+          <h4 data-card-heading data-icon="zoom_in" data-key="grp_other_display" data-text="Other display settings"></h4>
+          <p class="card-section-desc" data-i18n="grp_other_display_desc">Scrollbars, and whether closing asks first.</p>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="scrollbar_scale_label" data-label-text="Scrollbar size" data-desc-key="scrollbar_scale_desc" data-desc-text="Width of the scrollbars. A wide bar shows that content is hidden."></div>
+            <select id="modalScrollbarScaleSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_scrollbar_scale">
+              <option value="3" data-i18n="scrollbar_scale_3">3x (default)</option>
+              <option value="2" data-i18n="scrollbar_scale_2">2x</option>
+              <option value="1" data-i18n="scrollbar_scale_1">1x</option>
+              <option value="0.5" data-i18n="scrollbar_scale_05">0.5x</option>
+            </select>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="scrollbar_active_label" data-label-text="Active scrollbar colour" data-desc-key="scrollbar_active_desc" data-desc-text="Colour the scrollbar thumb with the accent colour, so it stands out. Off uses a neutral grey."></div>
+            <select id="modalScrollbarActiveSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_scrollbar_active">
+              <option value="on" data-i18n="scrollbar_active_on">On (default)</option>
+              <option value="off" data-i18n="scrollbar_active_off">Off</option>
+            </select>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="setting_confirm_close" data-label-text="Confirm before closing" data-desc-key="setting_confirm_close_desc" data-desc-text="Ask first when you close something with ×, so a stray click cannot close it. Tabs with unsaved changes are always asked about."></div>
+            <select id="modalConfirmCloseSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_confirm_close">
+              <option value="on" selected data-i18n="opt_confirm_close_on">Ask first (recommended)</option>
+              <option value="off" data-i18n="opt_confirm_close_off">Close at once</option>
+            </select>
+          </div>
+        </div>
+
+
       </div>
 
       <!-- Tab 2: Editor (edt) - text, toolbar, documents and the LLM chat -->
       <div id="tabEditor" class="settings-tab-content">
+        <div class="settings-section-card">
+          <h4 class="settings-card-heading-hidden" data-card-heading data-icon="edit_note" data-key="grp_area_editor" data-text="Editor"></h4>
+          <p class="card-section-desc" data-i18n="grp_area_editor_desc">Font, font size, line height, writing view (word wrap, line numbers, whitespace), editor background and text colour, document format and auto-save</p>
+        </div>
+
         <div class="settings-section-card">
           <h4 data-card-heading data-icon="save" data-key="autosave_menu_item" data-text="Autosave"></h4>
           <div data-setting-row>
@@ -588,6 +622,11 @@ First-run Setup, Preferences & Settings, Documentation"></div>
       <!-- Tab 3: Sidebar (sbr) - embedding, knowledge search and validation -->
       <div id="tabAiSearch" class="settings-tab-content">
         <div class="settings-section-card">
+          <h4 class="settings-card-heading-hidden" data-card-heading data-icon="right_panel_close" data-key="grp_area_sidebar" data-text="Sidebar"></h4>
+          <p class="card-section-desc" data-i18n="grp_area_sidebar_desc">Embedding model (local vector search), knowledge slots, LLM (Gemini, OpenAI, Claude) connection and model selection, AI processing structure</p>
+        </div>
+
+        <div class="settings-section-card">
           <!-- The three controls at the top of the right panel, in the panel's order: panel button, embedding switch, gear -->
           <h4 data-card-heading data-icon="right_panel_close" data-key="grp_sidebar_top" data-text="Panel top"></h4>
           <div data-setting-row data-vis-target="sb_panel_toggle">
@@ -825,6 +864,11 @@ First-run Setup, Preferences & Settings, Documentation"></div>
 
       <!-- Tab 4: System (sys) - closing, log, parts of the window and maintenance -->
       <div id="tabSystem" class="settings-tab-content">
+        <div class="settings-section-card">
+          <h4 class="settings-card-heading-hidden" data-card-heading data-icon="tune" data-key="grp_area_system" data-text="System"></h4>
+          <p class="card-section-desc" data-i18n="grp_area_system_desc">System log display, saving and past sessions, show or hide parts of the window, reload, restart and reset the application</p>
+        </div>
+
         <!-- AI control center: the state of the embedding and the LLM together (moved from the Sidebar tab) -->
         <section class="ai-control-overview" aria-label="AI system status" data-i18n-aria="aria_ai_status">
           <div class="ai-overview-heading">
