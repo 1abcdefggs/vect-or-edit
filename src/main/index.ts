@@ -6,7 +6,7 @@
 import { mainT } from './i18n';
 import { app, BrowserWindow, shell, dialog, session } from 'electron';
 import { getStartupStatus } from './startupStatus';
-import { listStoragePlaces, openStoragePlace, chooseSettingsPlace, resetSettingsPlace } from './storagePlaces';
+import { listStoragePlaces, openStoragePlace, chooseSettingsPlace, resetSettingsPlace, chooseDataRootPlace, resetDataRootPlace, applyDataRootPlace, cancelDataRootPlace, dataRootState } from './storagePlaces';
 import { handleTrusted, installPermissionPolicy } from './ipcSecurity';
 
 import path from 'node:path';
@@ -115,6 +115,11 @@ if (!gotTheLock) {
     handleTrusted('storage:openPlace', (_event, key) => openStoragePlace(key));
     handleTrusted('storage:chooseSettingsPlace', () => chooseSettingsPlace(getMainWindow()));
     handleTrusted('storage:resetSettingsPlace', () => resetSettingsPlace());
+    handleTrusted('storage:chooseDataRoot', () => chooseDataRootPlace(getMainWindow()));
+    handleTrusted('storage:resetDataRoot', () => resetDataRootPlace());
+    handleTrusted('storage:applyDataRoot', () => applyDataRootPlace());
+    handleTrusted('storage:cancelDataRoot', () => cancelDataRootPlace());
+    handleTrusted('storage:dataRootState', () => dataRootState());
     handleTrusted('app:requestLogBacklog', () => exportLogBacklog());
     handleTrusted('logs:append', (_event, entries) => appendToCurrentSession(entries));
     handleTrusted('logs:saveSnapshot', (_event, entries) => saveSnapshot(entries));

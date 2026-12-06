@@ -80,6 +80,16 @@
           </div>
         </div>
 
+        <div class="first-run-setting" data-data-root-setting>
+          <span id="setupDataRootLabel" class="first-run-setting-text" data-i18n="setup_data_root_label">Keep app data and documents in one folder</span>
+          <span class="toggle-switch-group" data-toggle-switch data-id="toggleSetupDataRoot" data-labelledby="setupDataRootLabel"></span>
+        </div>
+        <p class="first-run-hint" data-i18n="setup_data_root_desc">Off: app data stays in the default place.</p>
+        <p class="first-run-hint" data-i18n="setup_data_root_default">Default: Off.</p>
+        <button id="btnSetupDataRootChoose" class="btn first-run-btn" type="button" hidden data-i18n-title="tip_change_save_location"><span class="material-symbols-outlined" aria-hidden="true">folder_open</span><span data-i18n="setup_data_root_choose">Choose a folder</span></button>
+        <p id="setupDataRootPath" class="first-run-path-text"></p>
+        <p id="setupDataRootRestart" class="first-run-hint" data-i18n="setup_data_root_restart" hidden>Restart the app to apply the change.</p>
+
         <pre id="setupSaveTree" class="startup-tree setup-save-tree" aria-hidden="true"></pre>
 
         <hr class="first-run-divider">

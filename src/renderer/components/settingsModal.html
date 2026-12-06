@@ -197,6 +197,16 @@ First-run Setup, Preferences & Settings, Documentation"></div>
               </button>
             </div>
           </div>
+          <div data-setting-row data-data-root-setting>
+            <div data-setting-text data-label-key="setup_data_root_label" data-label-text="Keep app data and documents in one folder" data-desc-key="setup_data_root_desc" data-desc-text="Off: app data stays in the default place."></div>
+            <span id="settingsDataRootLabel" hidden data-i18n="setup_data_root_label">Keep app data and documents in one folder</span>
+            <div class="setting-actions">
+              <span class="toggle-switch-group" data-toggle-switch data-id="toggleSettingsDataRoot" data-labelledby="settingsDataRootLabel" data-tip="tip_change_save_location"></span>
+              <button id="btnSettingsDataRootChoose" class="settings-btn" type="button" hidden data-i18n-title="tip_change_save_location"><span data-i18n="setup_data_root_choose">Choose a folder</span></button>
+            </div>
+            <div id="settingsDataRootPath" class="setting-desc setting-path"></div>
+            <div id="settingsDataRootRestart" class="setting-desc" data-i18n="setup_data_root_restart" hidden>Restart the app to apply the change.</div>
+          </div>
           <div data-setting-row>
             <div data-setting-text data-label-key="setting_earlier_documents" data-label-text="Files outside working folders" data-desc-key="setting_earlier_documents_desc" data-desc-text="Move files at the top of the save folder into a working folder. Nothing is deleted."></div>
             <div class="setting-actions">

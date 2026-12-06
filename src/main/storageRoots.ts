@@ -81,6 +81,10 @@ function useDataFolder(root: string): boolean {
  * Points userData at the layer 2 root. Call once at the start of the main process, before app ready
  * and before the single instance lock (the lock belongs to userData).
  */
+/** Where the marker is kept, remembered before userData moves (the default userData path is lost after setPath). */
+let markerFile: string | null = null;
+let markerForbidden: string[] = [];
+
 export function applyStorageRoots(): void {
   const defaultData = app.getPath('userData');
   const portableRoot = findPortableRoot();
@@ -89,14 +93,50 @@ export function applyStorageRoots(): void {
   let marked: string | null;
   if (portableRoot) {
     const data = path.join(portableRoot, DATA_DIRNAME);
-    marked = readMarker(path.join(data, DATA_LOCATION_FILE), [data, path.join(portableRoot, APP_DIRNAME)]);
+    markerFile = path.join(data, DATA_LOCATION_FILE);
+    markerForbidden = [data, path.join(portableRoot, APP_DIRNAME)];
   } else {
-    marked = readMarker(path.join(defaultData, 'config', DATA_LOCATION_FILE), [defaultData, path.dirname(app.getPath('exe'))]);
+    markerFile = path.join(defaultData, 'config', DATA_LOCATION_FILE);
+    markerForbidden = [defaultData, path.dirname(app.getPath('exe'))];
   }
+  marked = readMarker(markerFile, markerForbidden);
   chosenRoot = [marked, portableRoot].find((root): root is string => root !== null && useDataFolder(root)) ?? null;
   if (marked && chosenRoot === marked) {
     console.warn('[storage] Using the chosen data folder. Nothing is copied from the previous one (keys, settings, browser storage):', dataRoot());
   }
+}
+
+export type DataLocationProblem = 'not-absolute' | 'not-folder' | 'inside-app' | 'not-writable' | 'no-marker-place';
+
+/**
+ * Writes the marker that the next start reads (a change takes effect after a restart). null removes it, which
+ * returns the app to the default places. The folder must be absolute, exist, sit outside the app folders, and
+ * accept a write into its Data subfolder. Nothing is copied here.
+ */
+export function writeDataLocation(root: string | null): { ok: true } | { ok: false; problem: DataLocationProblem } {
+  if (!markerFile) return { ok: false, problem: 'no-marker-place' };
+  if (root === null) {
+    fs.rmSync(markerFile, { force: true });
+    return { ok: true };
+  }
+  if (!path.isAbsolute(root)) return { ok: false, problem: 'not-absolute' };
+  if (!isDirectory(root)) return { ok: false, problem: 'not-folder' };
+  if (markerForbidden.some((dir) => isInside(root, dir))) return { ok: false, problem: 'inside-app' };
+  try {
+    const probe = path.join(root, DATA_DIRNAME);
+    fs.mkdirSync(probe, { recursive: true });
+    fs.rmdirSync(fs.mkdtempSync(path.join(probe, '.probe-')));
+  } catch {
+    return { ok: false, problem: 'not-writable' };
+  }
+  try {
+    fs.mkdirSync(path.dirname(markerFile), { recursive: true });
+    fs.writeFileSync(`${markerFile}.tmp`, JSON.stringify({ root }), 'utf-8');
+    fs.renameSync(`${markerFile}.tmp`, markerFile);
+  } catch {
+    return { ok: false, problem: 'not-writable' };
+  }
+  return { ok: true };
 }
 
 /** Empties <layer 2>/tmp and makes it TMP and TEMP. Call only in the instance that holds the single instance lock. */
@@ -121,6 +161,9 @@ export function prepareTempDir(): void {
   process.env.TMP = dir;
   process.env.TEMP = dir;
 }
+
+/** The app data root in use now (null: the default places). A marker written in this run takes effect at the next start. */
+export const activeDataRoot = (): string | null => chosenRoot;
 
 export const installMode = (): 'installed' | 'portable' => (portable ? 'portable' : 'installed');
 

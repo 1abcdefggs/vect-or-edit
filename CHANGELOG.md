@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Setup step 2 and the settings page offer "Keep app data and documents in one folder" (off by default). Choosing a folder writes a location marker that applies after a restart; existing data is not moved.
+
+### Changed
+
+- The settings restart button now runs the same before-exit tasks as Exit, so drafts and logs are saved before the app restarts.
+
 ## [0.3.140] - 2026-12-06
 
 ### Added

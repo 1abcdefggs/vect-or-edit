@@ -31,6 +31,7 @@ import { FONT_SIZE_MAX, FONT_SIZE_MIN, showFontSize } from './fontSizeOptions.js
 import { normalizeTone } from '../../editor/core/editorTonePairs.js';
 import { clearApiKeyFor, isApiKeyConfigured, refreshApiKeyStatus, saveApiKey } from '../../core/apiKeyStore.js';
 import { bindSaveLocationControls } from './saveLocation.js';
+import { bindDataRootChoice } from '../ai/dataRootChoice.js';
 import { getDefaultDocumentFormat, getDefaultNameTokens } from '../../editor/tabs/tabState.js';
 import { confirmClose } from '../notifications/closeGuard.js';
 import { showConfirmModal, showChoiceModal } from '../notifications/confirmModal.js';
@@ -248,6 +249,8 @@ export function initSettings(updateEditorCb) {
 
   // Init Embedding Source Selector (idempotent – safe to call on every modal open)
   initEmbeddingSourceController();
+
+  void bindSettingsDataRoot();
 
   bindSaveLocationControls({
     pathEl: document.getElementById('settingsSaveLocationPath'),
@@ -1817,7 +1820,12 @@ export function initSettings(updateEditorCb) {
         cancelText: t('common_cancel'),
         type: 'warning'
       });
-      if (confirmed) window.engineAPI.restartApp();
+      if (!confirmed) return;
+      // Same as Exit: listeners (drafts, logs) finish their writes before the process restarts
+      const exit = { tasks: [] };
+      window.dispatchEvent(new CustomEvent('app:beforeExit', { detail: exit }));
+      await Promise.allSettled(exit.tasks);
+      window.engineAPI.restartApp();
     });
   }
 
@@ -1840,4 +1848,34 @@ export function getFontFamily() {
 
 export function getFontSize() {
   return parseInt(document.getElementById('fontSizeSelect')?.value || readStorage(STORAGE_KEYS.FONT_SIZE) || String(DEFAULTS.FONT_SIZE), 10);
+}
+
+/**
+ * The data folder choice on the settings page (SR-08). Changes are written at once and take effect after a restart.
+ * The row stays hidden when the settings are opened without the main process (browser preview).
+ */
+async function bindSettingsDataRoot() {
+  const api = window.engineAPI;
+  const row = document.querySelector('[data-data-root-setting]');
+  if (!row || !api?.chooseDataRoot) {
+    row?.setAttribute('hidden', '');
+    return;
+  }
+  const [status, state] = await Promise.all([
+    api.getStartupStatus?.().catch(() => null),
+    api.dataRootState?.().catch(() => null),
+  ]);
+  bindDataRootChoice({
+    api,
+    installMode: status?.installMode === 'portable' ? 'portable' : 'installed',
+    switchEl: document.getElementById('toggleSettingsDataRoot'),
+    chooseBtn: document.getElementById('btnSettingsDataRootChoose'),
+    pathEl: document.getElementById('settingsDataRootPath'),
+    restartEl: document.getElementById('settingsDataRootRestart'),
+    active: state?.active ?? null,
+    applyNow: true,
+    onApplied: (res) => {
+      if (res && !res.ok) showToast(t('save_location_failed'), 'error');
+    },
+  });
 }

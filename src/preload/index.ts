@@ -140,6 +140,11 @@ const engineAPI: EngineAPI = {
   openStoragePlace: (key: string) => ipcRenderer.invoke('storage:openPlace', key),
   chooseSettingsPlace: () => ipcRenderer.invoke('storage:chooseSettingsPlace'),
   resetSettingsPlace: () => ipcRenderer.invoke('storage:resetSettingsPlace'),
+  chooseDataRoot: () => ipcRenderer.invoke('storage:chooseDataRoot'),
+  resetDataRoot: () => ipcRenderer.invoke('storage:resetDataRoot'),
+  applyDataRoot: () => ipcRenderer.invoke('storage:applyDataRoot'),
+  cancelDataRoot: () => ipcRenderer.invoke('storage:cancelDataRoot'),
+  dataRootState: () => ipcRenderer.invoke('storage:dataRootState'),
   getThirdPartyNotices: () => ipcRenderer.invoke('app:getThirdPartyNotices')
 };
 
