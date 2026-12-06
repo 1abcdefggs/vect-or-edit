@@ -66,11 +66,11 @@ function isForbiddenRoot(root: string, forbidden: string[]): boolean {
 /** Failed copies a marker may record before the copy is no longer tried at start */
 export const MAX_COPY_ATTEMPTS = 3;
 
-type Marker = { root: string; attempts: number };
+type Marker = { root: string; attempts: number; lastError: string | null };
 
 /** The root the marker names, when it can be used: an existing folder outside every forbidden one */
 function readMarker(file: string, forbidden: string[]): Marker | null {
-  let parsed: { root?: unknown; attempts?: unknown };
+  let parsed: { root?: unknown; attempts?: unknown; lastError?: unknown };
   try {
     parsed = JSON.parse(fs.readFileSync(file, 'utf-8')) ?? {};
   } catch {
@@ -83,7 +83,8 @@ function readMarker(file: string, forbidden: string[]): Marker | null {
     return null;
   }
   const attempts = typeof parsed.attempts === 'number' && Number.isInteger(parsed.attempts) && parsed.attempts > 0 ? parsed.attempts : 0;
-  return { root, attempts };
+  const lastError = typeof parsed.lastError === 'string' ? parsed.lastError.slice(0, 200) : null;
+  return { root, attempts, lastError };
 }
 
 /** Writes the marker through a temporary file and a rename, so a reader never sees half a file */
@@ -132,6 +133,7 @@ export function applyStorageRoots(): void {
   const marker = readMarker(markerFile, markerForbidden);
   marked = marker?.root ?? null;
   copyAttempts = marker?.attempts ?? 0;
+  copyLastError = marker?.lastError ?? null;
   const dataExisted = marked !== null && fs.existsSync(path.join(marked, DATA_DIRNAME));
   // The copy is for the installed version only: in the portable version the previous data is its own Data folder,
   // and the userData under %APPDATA% belongs to the normal install
