@@ -1598,11 +1598,14 @@ export function initSettings(updateEditorCb) {
 
   /** Brings one control into view and puts the cursor in it (the settings page was opened for that control). */
   function focusSettingsControl(id) {
-    const target = document.getElementById(id);
-    if (!target || !settingsModal?.contains(target)) return;
+    const control = document.getElementById(id);
+    if (!control || !settingsModal?.contains(control)) return;
+    // A control hidden behind a visual replacement (the language select is drawn as a segmented control) cannot take focus: bring its row into view instead
+    const hidden = control.offsetParent === null;
+    const target = hidden ? (control.closest('[data-setting-row]') ?? control) : control;
     const reveal = () => {
       target.scrollIntoView({ block: 'center' });
-      target.focus({ preventScroll: true });
+      if (!hidden) control.focus({ preventScroll: true });
     };
     reveal();
     requestAnimationFrame(reveal);

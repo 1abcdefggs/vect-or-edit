@@ -51,7 +51,7 @@ function showJumpMenu(x, y, jump, partKey) {
   item.addEventListener('click', () => {
     closeJumpMenu();
     window.dispatchEvent(new CustomEvent('app:openSettings', {
-      detail: { tab: jump.tab, card: jump.card || undefined }
+      detail: { tab: jump.tab, card: jump.card || undefined, focus: jump.control || undefined }
     }));
   });
   menu.append(item);

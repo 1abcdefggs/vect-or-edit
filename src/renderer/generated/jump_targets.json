@@ -302,6 +302,6 @@
   "hdr:menu-view-lang": {
     "tab": "tabAppearance",
     "card": "grp_menu_bar",
-    "control": ""
+    "control": "modalLangSelect"
   }
 }
