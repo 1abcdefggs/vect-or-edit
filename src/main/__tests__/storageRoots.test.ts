@@ -96,6 +96,8 @@ describe('storage roots', () => {
     mark(path.join(paths.userData, 'config'), chosen);
     const roots = await load();
     expect(roots.installMode()).toBe('installed');
+    // first start after the choice: the data is copied after the lock, then the chosen Data folder is used
+    expect(roots.finishPendingDataCopy()).toBe('copied');
     expect(roots.dataRoot()).toBe(path.join(chosen, 'Data'));
     expect(roots.defaultWorkspaceRoot()).toBe(path.join(chosen, 'Workspace'));
   });

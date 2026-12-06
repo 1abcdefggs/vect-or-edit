@@ -13,7 +13,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
 
-import { applyStorageRoots, prepareTempDir, guidelinesDir } from './storageRoots';
+import { applyStorageRoots, finishPendingDataCopy, retakeLockAfterCopy, prepareTempDir, guidelinesDir } from './storageRoots';
 import { initLogger, exportLogBacklog } from './logger';
 import { appendToCurrentSession, saveSnapshot, listSessions, readSession, pruneOldSessions } from './logStore';
 import { initRustEngine, getEngine, getVault, isRustBinaryLoaded } from './engine/rustEngine';
@@ -83,7 +83,12 @@ if (app.isPackaged) {
 }
 
 // 1. Single Instance Lock duplicate startup prevention
-const gotTheLock = app.requestSingleInstanceLock({ appVersion: app.getVersion() });
+let gotTheLock = app.requestSingleInstanceLock({ appVersion: app.getVersion() });
+if (gotTheLock) {
+  // The lock is held, so no second instance copies the same data; the copy comes before any file under userData is used.
+  // After a copy userData is a new folder, so the lock is taken again on it.
+  gotTheLock = retakeLockAfterCopy(finishPendingDataCopy());
+}
 if (!gotTheLock) {
   app.quit();
 } else {

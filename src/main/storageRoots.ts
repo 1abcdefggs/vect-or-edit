@@ -10,6 +10,7 @@
 import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 /** Marker saying that app data and workspace are kept together under one folder: { "root": "<absolute path>" } */
 export const DATA_LOCATION_FILE = 'data-location.json';
@@ -47,20 +48,49 @@ function findPortableRoot(): string | null {
   return fs.existsSync(path.join(root, DATA_DIRNAME, PORTABLE_MARKER_FILE)) ? root : null;
 }
 
-/** The root the marker names, when it can be used: an existing folder outside every forbidden one */
-function readMarker(file: string, forbidden: string[]): string | null {
-  let root: unknown;
+function realPath(p: string): string | null {
   try {
-    root = JSON.parse(fs.readFileSync(file, 'utf-8'))?.root;
+    return fs.realpathSync.native(p);
   } catch {
     return null;
   }
-  if (typeof root !== 'string' || !path.isAbsolute(root) || !isDirectory(root)) return null;
-  if (forbidden.some((dir) => isInside(root as string, dir))) {
-    console.warn('[storage] The chosen data location is inside an app folder and is ignored:', root);
+}
+
+/** True when the root (resolved through links and 8.3 names) is inside a forbidden folder, or cannot be resolved */
+function isForbiddenRoot(root: string, forbidden: string[]): boolean {
+  const real = realPath(root);
+  if (real === null) return true;
+  return forbidden.some((dir) => isInside(real, realPath(dir) ?? dir) || isInside(root, dir));
+}
+
+/** Failed copies a marker may record before the copy is no longer tried at start */
+export const MAX_COPY_ATTEMPTS = 3;
+
+type Marker = { root: string; attempts: number };
+
+/** The root the marker names, when it can be used: an existing folder outside every forbidden one */
+function readMarker(file: string, forbidden: string[]): Marker | null {
+  let parsed: { root?: unknown; attempts?: unknown };
+  try {
+    parsed = JSON.parse(fs.readFileSync(file, 'utf-8')) ?? {};
+  } catch {
     return null;
   }
-  return root;
+  const root = parsed.root;
+  if (typeof root !== 'string' || !path.isAbsolute(root) || !isDirectory(root)) return null;
+  if (isForbiddenRoot(root, forbidden)) {
+    console.warn('[storage] The chosen data location is inside an app folder or cannot be resolved, and is ignored:', root);
+    return null;
+  }
+  const attempts = typeof parsed.attempts === 'number' && Number.isInteger(parsed.attempts) && parsed.attempts > 0 ? parsed.attempts : 0;
+  return { root, attempts };
+}
+
+/** Writes the marker through a temporary file and a rename, so a reader never sees half a file */
+function writeMarkerFile(file: string, content: Record<string, unknown>): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(`${file}.tmp`, JSON.stringify(content), 'utf-8');
+  fs.renameSync(`${file}.tmp`, file);
 }
 
 /** Makes <root>/Data the userData folder. False, with a warning, when it cannot be written. */
@@ -99,11 +129,224 @@ export function applyStorageRoots(): void {
     markerFile = path.join(defaultData, 'config', DATA_LOCATION_FILE);
     markerForbidden = [defaultData, path.dirname(app.getPath('exe'))];
   }
-  marked = readMarker(markerFile, markerForbidden);
-  chosenRoot = [marked, portableRoot].find((root): root is string => root !== null && useDataFolder(root)) ?? null;
-  if (marked && chosenRoot === marked) {
-    console.warn('[storage] Using the chosen data folder. Nothing is copied from the previous one (keys, settings, browser storage):', dataRoot());
+  const marker = readMarker(markerFile, markerForbidden);
+  marked = marker?.root ?? null;
+  copyAttempts = marker?.attempts ?? 0;
+  const dataExisted = marked !== null && fs.existsSync(path.join(marked, DATA_DIRNAME));
+  // The copy is for the installed version only: in the portable version the previous data is its own Data folder,
+  // and the userData under %APPDATA% belongs to the normal install
+  if (marker && !portable && !dataExisted && isDirectory(defaultData)) {
+    if (marker.attempts >= MAX_COPY_ATTEMPTS) {
+      console.warn(`[storage] The copy to the chosen folder failed ${marker.attempts} times and is not tried again; the default places are used. Choose the folder again to retry.`, marker.root);
+      return;
+    }
+    // First start after the choice: the copy runs after the single instance lock (finishPendingDataCopy)
+    pendingCopy = { from: defaultData, root: marker.root };
+    return;
   }
+  chosenRoot = [marked, portableRoot].find((root): root is string => root !== null && useDataFolder(root)) ?? null;
+  if (portable && marked !== null && chosenRoot === marked && !dataExisted) {
+    console.warn('[storage] The portable version created an empty Data folder in the chosen location; nothing was copied into it:', marked);
+  }
+}
+
+/** Copy of the previous app data into the chosen folder: kept app data only (no caches, logs or models). */
+export type DataCopyResult = 'none' | 'copied' | 'failed';
+
+let pendingCopy: { from: string; root: string } | null = null;
+let copyResult: DataCopyResult = 'none';
+/** Failed copies the marker records, counting this start's failure; 0 when there is no marker */
+let copyAttempts = 0;
+let copyLastError: string | null = null;
+
+/** Outcome of the copy at this start, for the settings page and tests */
+export const dataCopyOutcome = (): DataCopyResult => copyResult;
+
+/** Failed copies recorded for the chosen folder and the last reason; the settings page can show them */
+export const dataCopyFailures = (): { attempts: number; lastError: string | null } => ({ attempts: copyAttempts, lastError: copyLastError });
+
+const COPY_SKIP_TOP = new Set([
+  'Cache', 'Code Cache', 'GPUCache', 'GPUPersistentCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'DawnCache',
+  'Crashpad', 'logs', 'tmp', 'Service Worker', 'SingletonLock', 'SingletonCookie', 'SingletonSocket', 'lockfile',
+  'DevToolsActivePort',
+]);
+
+/** Relative paths not copied: the marker belongs to the default place, the models are large and SR-06 moves them */
+const COPY_SKIP_REL = [path.join('config', DATA_LOCATION_FILE), path.join('Vector', 'EmbeddingModels')];
+const COPY_DONE_FILE = 'copy-done.json';
+/** Extra space kept free after the copy, on top of 10% of the data size */
+const COPY_MARGIN_BYTES = 50 * 1024 * 1024;
+
+function skipForCopy(rel: string): boolean {
+  const top = rel.split(path.sep)[0];
+  return COPY_SKIP_TOP.has(top) || COPY_SKIP_REL.some((skip) => rel === skip || rel.startsWith(`${skip}${path.sep}`));
+}
+
+type CopyItem = { rel: string; kind: 'file' | 'dir'; size: number };
+type CopyList = { items: CopyItem[]; skipped: string[] };
+
+/** Files and folders to copy (empty folders included), and the links or special entries left out */
+function listCopyFiles(base: string, dir = base, out: CopyList = { items: [], skipped: [] }): CopyList {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    const rel = path.relative(base, abs);
+    if (skipForCopy(rel)) continue;
+    if (entry.isDirectory()) {
+      out.items.push({ rel, kind: 'dir', size: 0 });
+      listCopyFiles(base, abs, out);
+    } else if (entry.isFile()) out.items.push({ rel, kind: 'file', size: fs.statSync(abs).size });
+    else out.skipped.push(rel);
+  }
+  return out;
+}
+
+const HASH_CHUNK_BYTES = 1024 * 1024;
+
+/** SHA-256 of a file, read 1 MiB at a time so a large file is never held in memory */
+export function sha256(file: string): string {
+  const hash = createHash('sha256');
+  const buffer = Buffer.allocUnsafe(HASH_CHUNK_BYTES);
+  const fd = fs.openSync(file, 'r');
+  try {
+    for (;;) {
+      const read = fs.readSync(fd, buffer, 0, HASH_CHUNK_BYTES, null);
+      if (read === 0) break;
+      hash.update(buffer.subarray(0, read));
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+  return hash.digest('hex');
+}
+
+/** Free bytes on the drive of <root>; null when the platform does not report it */
+function freeBytes(root: string): number | null {
+  try {
+    const stats = fs.statfsSync(root);
+    return stats.bavail * stats.bsize;
+  } catch {
+    return null;
+  }
+}
+
+/** Removes a folder and never throws: cleanup must not stop the start */
+function removeQuietly(dir: string): void {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true });
+  } catch (err) {
+    console.warn('[storage] Could not remove the temporary copy:', dir, err);
+  }
+}
+
+function sameCopyList(a: CopyItem[], b: CopyItem[]): boolean {
+  if (a.length !== b.length) return false;
+  const known = new Map(a.map((f) => [f.rel, `${f.kind}:${f.size}`]));
+  return b.every((f) => known.get(f.rel) === `${f.kind}:${f.size}`);
+}
+
+/** Counts the failure in the marker (tmp file, then rename) and returns the new count */
+function recordCopyFailure(root: string, err: unknown): void {
+  copyAttempts += 1;
+  copyLastError = (err instanceof Error ? err.message : String(err)).slice(0, 200);
+  if (!markerFile) return;
+  try {
+    writeMarkerFile(markerFile, { root, attempts: copyAttempts, lastError: copyLastError });
+  } catch (writeErr) {
+    console.warn('[storage] Could not record the failed copy in the marker:', writeErr);
+  }
+}
+
+/**
+ * Called at start once the single instance lock is held and the copy has run. The lock belongs to the userData
+ * folder it was taken for, so after the copy moved userData it is released and taken again on the new folder.
+ * False means another instance already holds the new folder: the caller must quit.
+ */
+export function retakeLockAfterCopy(result: DataCopyResult): boolean {
+  if (result !== 'copied') return true;
+  app.releaseSingleInstanceLock();
+  return app.requestSingleInstanceLock({ appVersion: app.getVersion() });
+}
+
+/**
+ * Runs once the single instance lock is held, before ready and before prepareTempDir: copies the previous app data
+ * into <root>\Data, verifies the file list, sizes and hashes, then makes it userData. On failure the temporary copy is
+ * removed, the app keeps the default places, and the failure is counted in the marker: the next start tries again until
+ * MAX_COPY_ATTEMPTS failures. Links and special entries are left out and recorded in copy-done.json.
+ * On 'copied' the caller must run retakeLockAfterCopy.
+ */
+export function finishPendingDataCopy(): DataCopyResult {
+  if (!pendingCopy) return copyResult;
+  const { from, root } = pendingCopy;
+  pendingCopy = null;
+  const to = path.join(root, DATA_DIRNAME);
+  const tmp = path.join(root, `${DATA_DIRNAME}.tmp`);
+  try {
+    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.mkdirSync(tmp, { recursive: true });
+    const { items: expected, skipped } = listCopyFiles(from);
+    const needed = expected.reduce((sum, item) => sum + item.size, 0);
+    const free = freeBytes(root);
+    if (free !== null && free < needed * 1.1 + COPY_MARGIN_BYTES) {
+      throw new Error(`not enough free space: ${needed} bytes needed, ${free} bytes free`);
+    }
+    const dirs: CopyItem[] = [];
+    for (const item of expected) {
+      const source = path.join(from, item.rel);
+      const target = path.join(tmp, item.rel);
+      if (item.kind === 'dir') {
+        fs.mkdirSync(target, { recursive: true });
+        dirs.push(item);
+        continue;
+      }
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      const sourceHash = sha256(source);
+      fs.copyFileSync(source, target);
+      if (sourceHash !== sha256(target)) throw new Error(`the copy of ${item.rel} differs from the source`);
+      const stat = fs.statSync(source);
+      fs.utimesSync(target, stat.atime, stat.mtime);
+    }
+    // Folders last and deepest first, so writing their contents does not change the dates just set
+    for (const dir of dirs.reverse()) {
+      const stat = fs.statSync(path.join(from, dir.rel));
+      fs.utimesSync(path.join(tmp, dir.rel), stat.atime, stat.mtime);
+    }
+    const copied = listCopyFiles(tmp).items;
+    if (!sameCopyList(expected, copied)) throw new Error('the copied files do not match the source');
+    const files = copied.filter((item) => item.kind === 'file').length;
+    const bytes = copied.reduce((sum, item) => sum + item.size, 0);
+    fs.writeFileSync(
+      path.join(tmp, COPY_DONE_FILE),
+      JSON.stringify({ at: new Date().toISOString(), files, bytes, skipped: skipped.length, skippedPaths: skipped }),
+      'utf-8'
+    );
+    fs.renameSync(tmp, to);
+    app.setPath('userData', to);
+    chosenRoot = root;
+    copyResult = 'copied';
+    if (copyAttempts > 0 && markerFile) {
+      // Earlier failures no longer count once the copy has worked
+      copyAttempts = 0;
+      copyLastError = null;
+      try {
+        writeMarkerFile(markerFile, { root });
+      } catch (writeErr) {
+        console.warn('[storage] Could not clear the failure count in the marker:', writeErr);
+      }
+    }
+    if (skipped.length > 0) console.warn('[storage] Links or special entries were not copied:', skipped);
+    console.warn('[storage] App data copied to the chosen folder:', to, `(${files} files, ${bytes} bytes)`);
+  } catch (err) {
+    removeQuietly(tmp);
+    copyResult = 'failed';
+    recordCopyFailure(root, err);
+    console.warn(
+      copyAttempts >= MAX_COPY_ATTEMPTS
+        ? `[storage] The app data copy failed ${copyAttempts} times and is not tried again; the default places are used. Choose the folder again to retry. Last reason:`
+        : `[storage] The app data copy failed (${copyAttempts} of ${MAX_COPY_ATTEMPTS}); the default places are used and the next start tries again:`,
+      err
+    );
+  }
+  return copyResult;
 }
 
 export type DataLocationProblem = 'not-absolute' | 'not-folder' | 'inside-app' | 'not-writable' | 'no-marker-place';
@@ -121,18 +364,24 @@ export function writeDataLocation(root: string | null): { ok: true } | { ok: fal
   }
   if (!path.isAbsolute(root)) return { ok: false, problem: 'not-absolute' };
   if (!isDirectory(root)) return { ok: false, problem: 'not-folder' };
-  if (markerForbidden.some((dir) => isInside(root, dir))) return { ok: false, problem: 'inside-app' };
+  const real = realPath(root);
+  if (real === null) return { ok: false, problem: 'not-folder' };
+  if (isForbiddenRoot(root, markerForbidden)) return { ok: false, problem: 'inside-app' };
+  let probe: string;
   try {
-    const probe = path.join(root, DATA_DIRNAME);
-    fs.mkdirSync(probe, { recursive: true });
-    fs.rmdirSync(fs.mkdtempSync(path.join(probe, '.probe-')));
+    // Checks the folder accepts a write, and leaves nothing behind: a Data folder here would make the next start skip the copy
+    probe = fs.mkdtempSync(path.join(root, '.vect-probe-'));
   } catch {
     return { ok: false, problem: 'not-writable' };
   }
   try {
-    fs.mkdirSync(path.dirname(markerFile), { recursive: true });
-    fs.writeFileSync(`${markerFile}.tmp`, JSON.stringify({ root }), 'utf-8');
-    fs.renameSync(`${markerFile}.tmp`, markerFile);
+    fs.rmdirSync(probe);
+  } catch {
+    removeQuietly(probe);
+  }
+  try {
+    // A new choice starts the failure count again (no attempts in the marker)
+    writeMarkerFile(markerFile, { root });
   } catch {
     return { ok: false, problem: 'not-writable' };
   }

@@ -1,5 +1,5 @@
 /**
- * @api-source electron: app, shell
+ * @api-source electron: app, BrowserWindow, dialog, shell
  * @api-table  local: electron_main_modules_map.csv
  * @api-check  2026-12-05 (shell module page; breaking changes read down to part of 23.0; skill electron-api)
  */

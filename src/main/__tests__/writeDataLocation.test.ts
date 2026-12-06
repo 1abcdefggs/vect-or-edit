@@ -49,6 +49,7 @@ describe('writeDataLocation (installed)', () => {
     // Next start: the default userData is back, the marker is read before ready and userData points at <chosen>\Data
     paths.userData = path.join(root, 'AppData', 'vect-or-edit');
     const next = await load();
+    next.finishPendingDataCopy();
     expect(next.dataRoot()).toBe(path.join(chosen, 'Data'));
   });
 
@@ -85,9 +86,12 @@ describe('writeDataLocation (installed)', () => {
     roots.writeDataLocation(first);
     const second = path.join(root, 'Second');
     fs.mkdirSync(second);
-    // A file named Data blocks the probe folder, so the new choice is refused
-    fs.writeFileSync(path.join(second, 'Data'), 'not a folder');
+    // A folder that cannot take a probe file refuses the new choice; the probe leaves no Data folder behind
+    vi.spyOn(fs, 'mkdtempSync').mockImplementationOnce(() => {
+      throw new Error('read-only');
+    });
     expect(roots.writeDataLocation(second)).toEqual({ ok: false, problem: 'not-writable' });
+    expect(fs.existsSync(path.join(second, 'Data'))).toBe(false);
     expect(JSON.parse(fs.readFileSync(markerPath(), 'utf-8'))).toEqual({ root: first });
   });
 });

@@ -123,6 +123,7 @@ describe('data root: pick, apply, cancel', () => {
     places.applyDataRootPlace();
 
     const next = await load();
+    next.roots.finishPendingDataCopy();
     expect(next.places.dataRootState()).toEqual({ active: chosen, pending: undefined });
   });
 });
