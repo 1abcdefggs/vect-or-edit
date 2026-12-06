@@ -6,7 +6,7 @@ vi.mock('../../../core/i18n', () => ({
   t: (key: string, p?: Record<string, string>) => `${key}|${p?.attempts ?? ''}|${p?.error ?? ''}`,
 }));
 
-import { showDataCopyNotice } from '../dataCopyNotice';
+import { showDataCopyNotice, showKeysNotCopiedNotice } from '../dataCopyNotice';
 
 const el = () => ({ hidden: true, textContent: '' }) as unknown as HTMLElement;
 
@@ -34,5 +34,21 @@ describe('data copy notice', () => {
     }
     const html = fs.readFileSync(path.resolve(__dirname, '../../../components/settingsModal.html'), 'utf-8');
     expect(html).toContain('id="settingsDataRootCopyFailed"');
+  });
+  it('keys notice is shown only when needed and has text in both locales and an element', () => {
+    const box = el();
+    showKeysNotCopiedNotice(box, true);
+    expect(box.hidden).toBe(false);
+    expect(box.textContent).toContain('setup_data_root_keys_not_copied');
+    showKeysNotCopiedNotice(box, false);
+    expect(box.hidden).toBe(true);
+    expect(box.textContent).toBe('');
+    expect(() => showKeysNotCopiedNotice(null, true)).not.toThrow();
+    const dir = path.resolve(__dirname, '../../../locales');
+    for (const lang of ['en', 'ja']) {
+      expect(JSON.parse(fs.readFileSync(path.join(dir, `${lang}.json`), 'utf-8')).setup_data_root_keys_not_copied).toBeTruthy();
+    }
+    const html = fs.readFileSync(path.resolve(__dirname, '../../../components/settingsModal.html'), 'utf-8');
+    expect(html).toContain('id="settingsDataRootKeysNotCopied"');
   });
 });

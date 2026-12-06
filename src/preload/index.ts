@@ -146,6 +146,7 @@ const engineAPI: EngineAPI = {
   cancelDataRoot: () => ipcRenderer.invoke('storage:cancelDataRoot'),
   dataRootState: () => ipcRenderer.invoke('storage:dataRootState'),
   dataCopyFailures: () => ipcRenderer.invoke('storage:dataCopyFailures'),
+  apiKeysNeedReentry: () => ipcRenderer.invoke('storage:apiKeysNeedReentry'),
   getThirdPartyNotices: () => ipcRenderer.invoke('app:getThirdPartyNotices')
 };
 
