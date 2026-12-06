@@ -277,8 +277,7 @@
 }
 
 
-/* AutoSave menu item: a small switch at the right edge shows the state (drawn from aria-checked, set in autoSaveManager.js).
-   The selectors are nested under the item so they win over the shared .toggle-switch size. */
+/* AutoSave menu item: a small switch at the right edge shows the state (drawn from aria-checked, set in autoSaveManager.js). Size and corners come from the shared .toggle-switch. */
 .save-dropdown-item.autosave-menu-item {
   justify-content: space-between;
 }
@@ -286,21 +285,6 @@
 .save-dropdown-item .autosave-menu-switch {
   display: inline-block;
   flex-shrink: 0;
-  box-sizing: border-box;
-  width: 32px;
-  height: 18px;
-  border-radius: 9px;
-}
-
-.save-dropdown-item .autosave-menu-switch .toggle-switch__knob {
-  top: 2px;
-  left: 3px;
-  width: 12px;
-  height: 12px;
-}
-
-.save-dropdown-item .autosave-menu-switch[aria-checked="true"] .toggle-switch__knob {
-  left: 15px;
 }
 
 /* AutoSave LED on the save button (state set by autoSaveManager.js) */

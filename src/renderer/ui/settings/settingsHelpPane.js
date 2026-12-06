@@ -60,6 +60,11 @@ function render(modal, pane) {
 function rowFor(pane, element) {
   const item = element.closest('.setting-item');
   const ids = new Set([element.id, ...(item ? [...item.querySelectorAll('[id]')].map((e) => e.id) : [])].filter(Boolean));
+  // The eye of a part carries data-ui-key and the guide row data-part: the exact match comes first, so a row that shares a control does not win
+  const keys = new Set(item ? [item, ...item.querySelectorAll('[data-ui-key]')].map((e) => e.dataset.uiKey).filter(Boolean) : []);
+  for (const row of pane.querySelectorAll('tr[data-part]')) {
+    if (keys.has(row.dataset.part)) return row;
+  }
   for (const row of pane.querySelectorAll('tr[data-control]')) {
     if (row.dataset.control.split(' ').some((id) => ids.has(id))) return row;
   }
@@ -70,7 +75,9 @@ function mark(pane, row) {
   pane.querySelectorAll('tr.is-current').forEach((r) => r.classList.remove('is-current'));
   if (!row) return;
   row.classList.add('is-current');
-  row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  // The current part always sits at the top of the pane, so the eye finds it in the same place; the scroll stops at the end of the list
+  const top = row.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop;
+  pane.scrollTo({ top, behavior: 'smooth' });
 }
 
 function attachGuideResizer(pane) {

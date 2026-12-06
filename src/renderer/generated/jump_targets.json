@@ -298,5 +298,10 @@
     "tab": "tabEditor",
     "card": "grp_llm_assistant",
     "control": "modalChatPlacementSelect"
+  },
+  "hdr:menu-view-lang": {
+    "tab": "tabAppearance",
+    "card": "grp_menu_bar",
+    "control": ""
   }
 }

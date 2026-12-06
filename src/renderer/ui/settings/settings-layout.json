@@ -6,21 +6,21 @@
       "icon": "palette",
       "labelKey": "tab_appearance",
       "titleKey": "tip_tab_appearance",
-      "cards": ["grp_menu_bar", "common_theme", "monaco_group_display", "grp_workspace_files"]
+      "cards": ["grp_title_bar", "grp_app_name", "grp_menu_bar", "grp_workspace_files", "common_theme", "monaco_group_display", "grp_settings_gear", "grp_header_collapse", "grp_other_display"]
     },
     {
       "tab": "tabEditor",
       "icon": "edit_note",
       "labelKey": "tab_editor",
       "titleKey": "tip_tab_editor",
-      "cards": ["autosave_menu_item", "grp_editor_text", "grp_llm_assistant", "grp_documents", "grp_editor_display"]
+      "cards": ["grp_area_editor", "autosave_menu_item", "grp_editor_text", "grp_llm_assistant", "grp_documents", "grp_editor_display"]
     },
     {
       "tab": "tabAiSearch",
       "icon": "right_panel_close",
       "labelKey": "tab_ai_search",
       "titleKey": "tip_tab_ai",
-      "cards": ["grp_sidebar_top","heading_embedding_models","cloud_emb_title","sidebar_overview_title","grp_sidebar_guidelines","grp_sidebar_knowledge"],
+      "cards": ["grp_area_sidebar", "grp_sidebar_top","heading_embedding_models","cloud_emb_title","sidebar_overview_title","grp_sidebar_guidelines","grp_sidebar_knowledge"],
       "nested": { "sidebar_overview_title": ["grp_sidebar_guidelines", "grp_sidebar_knowledge"] }
     },
     {
@@ -28,7 +28,7 @@
       "icon": "tune",
       "labelKey": "tab_system",
       "titleKey": "tip_tab_system",
-      "cards": ["settings_group_logs", "vis_group_title", "storage_places_title", "maint_title"]
+      "cards": ["grp_area_system", "settings_group_logs", "vis_group_title", "storage_places_title", "maint_title"]
     }
   ]
 }

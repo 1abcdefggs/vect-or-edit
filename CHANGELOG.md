@@ -9,9 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.3.142] - 2026-12-07
 
+### Added
+
+- The menu bar card of the settings Title Bar tab lists the items of each menu, generated from the menu definitions.
+
+### Changed
+
+- The settings Title Bar tab groups its cards by title bar area: app name, menu bar, workspace, theme, display zoom, settings button, collapse button and other display.
+- The Language row is in the menu bar card, and the scrollbar and confirm-before-closing rows are in the other display card.
+- The Help pane scrolls the selected part to its top, so the part stays in the same place.
+- The Help pane names the title bar area "Title Bar" (it was "Header").
+- The settings switches share one style: 18 px height, 4 px corners and the accent colour.
+- The tooltip gap sample in the settings follows the selected gap.
+
+### Removed
+
+- The description line that the settings showed under the tabs.
+
 ### Fixed
 
 - After a restart the app restores the last copy error from the location marker, so the settings notice about a failed copy shows the error again.
+- The Help pane selects the matching part for the settings button and the colour mode, not a row that shares their control.
 
 ## [0.3.141] - 2026-12-07
 

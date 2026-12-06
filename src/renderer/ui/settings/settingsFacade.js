@@ -45,7 +45,7 @@ import { createGeminiModelPicker, usableGeminiModels, isValidGeminiModelId, reme
 import { initApiKeyInput } from './apiKeyInputBase.js';
 import { getTooltipWidth, setTooltipWidth } from '../tooltips/tooltipWidth.js';
 import { getScrollbarScale, setScrollbarScale, isScrollbarActive, setScrollbarActive } from '../appearance/scrollbarStyle.js';
-import { getTooltipGap, setTooltipGap } from '../tooltips/tooltipGap.js';
+import { getTooltipGap, getTooltipGapRatio, setTooltipGap } from '../tooltips/tooltipGap.js';
 import { isTooltipEnabled, setTooltipEnabled } from '../tooltips/tooltipEnabled.js';
 import { isGoogleSearchEnabled, setGoogleSearchEnabled } from '../../core/externalActions.js';
 import { initSettingsSearch } from './settingsSearch.js';
@@ -425,13 +425,6 @@ export function initSettings(updateEditorCb) {
   const settingsModal = document.getElementById('settingsModal');
   const modalTabs = document.querySelectorAll('.settings-tab-btn');
   const modalTabContents = document.querySelectorAll('.settings-tab-content');
-  const settingsTabDesc = document.getElementById('settingsTabDesc');
-  const TAB_DESC_KEYS = {
-    tabAppearance: 'tab_desc_appearance',
-    tabEditor: 'tab_desc_editor',
-    tabAiSearch: 'tab_desc_sidebar',
-    tabSystem: 'tab_desc_system'
-  };
 
   const modalFontFamilySelect = document.getElementById('modalFontFamilySelect');
   const modalFontSizeSelect = document.getElementById('modalFontSizeSelect');
@@ -532,13 +525,19 @@ export function initSettings(updateEditorCb) {
   }
   const tooltipOnSelect = document.getElementById('modalTooltipEnabledSelect');
   // The width and the distance only shape our own tooltip, so they are locked while Tooltips is off
+  const tooltipGroup = document.getElementById('tooltipGroup');
+  const tooltipSample = tooltipGroup?.querySelector('.tooltip-sample');
+  // The sample shows the distance as a gap in em: the same ratio the app uses, scaled to the text size
+  const syncTooltipSampleGap = () => tooltipSample?.style.setProperty('--sample-gap', `${getTooltipGapRatio()}em`);
   const syncTooltipLock = () => {
     const off = !isTooltipEnabled();
     setSettingRowLocked('modalTooltipWidthSelect', off);
     setSettingRowLocked('modalTooltipGapSelect', off);
+    tooltipGroup?.classList.toggle('is-off', off);
     const reason = document.getElementById('tooltipOffReason');
     if (reason) reason.hidden = !off;
   };
+  syncTooltipSampleGap();
   if (tooltipOnSelect) {
     tooltipOnSelect.value = isTooltipEnabled() ? 'on' : 'off';
     tooltipOnSelect.addEventListener('change', () => {
@@ -550,7 +549,10 @@ export function initSettings(updateEditorCb) {
   const tooltipGapSelect = document.getElementById('modalTooltipGapSelect');
   if (tooltipGapSelect) {
     tooltipGapSelect.value = getTooltipGap();
-    tooltipGapSelect.addEventListener('change', () => setTooltipGap(tooltipGapSelect.value));
+    tooltipGapSelect.addEventListener('change', () => {
+      setTooltipGap(tooltipGapSelect.value);
+      syncTooltipSampleGap();
+    });
   }
   window.addEventListener('app:languageChanged', renderOverlayColorCards);
 
@@ -1626,10 +1628,6 @@ export function initSettings(updateEditorCb) {
         c.classList.remove('active');
       }
     });
-    if (settingsTabDesc && TAB_DESC_KEYS[tabId]) {
-      settingsTabDesc.textContent = t(TAB_DESC_KEYS[tabId]);
-      settingsTabDesc.setAttribute('data-i18n', TAB_DESC_KEYS[tabId]);
-    }
     renderSettingsNav();
     if (cardKey) scrollSettingsToCard(cardKey);
     if (focusId) focusSettingsControl(focusId);
@@ -1723,10 +1721,6 @@ export function initSettings(updateEditorCb) {
       const target = btn.getAttribute('data-tab');
       const content = document.getElementById(target);
       if (content) content.classList.add('active');
-      if (settingsTabDesc && TAB_DESC_KEYS[target]) {
-        settingsTabDesc.textContent = t(TAB_DESC_KEYS[target]);
-        settingsTabDesc.setAttribute('data-i18n', TAB_DESC_KEYS[target]);
-      }
       const body = settingsModal?.querySelector('.settings-modal-body');
       if (body) body.scrollTop = 0;
       renderSettingsNav();

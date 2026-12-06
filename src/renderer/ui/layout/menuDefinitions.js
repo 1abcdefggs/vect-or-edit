@@ -39,7 +39,7 @@ export const MENU_DROPDOWNS = {
     { id: 'menuItemResetZoom', command: 'view.resetZoom', tip: 'tip_menu_reset_zoom', label: 'menu_view_reset_zoom' },
     { separator: true },
     { id: 'menuItemToggleTheme', command: 'view.toggleTheme', tip: 'tip_menu_toggle_theme', label: 'menu_view_toggle_theme' },
-    { id: 'menuItemToggleLang', command: 'view.toggleLang', tip: 'tip_menu_toggle_lang', label: 'menu_view_toggle_lang' }
+    { id: 'menuItemToggleLang', command: 'view.toggleLang', tip: 'tip_menu_toggle_lang', label: 'menu_view_toggle_lang', ui: 'hdr:menu-view-lang', settingsJump: { tab: 'tabAppearance', card: 'grp_menu_bar' } }
   ],
   menuDropdownWindow: [
     { id: 'menuItemMinimize', command: 'window.minimize', tip: 'tip_menu_minimize', label: 'menu_window_minimize' },

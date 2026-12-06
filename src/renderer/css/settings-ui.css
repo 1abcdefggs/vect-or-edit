@@ -31,7 +31,7 @@
 
 /* The heading icon uses the active colour (S5, owner decision); the heading text does not (modals.css) */
 .settings-section-card > h4 .material-symbols-outlined {
-  font-size: var(--settings-icon-size);
+  font-size: var(--settings-card-icon-size);
   color: var(--accent-color);
 }
 
@@ -42,8 +42,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   background: transparent;
   border: var(--border-width) solid var(--border-color);
@@ -54,7 +54,7 @@
 }
 .settings-section-card > h4 .card-collapse-btn:hover { color: var(--text-main); border-color: var(--accent-color); }
 .settings-section-card > h4 .card-collapse-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
-.settings-section-card > h4 .card-collapse-btn .material-symbols-outlined { font-size: var(--fs-18); color: inherit; }
+.settings-section-card > h4 .card-collapse-btn .material-symbols-outlined { font-size: var(--fs-22); color: inherit; }
 .settings-section-card.is-collapsed > :not(h4) { display: none; }
 
 .settings-section-card > .setting-desc {
@@ -302,11 +302,12 @@
 
 .ui-switch {
   position: relative;
-  width: 38px;
-  height: 22px;
+  box-sizing: border-box;
+  width: var(--switch-width);
+  height: var(--switch-height);
   padding: 0;
   flex-shrink: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-sm, 4px);
   cursor: pointer;
   border: var(--border-width) solid var(--border-color);
   background: var(--bg-secondary, rgba(255, 255, 255, 0.1));
@@ -316,11 +317,11 @@
 .ui-switch::after {
   content: '';
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
+  top: var(--switch-inset);
+  left: var(--switch-inset);
+  width: var(--switch-knob);
+  height: var(--switch-knob);
+  border-radius: var(--radius-sm, 4px);
   background: var(--text-muted);
   transition: transform 0.15s ease, background 0.15s ease;
 }
@@ -334,7 +335,8 @@
 }
 
 .ui-switch-word {
-  font-size: var(--fs-12);
+  font-size: var(--fs-14);
+  line-height: 1;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--text-muted);
@@ -347,8 +349,8 @@
   opacity: 1;
 }
 
-.ui-switch.is-on { background: var(--accent-color, #38bdf8); border-color: transparent; }
-.ui-switch.is-on::after { transform: translateX(16px); background: #fff; }
+.ui-switch.is-on { background: var(--accent-color); border-color: transparent; }
+.ui-switch.is-on::after { transform: translateX(var(--switch-travel)); background: #fff; }
 .ui-switch:focus-visible, .ui-segmented button:focus-visible { outline: 2px solid var(--accent-color, #38bdf8); outline-offset: 2px; }
 
 /* Segmented buttons: the active one is filled */
@@ -375,6 +377,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   padding: 5px 8px;
+  /* Labels start at the left edge, as in the other settings text (owner note, 2026-12-06) */
+  text-align: left;
   font-size: var(--settings-label-size);
   color: var(--text-muted);
   background: transparent;
@@ -542,38 +546,49 @@
 }
 
 .settings-modal-body .has-eye > .vis-toggle-wrapper { grid-column: 1; grid-row: 1; justify-content: center; width: var(--vis-switch-w); }
-.settings-modal-body .has-eye > .vis-toggle-wrapper .vis-segmented { width: 100%; }
 
-/* Shown / Hidden of a part of the window: two side-by-side choices, both always visible; the current one is filled */
-.settings-modal-body { --vis-switch-w: 10rem; }
-.settings-modal-body .vis-segmented {
-  display: flex;
-  width: 100%;
-  padding: 2px;
-  gap: 2px;
-  border-radius: 8px;
-  border: var(--border-width) solid var(--border-color);
-}
-.settings-modal-body .vis-choice {
-  flex: 1 1 0;
+/* Shown / Hidden of a part of the window: one eye button. The icon shows the state, the tooltip names it and what a click does (owner decision, 2026-12-06) */
+.settings-modal-body { --vis-switch-w: 2.5rem; }
+.settings-modal-body .vis-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 2px 6px;
-  font: inherit;
-  font-size: var(--fs-12);
-  font-weight: 600;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  /* At rest: the bare white icon. The state is the icon shape (visibility / visibility_off), so no fill is needed; the frame appears on hover only */
   color: var(--text-main);
   background: transparent;
-  border: none;
+  border: var(--border-width) solid transparent;
   border-radius: 6px;
-  white-space: nowrap;
   cursor: pointer;
 }
-.settings-modal-body .vis-choice .material-symbols-outlined { font-size: var(--fs-15); }
-.settings-modal-body .vis-choice:hover { background: color-mix(in srgb, var(--text-main) 8%, transparent); }
-.settings-modal-body .vis-choice.is-current { background: var(--accent-color); color: var(--text-on-accent); }
+.settings-modal-body .vis-toggle .material-symbols-outlined { font-size: var(--fs-18); }
+.settings-modal-body .vis-toggle:hover { border-color: var(--border-color); background: color-mix(in srgb, var(--text-main) 8%, transparent); }
+.settings-modal-body .vis-toggle:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+/* Tooltip group: the sample and the three tooltip rows are one block, so no rule separates them */
+.settings-modal-body .tooltip-group > [data-setting-row] { border-bottom: none; }
+.settings-modal-body .tooltip-group > [data-setting-row] + [data-setting-row] { padding-top: 6px; }
+/* The sample: a real tooltip (.instant-tooltip) placed in the flow, so its width (--wrap-width) and gap (--sample-gap) are the ones the app uses */
+.settings-modal-body .tooltip-sample { display: flex; flex-direction: column; align-items: flex-start; padding: 4px 0 12px; }
+.settings-modal-body .tooltip-sample-target {
+  padding: 4px 12px;
+  font: inherit;
+  font-size: var(--fs-14);
+  color: var(--text-main);
+  background: var(--bg-secondary);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: 6px;
+  cursor: default;
+}
+.settings-modal-body .tooltip-sample .instant-tooltip.tooltip-sample-tip {
+  position: static;
+  display: block;
+  margin-top: var(--sample-gap, 0.6em);
+  pointer-events: auto;
+}
+/* Tooltips off: the sample is dimmed with the two rows that are locked */
+.settings-modal-body .tooltip-group.is-off .tooltip-sample { opacity: 0.45; }
 /* A row that carries its own reason keeps its text at full strength (the next rule dims only its control); an opacity on the row would also dim the reason to about 2:1 */
 .settings-modal-body [data-setting-row].is-inactive:not(:has(.setting-reason)) { opacity: 0.45; }
 .settings-modal-body .collection-flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0 0 var(--settings-card-gap); }
@@ -586,7 +601,6 @@
 .settings-modal-body .result-lines-preview .result-card__desc { color: var(--text-muted); }
 .settings-modal-body .settings-inuse-list {margin: 0; padding-left: 20px; font-size: var(--fs-12); color: var(--text-muted); line-height: 1.6; }
 .settings-modal-body .settings-model-name {font-family: var(--font-mono); font-size: var(--fs-13); color: var(--text-muted); overflow-wrap: anywhere; text-align: right; }
-.settings-modal-body .vis-choice:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .settings-modal-body .vis-state-required {
   display: inline-flex;
   align-items: center;
@@ -752,8 +766,8 @@
 .settings-nav > .settings-search .settings-search-field .settings-search-input::placeholder { text-align: right; }
 /* The heading is a band across the top of its card, in the index tone, with the card's round top corners */
 .settings-modal-body .settings-section-card > h4 {
-  margin: calc(-1 * 14px) calc(-1 * 18px) var(--spacing-md);
-  padding: 10px 18px var(--spacing-sm);
+  margin: calc(-1 * var(--settings-card-pad-y)) calc(-1 * var(--settings-card-pad-x)) var(--spacing-md);
+  padding: var(--settings-card-pad-y) var(--settings-card-pad-x) var(--spacing-sm);
   background: var(--settings-index-bg);
   border-radius: 10px 10px 0 0;
 }
@@ -817,7 +831,7 @@
   #settingsModal.guide-open .setting-item { padding: 4px 0; min-height: 0; }
   #settingsModal.guide-open .settings-modal-body .has-eye > .setting-label { padding-top: 0; padding-bottom: 0; }
   #settingsModal.guide-open .settings-tab-content { --settings-card-gap: 8px; }
-  #settingsModal.guide-open .settings-section-card { padding-top: 8px; padding-bottom: 8px; }
+  #settingsModal.guide-open .settings-section-card { --settings-card-pad-y: 8px; }
   #settingsModal.guide-open .settings-section-card > h4 { margin-bottom: 4px; padding-bottom: 4px; }
 }
 
