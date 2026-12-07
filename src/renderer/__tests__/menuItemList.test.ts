@@ -23,7 +23,9 @@ describe('menu items on the settings page', () => {
     expect(rows).toEqual(['menuDropdownFile', 'menuDropdownEdit', 'menuDropdownView', 'menuDropdownWindow', 'menuDropdownHelp']);
   });
 
-  it('links the File row to the workspace and files card', () => {
-    expect(html).toMatch(/data-menu-items="menuDropdownFile"[^>]*data-jump-tab="tabAppearance" data-jump-card="grp_workspace_files"/);
+  it('puts the workspace settings link right after the Open Workspace item', () => {
+    const markup = menuItemListMarkup('menuDropdownFile');
+    expect(markup).toMatch(/<li><span data-i18n="menu_file_open_workspace"><\/span> — <span data-i18n="tip_menu_open_workspace"><\/span> <button[^>]*data-open-settings-card="grp_workspace_files"/);
+    expect(html).not.toMatch(/data-menu-items="menuDropdownFile"[^>]*data-jump-/);
   });
 });

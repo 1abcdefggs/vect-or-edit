@@ -1771,6 +1771,7 @@
   "settings_menu_window_desc": "ウィンドウの最小化、最大化、閉じる",
   "settings_menu_help_desc": "初期設定のやり直しとドキュメント",
   "setting_jump_display_language": "表示言語の設定へ",
+  "setting_jump_workspace_files": "ワークスペースの設定へ",
   "grp_area_editor": "エディタ",
   "grp_area_editor_desc": "本文のフォント・文字サイズ・行の高さ、エディタ表示 (Monaco)の表示（折り返し・行番号・空白表示）、エディタの背景と文字色、文書形式と自動保存",
   "grp_area_sidebar": "サイドバー",

@@ -1647,6 +1647,7 @@
   "settings_menu_window_desc": "Minimize, maximize and close the window",
   "settings_menu_help_desc": "The first-run setup again and the documentation",
   "setting_jump_display_language": "Go to display language",
+  "setting_jump_workspace_files": "Go to workspace settings",
   "grp_area_editor": "Editor",
   "grp_area_editor_desc": "Font, font size, line height, writing view (word wrap, line numbers, whitespace), editor background and text colour, document format and auto-save",
   "grp_area_sidebar": "Sidebar",
