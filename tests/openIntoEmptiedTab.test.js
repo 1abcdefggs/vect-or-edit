@@ -3,20 +3,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const writes = vi.hoisted(() => []);
 const shown = vi.hoisted(() => []);
 
-function fakeModel(initial) {
+function fakeModel(initial, languageId = 'markdown') {
   let value = initial;
+  let language = languageId;
   let listener = () => {};
   return {
     getValue: () => value,
     setValue: (v) => { value = v; listener({ changes: [{ text: v }] }); },
     onDidChangeContent: (fn) => { listener = fn; },
-    getLanguageId: () => 'markdown',
+    getLanguageId: () => language,
+    setLanguage: (id) => { language = id; },
     dispose() {}
   };
 }
 
 vi.mock('../src/renderer/editor/core/editorCore.js', () => ({
-  getMonaco: () => ({ editor: { createModel: fakeModel } }),
+  getMonaco: () => ({ editor: { createModel: fakeModel, setModelLanguage: (model, id) => model.setLanguage(id) } }),
   getEditorInstance: () => ({ setModel() {}, focus() {}, saveViewState: () => null, restoreViewState() {}, updateOptions() {} })
 }));
 vi.mock('../src/renderer/editor/io/tabCommit.js', () => ({
@@ -79,6 +81,16 @@ describe('opening a file while the active tab is empty', () => {
 
     expect(tabs).toHaveLength(1);
     expect(tabs[0].model.getValue()).toBe('text');
+  });
+
+  it('gives a reused empty tab the language of the opened file name', () => {
+    switchTab(createNewTab('blank.md', '').id);
+
+    open('text', 'notes.txt');
+
+    expect(tabs).toHaveLength(1);
+    expect(tabs[0].title).toBe('notes.txt');
+    expect(tabs[0].model.getLanguageId()).toBe('plaintext');
   });
 });
 

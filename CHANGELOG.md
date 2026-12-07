@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A file dropped on an empty, unsaved tab now gets the language of its name (Text for ".txt", Markdown otherwise); before, the tab kept its previous language.
+
 ## [0.3.144] - 2026-12-07
 
 ### Added

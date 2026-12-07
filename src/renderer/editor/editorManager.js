@@ -37,8 +37,10 @@ import {
   focusEditor,
   getCurrentContent,
   triggerRefreshLinter as refreshLinter,
+  getMonaco,
   TONE_COLORS
 } from './core/editorCore.js';
+import { DOCUMENT_FORMATS, formatOfName } from '../../shared/documentFormat';
 
 import { updateStatusBar, setDocumentFormat } from './ui/statusBarManager.js';
 import { initMemoryMonitor } from './monitor/memoryMonitor.js';
@@ -56,7 +58,11 @@ editorEvents.on('setEditorContentRequest', ({ text, fileName }) => {
   // A tab with a file is never reused, even when empty: autosave would write the opened text into that file
   if (currentTab && !currentTab.filePath && currentTab.model.getValue().trim().length === 0) {
     currentTab.model.setValue(text);
-    if (fileName) currentTab.title = fileName;
+    if (fileName) {
+      currentTab.title = fileName;
+      // The reused tab takes the language of the new name, as a new tab would
+      getMonaco()?.editor.setModelLanguage(currentTab.model, DOCUMENT_FORMATS[formatOfName(fileName)].languageId);
+    }
     currentTab.isDirty = false;
     currentTab.isUnsavedCopy = false;
     currentTab.encoding = 'UTF-8';
