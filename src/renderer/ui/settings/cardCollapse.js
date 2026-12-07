@@ -36,10 +36,56 @@ export function initCardCollapse(root = document) {
       e.stopPropagation();
       card.classList.toggle('is-collapsed');
       syncButton(btn, card);
+      syncBulkButton();
     });
     heading.appendChild(btn);
     syncButton(btn, card);
   });
+  wireBulkButton();
+}
+
+/** The cards of the tab that is shown now (hidden cards, such as area cards, are included). */
+function activeTabCards() {
+  return document.querySelectorAll('.settings-tab-content.active .settings-section-card');
+}
+
+/** The bulk button folds every card of the shown tab when any is open, else opens them all. */
+function syncBulkButton() {
+  const btn = document.getElementById('btnCardCollapseAll');
+  if (!btn) return;
+  const cards = [...activeTabCards()];
+  const allCollapsed = cards.length > 0 && cards.every((card) => card.classList.contains('is-collapsed'));
+  const label = btn.querySelector('[data-i18n]');
+  const key = allCollapsed ? 'card_expand_all' : 'card_collapse_all';
+  const tipKey = allCollapsed ? 'tip_card_expand_all' : 'tip_card_collapse_all';
+  if (label) {
+    label.dataset.i18n = key;
+    label.textContent = t(key);
+  }
+  btn.dataset.i18nTitle = tipKey;
+  btn.title = t(tipKey);
+  btn.setAttribute('aria-expanded', String(!allCollapsed));
+}
+
+function wireBulkButton() {
+  const btn = document.getElementById('btnCardCollapseAll');
+  if (!btn || btn.dataset.wired) return;
+  btn.dataset.wired = '1';
+  btn.addEventListener('click', () => {
+    const cards = [...activeTabCards()];
+    const collapse = !cards.every((card) => card.classList.contains('is-collapsed'));
+    cards.forEach((card) => {
+      card.classList.toggle('is-collapsed', collapse);
+      const cardBtn = card.querySelector(':scope > h4[data-card-heading] > .card-collapse-btn');
+      if (cardBtn) syncButton(cardBtn, card);
+    });
+    syncBulkButton();
+  });
+  // Tab switches change which cards the button acts on
+  document.querySelectorAll('.settings-tab-btn').forEach((tab) => {
+    tab.addEventListener('click', () => setTimeout(syncBulkButton, 0));
+  });
+  syncBulkButton();
 }
 
 // The titles follow the language; the state (open or folded) does not change with it
@@ -48,4 +94,5 @@ window.addEventListener('app:languageChanged', () => {
     const card = btn.closest('.settings-section-card');
     if (card) syncButton(btn, card);
   });
+  syncBulkButton();
 });

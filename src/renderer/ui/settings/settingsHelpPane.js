@@ -114,7 +114,7 @@ function syncInfoButtons(body, pane) {
       button.type = 'button';
       button.className = 'setting-info-btn';
       button.title = formatTipText('tip_open_guide_item', t('tip_open_guide_item'));
-      button.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">info</span>';
+      button.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">help</span>';
       label.appendChild(button);
     }
     button.hidden = !described;

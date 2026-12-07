@@ -731,6 +731,47 @@
 :root { --settings-note-bg: color-mix(in srgb, var(--text-main) 6%, var(--bg-primary)); }
 
 /* Card Section Description */
+.settings-common-desc {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--settings-note-bg);
+  font-size: var(--fs-15);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.settings-common-desc > span:nth-child(2) {
+  flex: 1 1 auto;
+}
+
+.settings-collapse-all-btn {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-13);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.settings-collapse-all-btn:hover {
+  background: var(--settings-note-bg);
+}
+
+.settings-common-icon {
+  flex: 0 0 auto;
+  font-size: 18px;
+  margin-top: 1px;
+}
+
 .card-section-desc {
   margin: 0 0 12px;
   padding: 8px 12px;

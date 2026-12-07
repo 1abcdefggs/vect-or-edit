@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.144] - 2026-12-07
+
+### Added
+- A shared description above the settings tabs, with a one-line note on how the settings are grouped.
+- A "Hide all" / "Show all" button that folds or opens every card of the shown settings tab.
+
+### Changed
+- The mark beside a setting label is now a help icon; its hover text says that a click shows the explanation on the right.
+
 ## [0.3.143] - 2026-12-07
 
 ### Changed
