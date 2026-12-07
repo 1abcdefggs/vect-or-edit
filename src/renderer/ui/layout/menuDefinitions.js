@@ -13,6 +13,7 @@ export const MENU_DROPDOWNS = {
     { id: 'menuItemSaveFile', command: 'file.save', tip: 'tip_menu_save', label: 'common_save' },
     { id: 'menuItemSaveAs', command: 'file.saveAs', tip: 'tip_menu_save_as', label: 'menu_file_save_as' },
     { id: 'menuItemSaveAll', command: 'file.saveAll', tip: 'tip_menu_save_all', label: 'common_save_all' },
+    { id: 'menuItemAutoSave', command: 'file.toggleAutoSave', tip: 'tip_autosave_toggle', label: 'autosave_menu_item', checkbox: true },
     { separator: true },
     { id: 'menuItemCloseTab', command: 'file.closeTab', tip: 'tip_menu_close_tab', label: 'menu_file_close', accelerator: 'Ctrl+W' },
     { id: 'menuItemCloseAllTabs', command: 'file.closeAllTabs', tip: 'tip_menu_close_all_tabs', label: 'menu_file_close_all', hidden: true },

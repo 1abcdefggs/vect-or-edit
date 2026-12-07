@@ -126,7 +126,8 @@ export async function renderStoragePlaces(): Promise<void> {
   document.querySelectorAll<HTMLElement>('[data-storage-places]').forEach((box) => {
     const wanted = box.dataset.storagePlaces ?? '';
     const full = wanted === 'all';
-    const keys: ReadonlyArray<[string, number]> = full ? TREE : wanted.split(' ').map((key): [string, number] => [key, 0]);
+    // 'tree' shows the same layers as 'all' (indented, with open buttons), without the removal advice
+    const keys: ReadonlyArray<[string, number]> = full || wanted === 'tree' ? TREE : wanted.split(' ').map((key): [string, number] => [key, 0]);
     box.replaceChildren(...keys.flatMap(([key, depth]) => {
       const place = places.find((p) => p.key === key);
       if (!place || (ONLY_WHEN_SET.has(key) && !place.path)) return [];

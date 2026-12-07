@@ -53,10 +53,40 @@ async function confirmCleanTabClose(params: Record<string, string>): Promise<boo
   return true;
 }
 
+/** The targets with a "Don't show again" checkbox, and the key that stores it ('off' = do not ask) */
+const DONT_ASK_KEY: Partial<Record<CloseTarget, string>> = {
+  settings: STORAGE_KEYS.CONFIRM_SETTINGS_CLOSE,
+  app: STORAGE_KEYS.CONFIRM_APP_EXIT,
+};
+
+/** Same question as before, with the checkbox; only a confirmed close saves the choice */
+async function confirmWithDontAsk(target: CloseTarget, skipKey: string, params: Record<string, string>): Promise<boolean> {
+  const { id, checked } = await showChoiceModalWithCheckbox({
+    urgent: target === 'app',
+    title: t(`close_confirm_${target}`, params),
+    message: '',
+    choices: [{ id: 'close', text: t(target === 'app' ? 'menu_file_exit' : 'btn_close_confirm'), primary: true }],
+    cancelText: t('btn_keep_open'),
+    type: 'warning',
+    checkboxLabel: t('confirm_dont_show_again'),
+  });
+  if (id !== 'close') return false;
+  if (checked) {
+    localStorage.setItem(skipKey, 'off');
+    void syncSettingsToBackend();
+  }
+  return true;
+}
+
 /** Resolves to true when the target may be closed: the setting is off, or the user confirmed. */
 export async function confirmClose(target: CloseTarget, params: Record<string, string> = {}): Promise<boolean> {
   if (!isCloseConfirmEnabled()) return true;
   if (target === 'tab') return confirmCleanTabClose(params);
+  const skipKey = DONT_ASK_KEY[target];
+  if (skipKey) {
+    if (readStorage(skipKey) === 'off') return true;
+    return confirmWithDontAsk(target, skipKey, params);
+  }
   return showConfirmModal({
     urgent: target === 'app',
     // The title is the question itself; a second line would only repeat it

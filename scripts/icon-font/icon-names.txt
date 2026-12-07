@@ -42,6 +42,7 @@ monitor_heart
 neurology
 palette
 redo
+remove
 restart_alt
 right_panel_close
 right_panel_open

@@ -131,9 +131,18 @@ export function initSidebarResizer(): void {
 
   resizer.addEventListener('mousedown', (e: MouseEvent) => {
     e.preventDefault();
+    // Dragging the splitter of a folded (rail) sidebar opens it at the chosen width, then the drag continues
+    const wasCollapsed = sidebar.classList.contains('collapsed');
+    if (wasCollapsed) {
+      document.getElementById('btnRailExpand')?.click();
+      applySidebarWidth(clampPaneWidth(SIDEBAR_PANE, preferredWidth, window.innerWidth));
+    }
     isDragging = true;
     startX = e.clientX;
-    startWidth = sidebar.getBoundingClientRect().width;
+    // The width transition is still running after an expand, so the start is the chosen width, not the rect
+    startWidth = wasCollapsed
+      ? clampPaneWidth(SIDEBAR_PANE, preferredWidth, window.innerWidth)
+      : sidebar.getBoundingClientRect().width;
     resizer.classList.add('is-dragging');
     document.body.classList.add('resizing-sidebar');
 

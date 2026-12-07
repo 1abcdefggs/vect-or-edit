@@ -32,7 +32,7 @@ import { injectLazyUIComponents } from './core/uiLoader';
 import { initMenuBar } from './ui/layout/menuBarController';
 import { renderMenuDropdowns } from './ui/layout/menuRenderer';
 import { renderStaticSettingsText } from './ui/settings/settingsStaticMarkup';
-import { initCardCollapse } from './ui/settings/cardCollapse.js';
+import { initCardCollapse, initCardBulkActions } from './ui/settings/cardCollapse.js';
 import { renderToggleSwitches } from './ui/components/toggleSwitchMarkup';
 import { enhanceNumberSteppers } from './ui/components/numberStepper';
 import { settingsStore } from './core/settingsStore';
@@ -78,6 +78,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadLocales();
   // Every settings card heading gets its show/hide button; the cards start open
   initCardCollapse();
+  initCardBulkActions();
   // Shown after the locale is loaded, so the message is in the user's language
   if (keyMigration.failedProviders.length > 0) showToast(t('api_key_migration_failed'), 'warning');
   void reportUnreadableDrafts().catch((err) => console.warn('[Draft] Could not list drafts:', err));

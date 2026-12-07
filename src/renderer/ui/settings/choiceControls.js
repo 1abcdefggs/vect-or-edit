@@ -141,6 +141,8 @@ function enhance(select) {
 
   const refresh = () => {
     host.title = select.title;
+    // The OFF and ON words share the switch's tooltip, so hovering either word shows it too
+    if (group) group.title = select.title;
     // The page keeps the <select> as the source of truth, so its disabled state is the control's too (inert keeps clicks and the keyboard out)
     host.inert = select.disabled;
     host.setAttribute('aria-disabled', String(select.disabled));

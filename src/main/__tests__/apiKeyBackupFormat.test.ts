@@ -63,7 +63,7 @@ describe('API key backup file format', () => {
   it('counts passphrase length in characters', () => {
     expect(isPassphraseLongEnough('a'.repeat(MIN_PASSPHRASE_LENGTH))).toBe(true);
     expect(isPassphraseLongEnough('a'.repeat(MIN_PASSPHRASE_LENGTH - 1))).toBe(false);
-    expect(isPassphraseLongEnough('あ'.repeat(MIN_PASSPHRASE_LENGTH))).toBe(true);
+    expect(isPassphraseLongEnough('\u3042'.repeat(MIN_PASSPHRASE_LENGTH))).toBe(true);
     expect(isPassphraseLongEnough(undefined)).toBe(false);
   });
 });

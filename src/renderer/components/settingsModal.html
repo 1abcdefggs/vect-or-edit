@@ -33,6 +33,10 @@
     </nav>
 
     <div class="modal-body settings-modal-body">
+      <div class="card-bulk-actions" role="group" data-i18n-aria="card_bulk_group">
+        <button type="button" class="settings-btn" data-card-bulk="collapse" data-i18n="card_bulk_collapse" data-i18n-title="tip_card_bulk_collapse">Collapse all</button>
+        <button type="button" class="settings-btn" data-card-bulk="expand" data-i18n="card_bulk_expand" data-i18n-title="tip_card_bulk_expand">Expand all</button>
+      </div>
 
       <!-- Tab 1: Header (hdr) - what the title bar and its menus control -->
       <div id="tabAppearance" class="settings-tab-content active">
@@ -44,7 +48,14 @@
         <div class="settings-section-card">
           <h4 data-card-heading data-icon="info" data-key="grp_app_name" data-text="App name and version"></h4>
           <div data-setting-row data-vis-target="h_logo">
-            <div data-setting-text data-label-key="vis_h_logo" data-label-text="App name" data-desc-key="settings_app_name_desc" data-desc-text="Left end of the title bar"></div>
+            <div data-setting-text data-label-key="vis_h_logo" data-label-text="App name" data-desc-key="settings_app_name_desc" data-desc-text="VectOrEdit, shown at the left end of the title bar"></div>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="app_version_label" data-label-text="Version" data-desc-key="app_version_desc" data-desc-text="Shows the app version. Details are under Menu bar > About."></div>
+            <div class="setting-actions">
+              <span id="settingsAppVersion" class="setting-version">ver</span>
+              <button type="button" class="settings-btn" data-open-settings-tab="tabAppearance" data-open-settings-card="grp_menu_bar" data-i18n-title="tip_app_version_info"><span data-i18n="app_version_info_btn">Version info</span></button>
+            </div>
           </div>
         </div>
 
@@ -103,6 +114,11 @@
               </button>
             </div>
           </div>
+          <div class="workspace-tree">
+            <div class="setting-label" data-i18n="workspace_tree_label">Folder structure</div>
+            <div class="setting-desc" data-i18n="workspace_tree_desc">Where documents and app data are kept.</div>
+            <div class="storage-places" data-storage-places="tree"></div>
+          </div>
           <div data-setting-row data-data-root-setting>
             <div data-setting-text data-label-key="setup_data_root_label" data-label-text="Keep app data and documents in one folder" data-desc-key="setup_data_root_desc" data-desc-text="Off: app data stays in the default place."></div>
             <span id="settingsDataRootLabel" hidden data-i18n="setup_data_root_label">Keep app data and documents in one folder</span>
@@ -135,15 +151,26 @@
             </div>
           </div>
         </div>
+
+        <div class="settings-section-card">
+          <h4 data-card-heading data-icon="dark_mode" data-key="grp_dark_mode" data-text="Light and dark mode"></h4>
+          <p class="card-section-desc" data-i18n="grp_dark_mode_desc">Sets the overall light or dark look of the app. Light uses a light surface, dark a dark one. Colours are chosen in Theme below.</p>
+            <div data-setting-row>
+              <div data-setting-text data-label-key="color_mode_label" data-label-text="Light or dark"></div>
+              <select id="modalColorModeSelect" class="toolbar-select" hidden data-i18n-title="tip_set_color_mode"></select>
+            <div class="draft-options mode-options" role="radiogroup" data-i18n-title="tip_set_color_mode">
+              <div class="mode-option"><button type="button" class="draft-option" role="radio" aria-checked="false" data-mode="system" data-i18n-title="tip_set_color_mode"><strong class="draft-option__name" data-i18n="color_mode_system">Match system</strong></button><p class="mode-option__desc" data-i18n="color_mode_system_desc">Follows the system setting</p></div>
+              <div class="mode-option"><button type="button" class="draft-option" role="radio" aria-checked="false" data-mode="light" data-i18n-title="tip_set_color_mode"><strong class="draft-option__name" data-i18n="color_mode_light">Light</strong></button><p class="mode-option__desc" data-i18n="color_mode_light_desc">Shows the app on a light surface</p></div>
+              <div class="mode-option"><button type="button" class="draft-option" role="radio" aria-checked="false" data-mode="dark" data-i18n-title="tip_set_color_mode"><strong class="draft-option__name" data-i18n="color_mode_dark">Dark</strong></button><p class="mode-option__desc" data-i18n="color_mode_dark_desc">Shows the app on a dark surface</p></div>
+            </div>
+            </div>
+        </div>
+
         <div class="settings-section-card">
           <h4 data-card-heading data-icon="palette" data-key="common_theme" data-text="Theme"></h4>
           <p class="card-section-desc" data-i18n="common_theme_section_desc">Configure the colour scheme and theme. The theme shows its light or dark face depending on the appearance mode.</p>
           <div data-setting-row>
-            <div data-setting-text data-label-key="color_mode_label" data-label-text="Appearance" data-desc-key="color_mode_desc" data-desc-text="Match system, light or dark. The theme shows its light or dark face."></div>
-            <select id="modalColorModeSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_color_mode"></select>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="common_theme" data-label-text="Color Theme" data-desc-key="setting_theme_desc" data-desc-text="Switch color palette and titlebar theme."></div>
+            <div data-setting-text data-label-key="theme_choice_label" data-label-text="Colour theme" data-desc-key="setting_theme_desc" data-desc-text="Switch color palette and titlebar theme."></div>
             <div id="modalThemeCards" class="theme-card-grid settings-theme-cards" data-i18n-title="tip_set_theme"></div>
           </div>
           <div data-setting-row>
@@ -179,6 +206,63 @@
           </div>
           </div>
         </div>
+
+
+
+
+        <div class="settings-section-card">
+          <h4 data-card-heading data-icon="zoom_in" data-key="grp_other_display" data-text="Display settings"></h4>
+          <p class="card-section-desc" data-i18n="grp_other_display_desc">Scrollbars, and whether closing asks first.</p>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="scrollbar_scale_label" data-label-text="Scrollbar size" data-desc-key="scrollbar_scale_desc" data-desc-text="Width of the scrollbars. A wide bar shows that content is hidden."></div>
+            <select id="modalScrollbarScaleSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_scrollbar_scale">
+              <option value="3" data-i18n="scrollbar_scale_3">3x (default)</option>
+              <option value="2" data-i18n="scrollbar_scale_2">2x</option>
+              <option value="1" data-i18n="scrollbar_scale_1">1x</option>
+              <option value="0.5" data-i18n="scrollbar_scale_05">0.5x</option>
+            </select>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="scrollbar_active_label" data-label-text="Active scrollbar colour" data-desc-key="scrollbar_active_desc" data-desc-text="Colour the scrollbar thumb with the accent colour, so it stands out. Off uses a neutral grey."></div>
+            <select id="modalScrollbarActiveSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_scrollbar_active">
+              <option value="on" data-i18n="scrollbar_active_on">On (default)</option>
+              <option value="off" data-i18n="scrollbar_active_off">Off</option>
+            </select>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="setting_confirm_close" data-label-text="Confirm before closing" data-desc-key="setting_confirm_close_desc" data-desc-text="Ask first when you close something with ×, so a stray click cannot close it. Tabs with unsaved changes are always asked about."></div>
+            <select id="modalConfirmCloseSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_confirm_close">
+              <option value="on" selected data-i18n="opt_confirm_close_on">Ask first (recommended)</option>
+              <option value="off" data-i18n="opt_confirm_close_off">Close at once</option>
+            </select>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="setting_remember_layout" data-label-text="Remember layout" data-desc-key="setting_remember_layout_desc" data-desc-text="Remembers the height of the log panel and the chat dock and the width of the sidebar, and restores them at the next start. Turning it off forgets them."></div>
+            <select id="modalRememberLayoutSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_remember_layout">
+              <option value="on" selected data-i18n="opt_toggle_on">On</option>
+              <option value="off" data-i18n="opt_toggle_off">Off</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-section-card">
+          <h4 data-card-heading data-icon="visibility_off" data-key="grp_header_collapse" data-text="Collapse button"></h4>
+          <p class="card-section-desc" data-i18n="grp_header_collapse_desc">Collapses the title bar to a thin strip.</p>
+          <div data-setting-row data-vis-target="h_minimize_btn">
+            <div data-setting-text data-label-key="vis_h_minimize_btn" data-label-text="Collapse button (title bar)" data-desc-key="vis_desc_h_minimize_btn" data-desc-text="Show or hide the button that collapses the title bar."></div>
+          </div>
+        </div>
+
+<div class="settings-section-card">
+          <h4 data-card-heading data-icon="visibility" data-key="vis_group_title" data-text="Parts of the window"></h4>
+          <details class="settings-details vis-accordion">
+            <summary data-i18n="vis_group_toggle" data-i18n-title="tip_vis_group_toggle">Show the list of parts</summary>
+            <div class="setting-desc" data-i18n="vis_group_desc">Show or hide each part of the window with its eye button. Essential parts cannot be hidden.</div>
+            <div id="visibilityList"></div>
+          </details>
+        </div>
+
+
 
         <div class="settings-section-card">
           <h4 data-card-heading data-icon="zoom_in" data-key="monaco_group_display" data-text="Display zoom"></h4>
@@ -221,42 +305,6 @@
           </div>
         </div>
 
-        <div class="settings-section-card">
-          <h4 data-card-heading data-icon="visibility" data-key="grp_header_collapse" data-text="Collapse button"></h4>
-          <p class="card-section-desc" data-i18n="grp_header_collapse_desc">Collapses the title bar to a thin strip.</p>
-          <div data-setting-row data-vis-target="h_minimize_btn">
-            <div data-setting-text data-label-key="vis_h_minimize_btn" data-label-text="Collapse button (title bar)" data-desc-key="vis_desc_h_minimize_btn" data-desc-text="Show or hide the button that collapses the title bar."></div>
-          </div>
-        </div>
-
-        <div class="settings-section-card">
-          <h4 data-card-heading data-icon="zoom_in" data-key="grp_other_display" data-text="Other display settings"></h4>
-          <p class="card-section-desc" data-i18n="grp_other_display_desc">Scrollbars, and whether closing asks first.</p>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="scrollbar_scale_label" data-label-text="Scrollbar size" data-desc-key="scrollbar_scale_desc" data-desc-text="Width of the scrollbars. A wide bar shows that content is hidden."></div>
-            <select id="modalScrollbarScaleSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_scrollbar_scale">
-              <option value="3" data-i18n="scrollbar_scale_3">3x (default)</option>
-              <option value="2" data-i18n="scrollbar_scale_2">2x</option>
-              <option value="1" data-i18n="scrollbar_scale_1">1x</option>
-              <option value="0.5" data-i18n="scrollbar_scale_05">0.5x</option>
-            </select>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="scrollbar_active_label" data-label-text="Active scrollbar colour" data-desc-key="scrollbar_active_desc" data-desc-text="Colour the scrollbar thumb with the accent colour, so it stands out. Off uses a neutral grey."></div>
-            <select id="modalScrollbarActiveSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_scrollbar_active">
-              <option value="on" data-i18n="scrollbar_active_on">On (default)</option>
-              <option value="off" data-i18n="scrollbar_active_off">Off</option>
-            </select>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="setting_confirm_close" data-label-text="Confirm before closing" data-desc-key="setting_confirm_close_desc" data-desc-text="Ask first when you close something with ×, so a stray click cannot close it. Tabs with unsaved changes are always asked about."></div>
-            <select id="modalConfirmCloseSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_confirm_close">
-              <option value="on" selected data-i18n="opt_confirm_close_on">Ask first (recommended)</option>
-              <option value="off" data-i18n="opt_confirm_close_off">Close at once</option>
-            </select>
-          </div>
-        </div>
-
 
       </div>
 
@@ -267,15 +315,19 @@
           <p class="card-section-desc" data-i18n="grp_area_editor_desc">Font, font size, line height, writing view (word wrap, line numbers, whitespace), editor background and text colour, document format and auto-save</p>
         </div>
 
-        <div class="settings-section-card">
-          <h4 data-card-heading data-icon="save" data-key="autosave_menu_item" data-text="Autosave"></h4>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="setting_autosave_enable" data-label-text="Enable" data-desc-key="setting_autosave_desc" data-desc-text="Save the document automatically while you write. Save As still saves a copy under a new name." data-reason-id="autoSaveOffReason" data-reason-ui="set:autosave-off-reason" data-reason-key="setting_autosave_off_reason" data-reason-text="Not available while Autosave is off. Turn it on to set these."></div>
-            <select id="modalAutoSaveSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_autosave_toggle">
+        <div class="settings-section-card card-with-master">
+          <h4 id="autosaveCardHeading" data-card-heading data-icon="save" data-key="autosave_menu_item" data-text="Autosave"></h4>
+          <div class="card-head-master">
+            <select id="modalAutoSaveSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_autosave_toggle" aria-labelledby="autosaveCardHeading">
               <option value="on" data-i18n="opt_toggle_on">On</option>
               <option value="off" data-i18n="opt_toggle_off">Off</option>
             </select>
           </div>
+          <div data-setting-text data-desc-key="setting_autosave_desc" data-desc-text="Saves the document automatically while you write. You can set: Save when typing pauses, Save at each new line, and Text not yet saved to a file." data-reason-id="autoSaveOffReason" data-reason-ui="set:autosave-off-reason" data-reason-key="setting_autosave_off_reason" data-reason-text="Not available while Autosave is off. Turn it on to set these."></div>
+          <div class="setting-desc settings-hint-gap" data-i18n="setting_autosave_manual_hint">Save normally with File > Save in the menu bar. Autosave can also be turned on or off from the File menu.</div>
+          <div class="trigger-pair">
+          <div class="trigger-pair__heading" data-i18n="setting_autosave_timing_heading">When text is saved automatically</div>
+          <div class="trigger-pair__item">
           <div data-setting-row>
             <div data-setting-text data-label-key="setting_autosave_idle" data-label-text="Save when typing pauses" data-desc-key="setting_autosave_idle_desc" data-desc-text="Saves after the pause set below."></div>
             <select id="modalAutoSaveIdleSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_setup_autosave_idle">
@@ -284,30 +336,54 @@
             </select>
           </div>
           <div data-setting-row>
-            <div data-setting-text data-label-key="setting_autosave_delay" data-label-text="Pause before saving" data-desc-key="setting_autosave_delay_desc" data-desc-text="How long to wait after you stop typing. Choose a preset, or type your own as m:ss (for example 10:30), from 0.5 seconds to 60:00." data-reason-id="autoSaveDelayReason" data-reason-key="setting_autosave_delay_off_reason" data-reason-text="Not available while &quot;Save when typing pauses&quot; is off. Turn it on to set the wait."></div>
-            <div class="setting-actions">
-              <select id="modalAutoSaveDelaySelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_autosave_delay"></select>
-              <input type="text" id="modalAutoSaveDelayInput" class="toolbar-select input-clock" inputmode="decimal" placeholder="m:ss" value="0:01.5" spellcheck="false" autocomplete="off" data-i18n-title="tip_set_autosave_delay">
+            <div data-setting-text data-label-key="setting_autosave_delay" data-label-text="Pause before saving" data-desc-key="setting_autosave_delay_desc" data-desc-text="How long to wait after you stop typing." data-reason-id="autoSaveDelayReason" data-reason-key="setting_autosave_delay_off_reason" data-reason-text="Not available while &quot;Save when typing pauses&quot; is off. Turn it on to set the wait."></div>
+            <div class="setting-actions delay-field">
+              <div id="modalAutoSaveDelayChips" class="delay-chips"></div>
+              <div class="delay-time" data-i18n-title="tip_set_autosave_delay">
+                <label class="delay-part"><input type="text" id="modalAutoSaveDelayMin" class="toolbar-select input-clock" inputmode="numeric" value="0" spellcheck="false" autocomplete="off" data-i18n-title="tip_set_autosave_delay"><span class="delay-unit" data-i18n="autosave_unit_min">min</span></label>
+                <span class="delay-colon" aria-hidden="true">:</span>
+                <label class="delay-part"><input type="text" id="modalAutoSaveDelaySec" class="toolbar-select input-clock" inputmode="decimal" value="1.5" spellcheck="false" autocomplete="off" data-i18n-title="tip_set_autosave_delay"><span class="delay-unit" data-i18n="autosave_unit_sec">sec</span></label>
+              </div>
+              <div class="setting-desc" data-i18n="setting_autosave_delay_format">Examples: 1.5 (seconds), 10:30 (minutes:seconds). From 0.5 seconds to 60:00.</div>
             </div>
           </div>
+          </div>
+          <div class="trigger-pair__item">
           <div data-setting-row>
-            <div data-setting-text data-label-key="setting_autosave_newline" data-label-text="Save at each new line" data-desc-key="setting_autosave_newline_desc" data-desc-text="Saves every time you start a new line."></div>
+            <div data-setting-text data-label-key="setting_autosave_newline" data-label-text="Save at each new line" data-desc-key="setting_autosave_newline_desc" data-desc-text="Saves every time you press Enter."></div>
             <select id="modalAutoSaveNewlineSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_setup_autosave_newline">
               <option value="on" data-i18n="opt_toggle_on">On</option>
               <option value="off" data-i18n="opt_toggle_off">Off</option>
             </select>
           </div>
+          </div>
+          </div>
           <div data-setting-row>
-            <div data-setting-text data-label-key="setting_draft_mode" data-label-text="Unsaved text" data-desc-key="setting_draft_mode_desc" data-desc-text="Encrypted draft: a copy of unsaved text is kept in the app data, whether Autosave is on or off. Memory only: nothing is written, and a crash loses the text. Draft files made earlier stay, and drafts of earlier versions are still moved into files."></div>
-            <select id="modalDraftModeSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_draft_mode">
+            <div data-setting-text data-label-key="setting_draft_mode" data-label-text="Text not yet saved to a file" data-desc-key="setting_draft_mode_desc" data-desc-text="When you write normal text, it is saved as a document in a Markdown or text file. Autosave does that work automatically. If Autosave is not set, the text you write in the editor is unsaved when you close it."></div>
+            <select id="modalDraftModeSelect" class="toolbar-select" hidden data-i18n-title="tip_set_draft_mode">
               <option value="encrypted" data-i18n="opt_draft_encrypted">Encrypted draft</option>
               <option value="memory" data-i18n="opt_draft_memory">Memory only</option>
             </select>
+            <div class="draft-options" role="radiogroup" data-i18n-title="tip_set_draft_mode">
+              <button type="button" class="draft-option" role="radio" aria-checked="false" data-value="encrypted" data-i18n-title="tip_set_draft_mode"><strong class="draft-option__name" data-i18n="opt_draft_encrypted">Encrypted draft</strong><span class="draft-option__sep">: </span><span data-i18n="draft_encrypted_desc">A copy of the text you have not saved yet is kept encrypted in the app data.</span></button>
+              <button type="button" class="draft-option" role="radio" aria-checked="false" data-value="memory" data-i18n-title="tip_set_draft_mode"><strong class="draft-option__name" data-i18n="opt_draft_memory">Memory only</strong><span class="draft-option__sep">: </span><span data-i18n="draft_memory_desc">Nothing is written to disk. The text is kept in memory only, so if the app crashes, the text is lost.</span></button>
+            </div>
           </div>
         </div>
 
         <div class="settings-section-card">
           <h4 data-card-heading data-icon="text_fields" data-key="grp_editor_text" data-text="Editor toolbar"></h4>
+          <!-- A copy of the real editor toolbar (mainEditor.html), filled by windowFeatureSettings.js; it is inert, so the settings above remain the way to change it -->
+          <div class="editor-tool-sample" data-ui="set:editor-tool-sample" aria-hidden="true"></div>
+          <ul class="editor-tool-legend">
+            <li data-i18n="editor_tool_legend_save">Save, with the AutoSave state shown</li>
+            <li data-i18n="editor_tool_legend_tone">Editor background and text colour</li>
+            <li data-i18n="editor_tool_legend_font">Editor typeface</li>
+            <li data-i18n="editor_tool_legend_size">Text size</li>
+            <li data-i18n="editor_tool_legend_options">Opens the Monaco detail options panel</li>
+            <li data-i18n="editor_tool_legend_ai">Turns the cloud AI chat on or off</li>
+            <li data-i18n="editor_tool_legend_settings">Opens the settings page</li>
+          </ul>
           <div data-setting-row>
             <div data-setting-text data-label-key="setting_editor_bg" data-label-text="Editor background" data-desc-key="setting_editor_bg_desc" data-desc-text="Choose the editor background color and text color. The two can be chosen separately."></div>
             <!-- The state holder of the choice: the cards below set it (ui/settings/editorTonePicker.js); the rest of the settings code reads it -->
@@ -569,7 +645,7 @@
         </div>
 
         <div class="settings-section-card">
-          <h4 data-card-heading data-icon="edit_note" data-key="grp_editor_display" data-text="Editor view (Monaco)"></h4>
+          <h4 data-card-heading data-icon="format_size" data-key="grp_editor_display" data-text="Editor view (Monaco)"></h4>
           <p class="card-section-desc" data-i18n="grp_editor_display_desc">Basic display settings for Monaco, the editor component (the same editor as in VS Code). For finer control, use Editor Options in the right panel.</p>
           <!-- The way to the full Monaco option list (300+) sits at the top of the card, before the basic display rows -->
           <div data-setting-row>
@@ -1048,22 +1124,6 @@
             <button id="btnLogSessionOpen" class="toolbar-btn" type="button" data-i18n="btn_open_log_session" data-i18n-title="tip_open_log_session">Open</button>
           </div>
           <div id="logSessionView" class="log-entries-container" hidden></div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="setting_remember_layout" data-label-text="Remember layout" data-desc-key="setting_remember_layout_desc" data-desc-text="Remembers the height of the log panel and the chat dock and the width of the sidebar, and restores them at the next start. Turning it off forgets them."></div>
-            <select id="modalRememberLayoutSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_remember_layout">
-              <option value="on" selected data-i18n="opt_toggle_on">On</option>
-              <option value="off" data-i18n="opt_toggle_off">Off</option>
-            </select>
-          </div>
-        </div>
-
-<div class="settings-section-card">
-          <h4 data-card-heading data-icon="visibility" data-key="vis_group_title" data-text="Parts of the window"></h4>
-          <details class="settings-details vis-accordion">
-            <summary data-i18n="vis_group_toggle" data-i18n-title="tip_vis_group_toggle">Show the list of parts</summary>
-            <div class="setting-desc" data-i18n="vis_group_desc">Show or hide each part of the window with its eye button. Essential parts cannot be hidden.</div>
-            <div id="visibilityList"></div>
-          </details>
         </div>
 
 <div class="settings-section-card">
@@ -1100,6 +1160,7 @@
             </div>
           </details>
         </div>
+
       </div>
       <!-- Go to the end of the page: one button, down at the top and up at the bottom (settingsFacade.js); it stays in view while the page scrolls -->
       <div class="settings-to-top-anchor">
@@ -1114,3 +1175,4 @@
     </div>
   </div>
 </div>
+

@@ -11,9 +11,27 @@ let seq = 0;
 function syncButton(btn, card) {
   const collapsed = card.classList.contains('is-collapsed');
   const icon = btn.querySelector('.material-symbols-outlined');
-  if (icon) icon.textContent = collapsed ? 'expand_more' : 'expand_less';
+  // Open shows a minus (press to fold); folded keeps the triangle (press to open)
+  if (icon) icon.textContent = collapsed ? 'expand_more' : 'remove';
   btn.setAttribute('aria-expanded', String(!collapsed));
   btn.title = t(collapsed ? 'tip_card_expand' : 'tip_card_collapse');
+}
+
+/**
+ * Folds or opens every card of the tab on screen (the two buttons above the cards).
+ * Scope is the active tab only, so the other tabs keep their state.
+ */
+export function initCardBulkActions(root = document) {
+  root.querySelectorAll('[data-card-bulk]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const collapse = btn.dataset.cardBulk === 'collapse';
+      root.querySelectorAll('.settings-tab-content.active .settings-section-card').forEach((card) => {
+        card.classList.toggle('is-collapsed', collapse);
+        const head = card.querySelector(':scope > h4[data-card-heading] > .card-collapse-btn');
+        if (head) syncButton(head, card);
+      });
+    });
+  });
 }
 
 /** Adds the button to every card heading that does not have one yet. Safe to call again. */

@@ -15,23 +15,20 @@ import { STORAGE_KEYS } from '../../core/constants.js';
 import { llmSwitchReasonKey, llmSwitchNoteKey } from './llmSwitchLock.js';
 import { getChatPlacement, setChatPlacement } from '../ai/chatPlacement.js';
 import {
-  CUSTOM,
   DELAY_PRESETS_MS,
   UNIT_MS,
   formatClock,
-  formatDelayAmount,
-  parseClock,
-  presetValueFor
+  formatDelayAmount
 } from './autoSaveDelayOptions.js';
 import { isLayoutRemembered, setLayoutRemembered } from '../layout/layoutMemory.js';
 import {
   getAutoSaveDelayMs,
   setAutoSaveDelayMs,
-  isAutoSaveEnabled,
+  isAutoSaveSwitchOn,
   isIdleAutoSaveEnabled,
   isNewlineAutoSaveEnabled,
   setAutoSaveEnabled,
-  setTriggers,
+  setTriggerChoices,
   updateAutoSaveUI
 } from '../../editor/ui/autoSaveManager.js';
 import { getDraftMode, setDraftMode } from '../../editor/io/draftStore.js';
@@ -48,10 +45,22 @@ const onOff = (value) => (value ? 'on' : 'off');
 function bindDraftMode() {
   const select = document.getElementById('modalDraftModeSelect');
   if (!select) return;
-  const refresh = async () => { select.value = await getDraftMode(); };
+  // The two options are the choice itself: each button sets the (hidden) select, and the select's value marks the one in use
+  const options = document.querySelectorAll('#modalDraftModeSelect ~ .draft-options .draft-option');
+  const syncOptions = () => options.forEach((b) => {
+    const on = b.dataset.value === select.value;
+    b.setAttribute('aria-checked', String(on));
+    b.classList.toggle('is-lit', on);
+  });
+  const refresh = async () => { select.value = await getDraftMode(); syncOptions(); };
+  options.forEach((b) => b.addEventListener('click', () => {
+    select.value = b.dataset.value;
+    select.dispatchEvent(new Event('change'));
+  }));
   select.addEventListener('change', () => {
     setDraftMode(select.value === 'memory' ? 'memory' : 'encrypted', tabs);
     syncSettingsToBackend();
+    syncOptions();
   });
   window.addEventListener('app:openSettings', refresh);
   void refresh();
@@ -61,40 +70,53 @@ function bindAutoSave() {
   const all = document.getElementById('modalAutoSaveSelect');
   const idle = document.getElementById('modalAutoSaveIdleSelect');
   const newline = document.getElementById('modalAutoSaveNewlineSelect');
-  const delay = document.getElementById('modalAutoSaveDelayInput');
-  const delayPreset = document.getElementById('modalAutoSaveDelaySelect');
-  if (!all || !idle || !newline || !delay || !delayPreset) return;
+  const delayMin = document.getElementById('modalAutoSaveDelayMin');
+  const delaySec = document.getElementById('modalAutoSaveDelaySec');
+  const chips = document.getElementById('modalAutoSaveDelayChips');
+  if (!all || !idle || !newline || !delayMin || !delaySec || !chips) return;
 
-  // The pause is a preset or the user's own m:ss value; it is stored in milliseconds either way
-  const buildPresets = () => {
-    const unitLabel = { sec: t('autosave_unit_sec'), min: t('autosave_unit_min') };
-    const chosen = delayPreset.value;
-    // Seconds, minutes and the own value are separate groups (rows); the first option of a unit group carries the row heading
-    const withGroup = (option, group, heading) => {
-      option.dataset.group = group;
-      if (heading) option.dataset.groupLabel = heading;
-      return option;
-    };
-    const presetOptions = DELAY_PRESETS_MS.map((ms) => {
-      const unit = ms >= UNIT_MS.min ? 'min' : 'sec';
-      const first = unit === 'sec' ? DELAY_PRESETS_MS.find((p) => p < UNIT_MS.min) : DELAY_PRESETS_MS.find((p) => p >= UNIT_MS.min);
-      return withGroup(new Option(formatDelayAmount(ms), String(ms)), unit, ms === first ? unitLabel[unit] : '');
-    });
-    delayPreset.replaceChildren(
-      ...presetOptions,
-      withGroup(new Option(t('autosave_delay_custom'), CUSTOM), 'custom', '')
-    );
-    delayPreset.value = chosen;
+  // The pause is stored in milliseconds. The chips and the typed value are two ways to set it; both show the same value.
+  const chipLabel = (ms) => (ms < UNIT_MS.min ? formatDelayAmount(ms) : formatClock(ms));
+  const syncChips = () => {
+    const current = getAutoSaveDelayMs();
+    chips.querySelectorAll('button').forEach((b) => b.classList.toggle('is-lit', Number(b.dataset.ms) === current));
   };
-  // The typed field is always shown beside the list, so the value can be typed without choosing "自分で指定" first
-  const showDelay = (ms, custom) => {
-    delayPreset.value = custom ? CUSTOM : presetValueFor(ms);
-    delay.value = formatClock(ms);
+  const buildChips = () => {
+    chips.replaceChildren(...DELAY_PRESETS_MS.map((ms) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'delay-chip';
+      chip.dataset.ms = String(ms);
+      chip.textContent = chipLabel(ms);
+      chip.addEventListener('click', () => {
+        setAutoSaveDelayMs(ms);
+        syncSettingsToBackend();
+        showDelay(getAutoSaveDelayMs());
+      });
+      return chip;
+    }));
+  };
+  // Minutes and seconds are two fields; the stored value is their sum in milliseconds
+  const showDelay = (ms) => {
+    const totalSec = ms / UNIT_MS.sec;
+    delayMin.value = String(Math.floor(totalSec / 60));
+    const sec = totalSec % 60;
+    delaySec.value = Number.isInteger(sec) ? String(sec) : sec.toFixed(1);
+    syncChips();
+  };
+  const commitDelay = () => {
+    const minutes = Number(delayMin.value.trim() === '' ? 0 : delayMin.value);
+    const seconds = Number(delaySec.value.trim() === '' ? 0 : delaySec.value);
+    if (Number.isFinite(minutes) && Number.isFinite(seconds)) {
+      setAutoSaveDelayMs(Math.round(minutes * UNIT_MS.min + seconds * UNIT_MS.sec));
+    }
+    syncSettingsToBackend();
+    showDelay(getAutoSaveDelayMs());
   };
 
   // With Autosave off, the trigger and the wait do nothing: those rows are locked and say why in text.
   // The wait also needs "Save when typing pauses" on.
-  const delayRow = delay.closest('[data-setting-row]');
+  const delayRow = delayMin.closest('[data-setting-row]');
   const delayReason = document.getElementById('autoSaveDelayReason');
   const offReason = document.getElementById('autoSaveOffReason');
   const syncDelayState = () => {
@@ -111,47 +133,46 @@ function bindAutoSave() {
     });
   };
 
+  // The heading names the state in words (ON or OFF), next to its title, so the state reads without the switch
+  const heading = document.getElementById('autosaveCardHeading');
+  const stateBadge = document.createElement('span');
+  stateBadge.className = 'card-badge';
+  heading?.insertBefore(stateBadge, heading.querySelector('.card-collapse-btn'));
+  const syncStateBadge = () => {
+    stateBadge.textContent = t(all.value === 'on' ? 'opt_toggle_on' : 'opt_toggle_off');
+    stateBadge.dataset.state = all.value === 'on' ? 'on' : 'off';
+  };
+
   const refresh = () => {
-    all.value = onOff(isAutoSaveEnabled());
+    all.value = onOff(isAutoSaveSwitchOn());
     idle.value = onOff(isIdleAutoSaveEnabled());
     newline.value = onOff(isNewlineAutoSaveEnabled());
-    showDelay(getAutoSaveDelayMs(), delayPreset.value === CUSTOM);
+    showDelay(getAutoSaveDelayMs());
     syncDelayState();
+    syncStateBadge();
   };
-  buildPresets();
+  buildChips();
   refresh();
-  window.addEventListener('app:languageChanged', buildPresets);
   // The toolbar switch changes the same values
   window.addEventListener('app:autosaveChanged', refresh);
 
   all.addEventListener('change', () => {
     setAutoSaveEnabled(all.value === 'on');
     syncDelayState();
+    syncStateBadge();
   });
+  window.addEventListener('app:languageChanged', syncStateBadge);
   const saveTriggers = () => {
-    setTriggers({ idle: idle.value === 'on', newline: newline.value === 'on' });
+    setTriggerChoices({ idle: idle.value === 'on', newline: newline.value === 'on' });
     syncSettingsToBackend();
     updateAutoSaveUI();
     syncDelayState();
   };
   idle.addEventListener('change', saveTriggers);
   newline.addEventListener('change', saveTriggers);
-  delayPreset.addEventListener('change', () => {
-    if (delayPreset.value === CUSTOM) {
-      delay.focus(); // the typed field is already visible: choosing the custom preset moves focus to it
-      return;
-    }
-    setAutoSaveDelayMs(Number(delayPreset.value));
-    syncSettingsToBackend();
-    showDelay(getAutoSaveDelayMs(), false);
-  });
-  // Typed m:ss value: kept to the allowed range by setAutoSaveDelayMs; text that is not m:ss is dropped and the stored value is shown again
-  delay.addEventListener('change', () => {
-    const ms = parseClock(delay.value);
-    if (Number.isFinite(ms)) setAutoSaveDelayMs(ms);
-    syncSettingsToBackend();
-    delay.value = formatClock(getAutoSaveDelayMs());
-  });
+  // The typed minutes and seconds: kept to the allowed range by setAutoSaveDelayMs; text that is not a number shows the stored value again
+  delayMin.addEventListener('change', commitDelay);
+  delaySec.addEventListener('change', commitDelay);
 }
 
 function bindAssistants() {
@@ -321,10 +342,24 @@ function bindRememberLayout() {
 
 let bound = false;
 
+/** Copies the real editor toolbar into the settings card as a still sample: ids are removed and the copy is inert, so nothing is bound twice. */
+function renderEditorToolSample() {
+  const host = document.querySelector('[data-ui="set:editor-tool-sample"]');
+  const source = document.querySelector('[data-ui="edt:toolbar"]');
+  if (!host || !source) return;
+  const copy = source.cloneNode(true);
+  copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+  copy.querySelectorAll('[style*="display: none"]').forEach((el) => el.remove());
+  copy.inert = true;
+  host.replaceChildren(copy);
+}
+
 /** Wires the new controls once; initSettings can run again without stacking listeners. */
 export function initWindowFeatureSettings() {
   if (bound) return;
   bound = true;
+  renderEditorToolSample();
+  window.addEventListener('app:openSettings', renderEditorToolSample);
   bindAutoSave();
   bindDraftMode();
   bindAssistants();
