@@ -52,7 +52,7 @@
           <h4 data-card-heading data-icon="format_list_bulleted" data-key="grp_menu_bar" data-text="Menu bar"></h4>
           <p class="card-section-desc" data-i18n="grp_menu_bar_desc">Select which menus to display. Hidden menu functions remain accessible via keyboard shortcuts and toolbar buttons.</p>
           <div data-setting-row data-vis-target="h_menu_file">
-            <div data-setting-text data-label-key="vis_h_menu_file" data-label-text="File" data-desc-key="settings_menu_file_desc" data-desc-text="Create, open, save and close documents and workspaces; quit the app" data-menu-items="menuDropdownFile" data-jump-key="setting_jump_workspace_files" data-jump-text="Save location and workspace settings" data-jump-tab="tabAppearance" data-jump-card="grp_workspace_files"></div>
+            <div data-setting-text data-label-key="vis_h_menu_file" data-label-text="File" data-desc-key="settings_menu_file_desc" data-desc-text="Create, open, save and close documents and workspaces; quit the app" data-menu-items="menuDropdownFile"></div>
           </div>
           <div data-setting-row data-vis-target="h_menu_edit">
             <div data-setting-text data-label-key="vis_h_menu_edit" data-label-text="Edit" data-desc-key="settings_menu_edit_desc" data-desc-text="Undo, redo and the clipboard for the document" data-menu-items="menuDropdownEdit"></div>
@@ -506,6 +506,18 @@
                   <option value="claude-sonnet-5-5">Claude Sonnet 5.5</option>
                   <option value="claude-haiku-5-5">Claude Haiku 5.5</option>
                 </select>
+              </div>
+            </div>
+
+            <!-- Moving keys to another PC: a passphrase-encrypted file (main: ai/apiKeyBackup.ts). Keys stay out of sync folders otherwise -->
+            <div data-setting-row="stack" data-ui="set:key-backup">
+              <div class="setting-item-head">
+                <div data-setting-text data-label-key="setting_key_backup" data-label-text="Move keys to another PC" data-desc-key="setting_key_backup_desc" data-desc-text="Saves the stored API keys to one file locked with a passphrase you choose. On the other PC, restore the file with the same passphrase. The keys are saved there in that PC's secure storage."></div>
+              </div>
+              <div class="key-backup-actions">
+                <span id="keyBackupReason" class="setting-desc"></span>
+                <button type="button" id="btnKeyBackup" class="settings-btn" data-i18n-title="tip_key_backup"><span class="material-symbols-outlined" aria-hidden="true">save</span><span data-i18n="btn_key_backup">Back up keys…</span></button>
+                <button type="button" id="btnKeyRestore" class="settings-btn" data-i18n-title="tip_key_restore"><span class="material-symbols-outlined" aria-hidden="true">folder_open</span><span data-i18n="btn_key_restore">Restore keys…</span></button>
               </div>
             </div>
           </div>

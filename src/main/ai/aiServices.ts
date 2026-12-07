@@ -28,6 +28,9 @@ const API_KEY_FILES: Record<ApiKeyProvider, string> = {
   claude: 'claude-api-key.bin'
 };
 
+/** Every provider that has a key file, in a fixed order. */
+export const API_KEY_PROVIDERS = Object.keys(API_KEY_FILES) as ApiKeyProvider[];
+
 export function isApiKeyProvider(value: unknown): value is ApiKeyProvider {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(API_KEY_FILES, value);
 }
@@ -37,7 +40,7 @@ function apiKeyPath(provider: ApiKeyProvider): string {
   return path.join(secretsDir(), API_KEY_FILES[provider]);
 }
 
-async function loadStoredApiKey(provider: ApiKeyProvider): Promise<string | undefined> {
+export async function loadStoredApiKey(provider: ApiKeyProvider): Promise<string | undefined> {
   if (!(await safeStorage.isAsyncEncryptionAvailable())) return undefined;
 
   try {

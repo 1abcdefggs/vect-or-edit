@@ -46,6 +46,7 @@ import { truncateAndNormalize } from '../shared/embeddingSpace';
 import { addUserFonts, listUserFonts, readUserFont, removeUserFont } from './userFonts';
 import { cancelSend } from './ai/sendCancel';
 import { fetchClaudeSemanticSuggest, fetchGeminiSemanticSuggest, fetchOpenAISemanticSuggest, fetchLLMEmbedding, listGeminiModels, listOpenAIModels, listClaudeModels, isApiKeyProvider, saveApiKey, hasStoredApiKey, clearApiKey } from './ai/aiServices';
+import { backupApiKeys, restoreApiKeysCancel, restoreApiKeysCommit, restoreApiKeysPrepare } from './ai/apiKeyBackup';
 import { createWindow, getMainWindow, saveColorMode } from './windowManager';
 import { saveFile, exportFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData, getTopFiles, moveTopFilesToFolder, declineTopFilesMove, resolveMovedFiles, isSaveApproved, approveSaveFile, decodeText, keepsPath } from './fileSystem';
 import { putDraft, listDrafts, deleteDraft, remapDraftPaths, readDrafts, answerDraft } from './draftStore';
@@ -268,6 +269,10 @@ if (!gotTheLock) {
     handleTrusted('app:hasApiKey', (_event, provider: unknown) => isApiKeyProvider(provider) ? hasStoredApiKey(provider) : false);
     handleTrusted('app:clearApiKey', (_event, provider: unknown) =>
       isApiKeyProvider(provider) ? clearApiKey(provider) : { success: false, error: 'Unknown provider.' });
+    handleTrusted('app:backupApiKeys', (_event, passphrase: unknown) => backupApiKeys(passphrase));
+    handleTrusted('app:restoreApiKeysPrepare', (_event, passphrase: unknown) => restoreApiKeysPrepare(passphrase));
+    handleTrusted('app:restoreApiKeysCommit', () => restoreApiKeysCommit());
+    handleTrusted('app:restoreApiKeysCancel', () => restoreApiKeysCancel());
     handleTrusted('fonts:list', () => listUserFonts());
     handleTrusted('fonts:add', () => addUserFonts());
     handleTrusted('fonts:read', (_event, file: unknown) => readUserFont(file));

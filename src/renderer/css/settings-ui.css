@@ -887,7 +887,8 @@
   border-inline-start: 1px solid var(--border-color);
 }
 .settings-guide-btn[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--accent-color) 14%, transparent);
+  background: var(--sel-surface);
+  color: var(--sel-on-surface);
 }
 .settings-guide-btn .material-symbols-outlined { font-size: var(--icon-size); }
 /* The label matches BACK: bold, like .settings-back-label */
@@ -1154,6 +1155,22 @@
 .api-key-clear { display: flex; align-items: center; justify-content: flex-end; gap: var(--spacing-sm); margin-top: var(--spacing-md); padding-top: var(--spacing-sm); border-top: 2px solid var(--border-color); }
 .api-key-clear > .setting-desc { flex: 1 1 auto; min-width: 0; }
 .api-key-clear > .settings-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* API key backup: the row in the settings card and the passphrase form inside the shared modal */
+.key-backup-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--spacing-sm); }
+.key-backup-actions > .setting-desc { flex: 1 1 auto; min-width: 0; }
+.key-backup-actions > .settings-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.key-backup-form { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+.key-backup-form p { margin: 0; }
+.key-backup-warning { font-size: var(--fs-13); color: var(--text-muted); }
+.key-backup-error { min-height: 1.4em; font-size: var(--fs-13); color: var(--text-muted); }
+.key-backup-meter { display: flex; align-items: center; gap: var(--spacing-sm); }
+.key-backup-meter-bar { flex: 0 0 96px; height: 6px; overflow: hidden; border-radius: 4px; background: var(--border-color); }
+.key-backup-meter-fill { width: 0; height: 100%; background: var(--error-color); }
+.key-backup-meter[data-level="weak"] .key-backup-meter-fill { width: 33%; background: var(--error-color); }
+.key-backup-meter[data-level="fair"] .key-backup-meter-fill { width: 66%; background: var(--warn-color); }
+.key-backup-meter[data-level="strong"] .key-backup-meter-fill { width: 100%; background: var(--success-color); }
+.key-backup-meter-text { flex: 1 1 auto; min-width: 0; font-size: var(--fs-13); color: var(--text-main); }
 
 /* The small heading above the provider choice */
 .llm-provider-title { margin-top: var(--spacing-sm); font-size: var(--fs-14); font-weight: 600; text-transform: var(--label-transform); color: var(--text-main); }

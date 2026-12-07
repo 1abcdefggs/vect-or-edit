@@ -31,6 +31,7 @@ import { normalizeLineHeight } from './lineHeightOptions.js';
 import { FONT_SIZE_MAX, FONT_SIZE_MIN, showFontSize } from './fontSizeOptions.js';
 import { normalizeTone } from '../../editor/core/editorTonePairs.js';
 import { clearApiKeyFor, isApiKeyConfigured, refreshApiKeyStatus, saveApiKey } from '../../core/apiKeyStore.js';
+import { initApiKeyBackup } from './apiKeyBackup.js';
 import { bindSaveLocationControls } from './saveLocation.js';
 import { bindDataRootChoice } from '../ai/dataRootChoice.js';
 import { getDefaultDocumentFormat, getDefaultNameTokens } from '../../editor/tabs/tabState.js';
@@ -967,7 +968,15 @@ export function initSettings(updateEditorCb) {
       if (clearBtn) clearBtn.disabled = !isApiKeyConfigured(provider);
       if (reason) reason.textContent = isApiKeyConfigured(provider) ? '' : t('key_clear_none');
     });
+    updateKeyBackup();
   };
+  // Backup and restore of the keys (passphrase file); a restore changes the key state, so the page is redrawn
+  const updateKeyBackup = initApiKeyBackup({
+    onRestored: () => {
+      showKeyState();
+      window.dispatchEvent(new Event('app:settingsChanged'));
+    }
+  });
   // The reason text is written by script, so it has to be written again in the new language
   window.addEventListener('app:languageChanged', showKeyState);
   refreshApiKeyStatus().then(() => {

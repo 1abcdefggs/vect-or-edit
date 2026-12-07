@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.144] - 2026-12-07
+
+### Added
+
+- Settings › AI chat: "Back up keys…" saves the stored API keys to one file encrypted with a passphrase (scrypt and AES-256-GCM), and "Restore keys…" saves them on another PC; the passphrase needs at least 16 characters, has a strength meter and a generator, and a restore asks before it replaces keys already saved.
+
 ## [0.3.143] - 2026-12-07
 
 ### Changed
