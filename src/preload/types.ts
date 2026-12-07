@@ -212,6 +212,11 @@ export interface EngineAPI {
   saveApiKey: (provider: ApiKeyProvider, apiKey: string) => Promise<{ success: boolean; error?: string }>;
   hasApiKey: (provider: ApiKeyProvider) => Promise<boolean>;
   clearApiKey: (provider: ApiKeyProvider) => Promise<{ success: boolean; error?: string }>;
+  /** Passphrase-encrypted key backup (main: ai/apiKeyBackup.ts). Errors are codes; keys never come back to the renderer. */
+  backupApiKeys: (passphrase: string) => Promise<{ success: boolean; canceled?: boolean; error?: string; filePath?: string; providers?: ApiKeyProvider[] }>;
+  restoreApiKeysPrepare: (passphrase: string) => Promise<{ success: boolean; canceled?: boolean; error?: string; providers?: ApiKeyProvider[]; existing?: ApiKeyProvider[] }>;
+  restoreApiKeysCommit: () => Promise<{ success: boolean; error?: string; restored?: ApiKeyProvider[]; failed?: ApiKeyProvider[] }>;
+  restoreApiKeysCancel: () => Promise<void>;
   /** Fonts the user added from the PC (stored in userData/fonts; loaded in the page with the FontFace API). */
   listUserFonts: () => Promise<Array<{ file: string; name: string; alias: string }>>;
   addUserFonts: () => Promise<{ success: boolean; canceled?: boolean; added: Array<{ file: string; name: string; alias: string }>; rejected: Array<{ name: string; problem: 'type' | 'empty' | 'size' | 'limit' | 'error' }> }>;
