@@ -8,7 +8,7 @@ export const MENU_DROPDOWNS = {
   menuDropdownFile: [
     { id: 'menuItemNewFile', command: 'file.new', tip: 'tip_menu_new_file', label: 'menu_file_new', accelerator: 'Ctrl+N' },
     { id: 'menuItemOpenFile', command: 'file.open', tip: 'tip_menu_open_file', label: 'menu_file_open', accelerator: 'Ctrl+O' },
-    { id: 'menuItemOpenWorkspace', command: 'file.openWorkspace', tip: 'tip_menu_open_workspace', label: 'menu_file_open_workspace' },
+    { id: 'menuItemOpenWorkspace', command: 'file.openWorkspace', tip: 'tip_menu_open_workspace', label: 'menu_file_open_workspace', settingsJump: { key: 'setting_jump_workspace_files', tab: 'tabAppearance', card: 'grp_workspace_files' } },
     { separator: true },
     { id: 'menuItemSaveFile', command: 'file.save', tip: 'tip_menu_save', label: 'common_save' },
     { id: 'menuItemSaveAs', command: 'file.saveAs', tip: 'tip_menu_save_as', label: 'menu_file_save_as' },
