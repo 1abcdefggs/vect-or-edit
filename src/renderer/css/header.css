@@ -320,6 +320,14 @@
   pointer-events: none;
 }
 
+/* The check mark of a checkbox item shows only while it is on; its space stays, so the labels line up */
+.menu-dropdown-item .menu-check {
+  font-size: var(--fs-16);
+  visibility: hidden;
+  pointer-events: none;
+}
+.menu-dropdown-item[aria-checked="true"] .menu-check { visibility: visible; color: var(--accent-color); }
+
 .menu-accelerator {
   font-size: var(--fs-11);
   font-family: var(--font-mono);

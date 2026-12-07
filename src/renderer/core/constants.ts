@@ -70,6 +70,10 @@ export const STORAGE_KEYS = {
   CONFIRM_BEFORE_CLOSE: 'vect_confirm_before_close',
   /** 'off' once the "Don't show again" checkbox is ticked on a clean tab; the global switch above sets it back to 'on' */
   CONFIRM_TAB_CLOSE: 'vect_confirm_tab_close',
+  /** 'off' once "Don't show again" is ticked on the settings close question; the global switch above clears it */
+  CONFIRM_SETTINGS_CLOSE: 'vect_confirm_settings_close',
+  /** 'off' once "Don't show again" is ticked on the exit question; the global switch above clears it */
+  CONFIRM_APP_EXIT: 'vect_confirm_app_exit',
   AI_SETUP_COMPLETED: 'vect_ai_setup_completed',
   LOCAL_EMBEDDING_MODEL: 'vect_local_embedding_model',
   /** JSON array of downloaded embedding model ids, used only without a model folder (the page in a plain browser); removed after the migration (searchLocalAi.js) */

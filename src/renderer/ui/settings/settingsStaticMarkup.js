@@ -40,7 +40,10 @@ export function settingReasonMarkup({ id, key, text, ui }) {
  *   reason?: { id: string, key: string, text: string, ui?: string },
  *   jump?: { key: string, text: string, tab: string, card?: string } }} parts
  */
-export function settingTextMarkup({ labelKey, labelText, descKey, descText, icon, reason, jump }) {  const label = icon
+export function settingTextMarkup({ labelKey, labelText, descKey, descText, icon, reason, jump }) {
+  // A block without a label key (a description with its reason only) has no label line
+  const label = !labelKey ? ''
+    : icon
     ? `<div class="setting-label setting-label--icon"><span class="material-symbols-outlined setting-label-icon" aria-hidden="true">${icon}</span><span data-i18n="${labelKey}">${labelText}</span></div>`
     : `<div class="setting-label" data-i18n="${labelKey}">${labelText}</div>`;
   return label

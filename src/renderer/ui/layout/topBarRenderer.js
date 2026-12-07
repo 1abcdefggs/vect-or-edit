@@ -11,6 +11,8 @@ export function fillVersionBadges() {
   window.engineAPI.getAppVersion().then((version) => {
     if (!version) return;
     const label = `v${version}`;
+    const settingsVersion = document.getElementById('settingsAppVersion');
+    if (settingsVersion) settingsVersion.textContent = `ver ${version}`;
     const badgeEls = ['appVersionBadge', 'aboutVersionBadge', 'setupVersionBadge', 'startupVersionBadge'];
     for (const id of badgeEls) {
       const el = document.getElementById(id);

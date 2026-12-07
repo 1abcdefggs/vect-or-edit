@@ -83,6 +83,11 @@ applyStorageRoots();
 if (app.isPackaged) {
   app.commandLine.appendSwitch('disable-logging');
 }
+// Dev only: VECT_REMOTE_DEBUG_PORT=<port> opens Chromium remote debugging (not set in normal runs)
+const remoteDebugPort = Number(process.env.VECT_REMOTE_DEBUG_PORT);
+if (!app.isPackaged && Number.isInteger(remoteDebugPort) && remoteDebugPort > 0) {
+  app.commandLine.appendSwitch('remote-debugging-port', String(remoteDebugPort));
+}
 
 // 1. Single Instance Lock duplicate startup prevention
 let gotTheLock = app.requestSingleInstanceLock({ appVersion: app.getVersion() });

@@ -23,7 +23,7 @@
   z-index: 31;
 }
 
-.workspace-resizer:hover,
+/* Colour only while dragging: a hover colour would paint over the tab row at the sidebar edge */
 .workspace-resizer.is-dragging {
   background: var(--accent-color, #66f);
   box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);

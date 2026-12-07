@@ -48,11 +48,11 @@
   background: transparent;
   border: var(--border-width) solid var(--border-color);
   border-radius: 6px;
-  /* The fold button uses the active colour, like the BACK button, so it is easy to find (non-text, WCAG 1.4.11: 3.0 or more) */
+  /* The fold sign uses the accent colour (3.54:1, non-text: 3.0 or more) so it reads as pressable */
   color: var(--accent-color);
   cursor: pointer;
 }
-.settings-section-card > h4 .card-collapse-btn:hover { color: var(--text-main); border-color: var(--accent-color); }
+.settings-section-card > h4 .card-collapse-btn:hover { color: var(--accent-color); border-color: var(--accent-color); }
 .settings-section-card > h4 .card-collapse-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .settings-section-card > h4 .card-collapse-btn .material-symbols-outlined { font-size: var(--fs-22); color: inherit; }
 .settings-section-card.is-collapsed > :not(h4) { display: none; }
@@ -526,6 +526,157 @@
 .settings-modal-body input[type="checkbox"] { accent-color: var(--accent-color, #38bdf8); width: 18px; height: 18px; cursor: pointer; }
 .settings-section-card .log-entries-container { height: 220px; flex: none; }
 .settings-section-card > h4 .setting-actions { margin-left: auto; }
+/* A card whose one switch controls the whole card: the switch sits in the heading row, left of the fold button */
+.card-with-master { position: relative; }
+/* The state reads as text, not as a button: the heading text colour on a neutral tint, no accent colour */
+.settings-section-card.card-with-master > h4 .card-badge {
+  margin-left: 8px;
+  font-size: inherit;
+  padding: 2px 10px;
+  color: var(--text-main);
+  background: color-mix(in srgb, var(--text-main) 10%, transparent);
+}
+/* ON is the active state: the active text colour (6.7:1 on the dark card). OFF is a current state, so it keeps the heading text colour */
+.settings-section-card.card-with-master > h4 .card-badge[data-state="on"] { color: var(--accent-text); }
+/* A second paragraph under a description: a small gap, no rule, so the two read apart without a new line */
+/* The hint paragraph: 24px above (twice the 12px heading space) and 48px below (twice that), so the space under it is twice the space above */
+.settings-section-card > .settings-hint-gap { margin-top: calc(var(--settings-card-pad-y) * 2); margin-bottom: calc(var(--settings-card-pad-y) * 4); }
+/* The two save triggers side by side: the left item (pause, and its wait) and the right item (new line), split by a thin line.
+   The two items stay side by side at every width (equal columns); only the area heading moves above them on a narrow page. */
+/* The two-column area sits one step paler than the card around it (4% text colour mixed in); the subgroup band (8%) stands out on it */
+/* The card indents its body by the icon width (.settings-section-card > :not(h4)), so body text starts where the heading text starts.
+   The two-column band fills the card width (edge to edge) and keeps that text start for its own text. */
+.settings-modal-body .settings-section-card > .trigger-pair {
+  margin-left: calc(var(--settings-card-pad-x) * -1);
+  padding-left: calc(var(--settings-card-pad-x) + var(--icon-text-size) + 4px);
+}
+.trigger-pair {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--spacing-md);
+  background: color-mix(in srgb, var(--text-main) 4%, var(--bg-card));
+  /* Full width of the card body: the band runs edge to edge, text stays on the card's inner padding */
+  margin: 0 calc(var(--settings-card-pad-x) * -1);
+  padding: var(--spacing-sm) var(--settings-card-pad-x);
+}
+/* Each column keeps the same space at its right end, so the switch and its ON/OFF words do not touch the divider */
+.trigger-pair__item { flex: 1 1 0; min-width: 0; padding-right: var(--spacing-md); }
+/* The band's own heading names the two triggers; it spans the full width above them, in the muted text colour */
+.trigger-pair__heading { flex: 1 1 100%; font-size: var(--settings-label-size); font-weight: 600; color: var(--text-main); padding-bottom: var(--spacing-sm); }
+/* Wide page: the heading takes its own column on the left, and the two triggers sit to its right (target width, not measured yet) */
+@container settings-page (width >= 80rem) {
+  /* The column is as wide as the heading text, on one line; the triggers take the rest */
+  .trigger-pair__heading { flex: 0 0 auto; white-space: nowrap; padding-top: 0; padding-bottom: 0; padding-right: var(--spacing-md); }
+  /* The two triggers move down one line, so their headings sit below the area heading's row */
+  .trigger-pair__item { padding-top: 1lh; }
+}
+/* The unsaved-text choice sits at the left, under the description; each option is then explained on its own line */
+.settings-modal-body [data-setting-row]:has(> [data-setting-text] > .setting-label[data-i18n="setting_draft_mode"]) { flex-direction: column; align-items: flex-start; }
+.draft-options { display: flex; flex-direction: column; gap: var(--spacing-sm); width: 100%; }
+.draft-option { display: block; width: 100%; margin: 0; padding: var(--spacing-sm) var(--spacing-md); text-align: left; font: inherit; font-size: var(--fs-16); line-height: 1.4; color: var(--text-muted); background: transparent; border: var(--border-width) solid var(--border-color); border-radius: 6px; cursor: pointer; }
+.draft-option strong { font-weight: 600; color: var(--text-main); }
+/* The names share one width, so the colon and the explanations line up in a column */
+.draft-option__name { display: inline-block; min-width: 10em; }
+/* The options start at the heading text, the same 2rem as the other one-line descriptions */
+.settings-modal-body [data-setting-row]:has(> [data-setting-text] > .setting-label[data-i18n="setting_draft_mode"]) > .draft-options { padding-left: 2rem; }
+.draft-option.is-lit { border-color: var(--accent-color); }
+/* A selection mark, so the chosen option reads without colour alone: a hollow circle, or a filled one when chosen */
+.draft-option::before { content: "\25CB"; margin-right: 0.5em; color: var(--text-muted); }
+.draft-option.is-lit::before { content: "\25CF"; color: var(--accent-text); }
+/* A selection mark, so the chosen option reads without colour alone: a hollow circle, or a filled one when chosen */
+.draft-option::before { content: "\25CB"; margin-right: 0.5em; color: var(--text-muted); }
+.draft-option.is-lit::before { content: "\25CF"; color: var(--accent-text); }
+#modalDraftModeSelect[hidden] { display: none; }
+.draft-option.is-lit strong { color: var(--accent-text); }
+/* The unsaved-text description starts at the heading text, the same 2rem as the other one-line descriptions */
+.settings-modal-body [data-setting-row]:has(> [data-setting-text] > .setting-label[data-i18n="setting_draft_mode"]) > [data-setting-text] > .setting-desc {
+  padding-left: 2rem;
+}
+/* The unsaved-text row is a heading in the same way, so it takes the item heading marker too */
+.settings-modal-body [data-setting-row]:has(> [data-setting-text] > .setting-label[data-i18n="setting_draft_mode"]) .setting-label::before {
+  content: "\25C6";
+  font-size: var(--fs-16);
+  color: var(--accent-text);
+  margin: 0 0.5rem;
+  vertical-align: middle;
+}
+/* The same marker as the item headings below it, at the same position and gap */
+.trigger-pair__heading::before { content: "\25C6"; font-size: var(--fs-16); color: var(--accent-text); margin: 0 0.5rem; vertical-align: middle; }
+/* A one-line description in the two-column band is plain text on the text start, not a bullet (a bullet read as a heading marker) */
+.trigger-pair .desc-list { list-style: none; padding: 0; margin: 0; }
+/* A one-line description starts where the heading text starts, after the marker (0.8em, the marker's width plus its gap) */
+.trigger-pair .desc-list:not(:has(> li + li)) { padding-left: 2rem; }
+/* The switch sits on the heading line (top of the row), not centred on the heading plus its description */
+.trigger-pair__item [data-setting-row] { align-items: flex-start; }
+/* The heading label is a flex box centred in its 42px minimum height (modals.css). The visible switch is the .ui-switch-group that
+   choiceControls.js places after the hidden select, so the offset goes on the group: (42px - 18px switch height) / 2. The 18px is not measured. */
+.trigger-pair__item [data-setting-row] > .ui-switch-group { align-self: flex-start; margin-top: calc((42px - 18px) / 2); }
+.trigger-pair__item + .trigger-pair__item { border-left: var(--border-width) solid var(--border-color); padding-left: calc(var(--icon-text-size) + 4px); }
+/* Each heading in the two-column band starts with a marker, the same accent square as the first-run headings */
+.trigger-pair .setting-label::before { content: "\25C6"; font-size: var(--fs-16); color: var(--accent-text); margin: 0 0.5rem; vertical-align: middle; }
+/* In the two-column band, a subgroup band fills its column's width (no gap to the divider or the band edge); its text keeps the column inset */
+.trigger-pair__item [data-setting-row]:has(> [data-setting-text] > .setting-label[data-i18n="setting_autosave_delay"]) {
+  margin: 0 calc(var(--spacing-md) * -1) 0 calc(var(--spacing-sm) * -1);
+  border-radius: 0;
+}
+/* The nested (child) heading uses a hollow marker, one level below the parent's filled ◆ */
+.trigger-pair__item [data-setting-row]:has(> [data-setting-text] > .setting-label[data-i18n="setting_autosave_delay"]) .setting-label::before {
+  content: "\25C7";
+}
+/* The pause field: shortcut chips and one typed value, with the format line under them. A chip that matches the value is lit. */
+/* The controls use the full width the band gives them, so they are as large as the area allows */
+.delay-field { flex-direction: column; align-items: stretch; gap: var(--spacing-sm); width: 100%; }
+.delay-field .input-clock { width: 100%; min-height: 40px; font-size: var(--fs-16); text-align: right; }
+/* Minutes and seconds: two fields with their unit after each, and a colon between them */
+.delay-time { display: flex; align-items: center; gap: var(--spacing-sm); width: 100%; }
+.delay-part { display: flex; align-items: center; gap: var(--spacing-sm); flex: 1 1 0; min-width: 0; font-size: var(--fs-16); color: var(--text-muted); }
+.delay-part .input-clock { flex: 1 1 auto; min-width: 0; appearance: none; background-image: none; }
+.delay-colon { font-size: var(--fs-18); color: var(--text-muted); }
+.delay-chips { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.delay-chip { flex: 1 1 auto; min-height: 40px; padding: 6px 14px; border: var(--border-width) solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-main); font-size: var(--fs-16); cursor: pointer; }
+.delay-chip.is-lit { border-color: var(--accent-color); color: var(--accent-text); font-weight: 600; }
+/* The nested body starts at the heading text (the same 2rem as a one-line description), not at the marker */
+.trigger-pair__item [data-setting-row]:has(> [data-setting-text] > .setting-label[data-i18n="setting_autosave_delay"]) .desc-list,
+.trigger-pair__item [data-setting-row]:has(> [data-setting-text] > .setting-label[data-i18n="setting_autosave_delay"]) > .setting-actions {
+  padding-left: 2rem;
+}
+/* A subgroup's whole area (its label, description and controls) sits one step back on a surface band; the text keeps its colour and size */
+[data-setting-row]:has(> [data-setting-text] > .setting-label[data-i18n="monaco_reset_row_label"]),
+[data-setting-row]:has(> [data-setting-text] > .setting-label[data-i18n="setting_autosave_delay"]) {
+  background: var(--surface-nested);
+  border-radius: 6px;
+  padding: var(--spacing-sm);
+  border: 0;
+}
+/* No rule line between a row and the subgroup band below it (or on the band's own edges) */
+[data-setting-row]:has(+ [data-setting-row] > [data-setting-text] > .setting-label[data-i18n="setting_autosave_delay"]) { border-bottom: 0; }
+/* The autosave card's description and list: a step brighter than --text-muted (about 15.8:1 on the dark card, was 10.6:1), scoped to this card */
+.settings-section-card.card-with-master > .setting-desc,
+.settings-section-card.card-with-master [data-setting-text] .setting-desc { color: color-mix(in srgb, var(--text-main) 85%, var(--text-muted)); }
+/* Hovering a card shows its edge in the active colour, so the card's range is visible. Only the innermost hovered card
+   takes it, so a nested card does not light up its parent too. */
+.settings-modal-body .settings-section-card:hover:not(:has(.settings-section-card:hover)) { border-color: var(--accent-color); }
+/* The OFF and ON words show only while the pointer is over the switch or it has focus; opacity keeps the width, so nothing moves.
+   The heading badge and the track colour still show the state at rest. */
+.card-head-master .ui-switch-word { transition: opacity 0.15s ease; }
+/* The current state's word is the strong one: ON in the active colour, OFF in the heading text colour.
+   The word that is not current is lowered, so the two words never look the same on hover. */
+.card-head-master .ui-switch-word { color: var(--text-main); }
+.card-head-master .ui-switch-word[data-side="on"].is-lit { color: var(--accent-text); }
+.card-head-master .ui-switch-word[data-side="on"]:not(.is-lit) { color: var(--text-muted); }
+.card-head-master .ui-switch-word,
+.card-head-master:hover .ui-switch-word { opacity: 0; }
+.card-head-master:hover .ui-switch-word,
+.card-head-master:focus-within .ui-switch-word { opacity: 1; }
+/* The switch is centred on the fold button's 36px row, so both sit on one line */
+.card-head-master {
+  position: absolute;
+  top: var(--settings-card-pad-y);
+  right: calc(var(--settings-card-pad-x) + 36px + 8px);
+  height: 36px;
+  display: flex;
+  align-items: center;
+}
 .progress-track { width: 100%; height: 6px; overflow: hidden; border-radius: 4px; background: var(--border-color); }
 .progress-fill { height: 100%; width: 0; background: var(--accent-color, #38bdf8); transition: width 0.3s ease; }
 .setting-item.settings-subpanel { flex-direction: row; align-items: center; }
@@ -751,6 +902,9 @@
 /* One row height for the left list and the search field above it */
 #settingsModal { --settings-nav-row-h: 2.14rem; }
 .settings-nav-item { min-height: var(--settings-nav-row-h); }
+/* ON / OFF of a card shown at the right end of its nav item, so the states line up; ON is the active colour, OFF the heading text colour */
+.settings-nav-item .settings-nav-state { margin-left: auto; flex: none; font-size: inherit; font-weight: 600; color: var(--text-main); }
+.settings-nav-item .settings-nav-state[data-state="on"] { color: var(--accent-text); }
 /* Its own zone above the list: a divider and space below, so it reads as separate from the sections */
 .settings-nav > .settings-search { flex: none; padding: var(--spacing-sm); margin-bottom: var(--spacing-sm); border-bottom: var(--border-width) solid var(--border-color); }
 /* Equal inset on both sides: the zone takes the full list width; the search icon is the section icon size; the guide checkbox sits right */
@@ -1014,6 +1168,8 @@
 /* The theme cards take the full width of their row, under the label (the 4-column grid needs the room) */
 /* An inactive row dims its control; the reason is written in the text row after it, never by grey alone */
 [data-setting-row].is-inactive > :not([data-setting-text]) { opacity: 0.45; }
+/* A locked row that also has a reason (the nested wait) dims its label and description; the reason itself stays at full strength */
+[data-setting-row].is-inactive > [data-setting-text] :is(.setting-label, .setting-desc, li):not(.setting-reason) { opacity: 0.45; }
 /* The short note beside a locked switch says what is missing; it stays at full strength (the rule above dims only the control) */
 .setting-inline-note { font-size: var(--fs-12); font-weight: 600; color: var(--text-main); text-align: right; }
 [data-setting-row].is-inactive > .setting-inline-note { opacity: 1; }
@@ -1192,7 +1348,7 @@
   border-top: var(--border-width) solid var(--border-color, rgba(255, 255, 255, 0.08));
   border-radius: var(--radius-sm, 4px);
   box-shadow: none;
-  padding: var(--spacing-md) var(--spacing-md) 0;
+  padding: var(--spacing-md) var(--spacing-md) calc(var(--spacing-md) * 2);
   margin-bottom: var(--spacing-md);
 }
 
@@ -1207,3 +1363,22 @@
 .storage-place__path { overflow-wrap: anywhere; user-select: text; }
 .storage-place > .settings-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 #settingsModal .settings-modal-body .storage-place .setting-label { text-transform: none; }
+
+/* Still copy of the editor toolbar in the Editor tab of settings (windowFeatureSettings.js) */
+.editor-tool-sample { margin: 8px 0 12px; overflow-x: auto; overflow-y: hidden; user-select: none; }
+.editor-tool-sample > .editor-toolbar { width: max-content; min-width: 100%; box-sizing: border-box; }
+.editor-tool-sample .editor-toolbar * { flex-shrink: 0; }
+.editor-tool-legend { margin: 0 0 12px; padding-left: 1.2em; font-size: var(--fs-12); color: var(--text-muted); }
+.editor-tool-legend li { margin: 2px 0; }
+
+/* The appearance choice: the unsaved-text option buttons, placed under the description at the heading text start */
+.settings-modal-body [data-setting-row]:has(> .mode-options) { flex-direction: column; align-items: flex-start; }
+.settings-modal-body [data-setting-row]:has(> .mode-options) > .mode-options { padding-left: 2rem; }
+/* Bulk fold buttons above the cards of the active tab */
+.card-bulk-actions { display: flex; justify-content: flex-end; gap: var(--spacing-sm); margin: 0 0 var(--spacing-sm); }
+
+/* Appearance: three options side by side; each name is a button, its description sits under the button */
+.settings-modal-body .draft-options.mode-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-sm); align-items: start; }
+.settings-modal-body .mode-option { display: flex; flex-direction: column; gap: 0.4em; min-width: 0; }
+.settings-modal-body .mode-options .draft-option__name { min-width: 0; }
+.settings-modal-body .mode-option__desc { margin: 0; padding: 0 0.2em; font-size: var(--fs-14); line-height: 1.4; color: var(--text-muted); }

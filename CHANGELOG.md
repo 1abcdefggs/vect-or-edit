@@ -7,9 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.145] - 2026-12-08
+
+### Added
+
+- Settings › Workspace: a read-only tree of where the app data and the documents are kept, so the folder layout is visible.
+- Settings: "Collapse all" and "Expand all" buttons above the cards of the open tab.
+- Settings and exit: a "Don't show again" checkbox on the close questions, saved separately for each.
+- Development builds: the environment variable VECT_REMOTE_DEBUG_PORT opens Chromium remote debugging when the app is not packaged.
+
+- File menu: an "AutoSave" check item turns automatic saving on or off; it shows a check mark while on and uses the same setting as the save menu.
+- Settings › Autosave: a master switch in the card heading, with an ON or OFF badge beside the title.
+- Settings › Autosave: a hint under the description explains Save and where the on/off switch is in the File menu.
+
+### Changed
+
+- Settings › Appearance: the three light and dark options sit side by side; each is a name button with its description below.
+- Settings › Workspace: an emptied folder name reverts to the saved name, and Escape also reverts it.
+- Editor toolbar: the font names are shown in short form (Serif 4, Sans 3, Code Pro) in the font select.
+- Settings: some navigation labels are shorter so that they fit at a 1202 px window.
+- Right sidebar: dragging the splitter of a folded sidebar opens it at the chosen width.
+- Editor log panel: the shadow is removed, so the panel is flat.
+- Settings: the sidebar splitter is coloured only while it is being dragged.
+
+- Settings: the card fold button shows a minus when open and a down arrow when folded; its tooltip reads Collapse or Expand.
+- Settings: the bottom padding of a card is twice its top padding.
+- Settings › Autosave: "Save when typing pauses" and "Save at each new line" sit side by side with a divider; the pause wait sits under the first; a narrow card stacks the second below.
+- Settings › Autosave: the description lists the settings the card holds.
+- Settings: the OFF and ON words of a switch appear on hover; the current state uses the active colour.
+- Settings: the sidebar shows the Autosave state at the right of its entry.
+- Settings: "Editor options" and "Pause before saving" sit on a subtle background band.
+- Settings › Title Bar: the cards follow the agreed order: app name, menu bar, workspace and files, light and dark mode, theme, display settings, display zoom, settings button.
+- Settings › Title Bar: light and dark mode is its own card, split from Theme.
+- Settings › Title Bar: display settings holds scrollbars, confirm before closing, remember layout, the collapse button, and the parts of the window list.
+- Settings › Title Bar: the "Other display settings" card is titled "Display settings".
+- Settings › Autosave: the master switch works apart from the two triggers; turning it off keeps their settings.
+- Settings › Autosave: the two triggers and their heading sit in one two-column band.
+- Settings › Autosave: the pause before saving is entered as minutes and seconds, with shortcut chips for common values.
+- Settings › Autosave: "Text not yet saved to a file" offers two options as buttons: an encrypted draft or memory only.
+- Settings › Autosave: the new-line trigger describes saving at each press of Enter.
+
 ### Fixed
 
+- The sidebar splitter no longer paints a green bar over the tab row when hovered.
+
 - A file dropped on an empty, unsaved tab now gets the language of its name (Text for ".txt", Markdown otherwise); before, the tab kept its previous language.
+- Settings: the fold button's minus showed as the word "remove" because the bundled icon font lacked it; the icon subset now includes it.
+
+### Removed
+
+- Settings: the unused locale key `setting_autosave_enable` (replaced by the master switch heading).
+- Settings › Autosave: the pause select menu and its custom-value parser (presetValueFor, CUSTOM, parseClock) replaced by the chips and fields.
 
 ## [0.3.144] - 2026-12-07
 

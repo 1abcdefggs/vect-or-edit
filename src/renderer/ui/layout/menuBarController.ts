@@ -24,6 +24,7 @@ import { showAiSetupModal } from '../ai/aiSetupController.js';
 import { showToast } from '../notifications/toastManager.js';
 import { announceOpenedEncoding } from '../../editor/ui/statusBarManager.js';
 import { commitTabToFile } from '../../editor/io/tabCommit.js';
+import { isAutoSaveEnabled, setAutoSaveEnabled } from '../../editor/ui/autoSaveManager.js';
 import { t } from '../../core/i18n.js';
 import { saveDocument } from '../../editor/io/openDocuments.js';
 import { unstoredTabs } from '../../editor/io/draftStore.js';
@@ -206,6 +207,11 @@ export function registerAppCommands(): void {
       id: 'file.saveAll',
       category: 'File',
       handler: () => executeSaveAll()
+    },
+    {
+      id: 'file.toggleAutoSave',
+      category: 'File',
+      handler: () => setAutoSaveEnabled(!isAutoSaveEnabled())
     },
     {
       id: 'file.closeTab',

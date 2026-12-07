@@ -6,7 +6,7 @@
       "icon": "palette",
       "labelKey": "tab_appearance",
       "titleKey": "tip_tab_appearance",
-      "cards": ["grp_title_bar", "grp_app_name", "grp_menu_bar", "grp_workspace_files", "common_theme", "monaco_group_display", "grp_settings_gear", "grp_header_collapse", "grp_other_display"]
+      "cards": ["grp_title_bar", "grp_app_name", "grp_menu_bar", "grp_workspace_files", "grp_dark_mode", "common_theme", "grp_other_display", "grp_header_collapse", "vis_group_title", "monaco_group_display", "grp_settings_gear"]
     },
     {
       "tab": "tabEditor",
@@ -28,7 +28,7 @@
       "icon": "tune",
       "labelKey": "tab_system",
       "titleKey": "tip_tab_system",
-      "cards": ["grp_area_system", "settings_group_logs", "vis_group_title", "storage_places_title", "maint_title"]
+      "cards": ["grp_area_system", "settings_group_logs", "storage_places_title", "maint_title"]
     }
   ]
 }

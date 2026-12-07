@@ -146,9 +146,17 @@ export function bindSaveLocationControls(controls) {
   const isCurrentName = () => lastLocation && nameInput.value.trim() === splitFolderPath(lastLocation.path).name;
 
   /** Renames the folder when the field holds a different, valid name. Resolves false when the name has a problem. */
+  /** Puts the saved folder name back in the field: an emptied field must never be left without a name. */
+  function revertToSaved() {
+    controls.problem = null;
+    nameInput.value = splitFolderPath(lastLocation.path).name;
+    renderHint(controls);
+  }
+
   async function commit() {
     // No name field, or no folder at all (browser build): there is nothing to rename
     if (!nameInput || !lastLocation) return true;
+    if (nameInput.value.trim() === '') { revertToSaved(); return true; }
     const check = checkFolderName(nameInput.value);
     controls.problem = check.ok ? null : check.problem;
     renderHint(controls);
@@ -189,6 +197,12 @@ export function bindSaveLocationControls(controls) {
       nameInput.addEventListener('change', () => { commit(); });
       nameInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); commit(); }
+        // Escape restores the saved name instead of closing the window while the field has focus
+        if (e.key === 'Escape' && lastLocation && nameInput.value !== splitFolderPath(lastLocation.path).name) {
+          e.preventDefault();
+          e.stopPropagation();
+          revertToSaved();
+        }
       });
     }
   }

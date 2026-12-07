@@ -42,6 +42,7 @@ let domCache = {};
 function getDomElements() {
   if (!domCache.menuToggle) domCache.menuToggle = document.getElementById('btnAutoSaveToggle');
   if (!domCache.menuSwitch) domCache.menuSwitch = document.getElementById('autoSaveMenuSwitch');
+  if (!domCache.fileMenuToggle) domCache.fileMenuToggle = document.getElementById('menuItemAutoSave');
   if (!domCache.labelEl) domCache.labelEl = document.getElementById('btnSaveLabel');
   if (!domCache.saveInd) domCache.saveInd = document.getElementById('statusSaveIndicator');
   if (!domCache.ledDot) domCache.ledDot = document.getElementById('autoSaveLedDot');
@@ -66,21 +67,42 @@ export function isNewlineAutoSaveEnabled() {
   return isTriggerOn(STORAGE_KEYS.AUTO_SAVE_NEWLINE);
 }
 
-/** AutoSave runs while at least one of its two triggers is on. */
-export function isAutoSaveEnabled() {
-  return isIdleAutoSaveEnabled() || isNewlineAutoSaveEnabled();
+/**
+ * The master AutoSave switch, stored on its own. Turning it off keeps the two triggers as the user set them;
+ * a missing key follows the triggers (older settings).
+ */
+export function isAutoSaveSwitchOn() {
+  const stored = readStorage(STORAGE_KEYS.AUTO_SAVE);
+  if (stored === null) return isIdleAutoSaveEnabled() || isNewlineAutoSaveEnabled();
+  return stored !== 'false';
 }
 
-/** Stores both triggers at once (the menu switch and the first-run switches use this). */
-export function setTriggers({ idle, newline }) {
+/** AutoSave saves while the master switch is on and at least one trigger is on. */
+export function isAutoSaveEnabled() {
+  return isAutoSaveSwitchOn() && (isIdleAutoSaveEnabled() || isNewlineAutoSaveEnabled());
+}
+
+/** Stores the two triggers only; the master switch is not changed. */
+export function setTriggerChoices({ idle, newline }) {
   localStorage.setItem(STORAGE_KEYS.AUTO_SAVE_IDLE, String(idle));
   localStorage.setItem(STORAGE_KEYS.AUTO_SAVE_NEWLINE, String(newline));
+}
+
+/** Stores both triggers and the master switch (the first-run switches use this). */
+export function setTriggers({ idle, newline }) {
+  setTriggerChoices({ idle, newline });
   localStorage.setItem(STORAGE_KEYS.AUTO_SAVE, String(idle || newline));
 }
 
-/** Turns AutoSave on or off. */
+/**
+ * Turns the master switch on or off. Off keeps the triggers. On with no trigger chosen turns both on,
+ * so the switch does something when it is turned on.
+ */
 export function setAutoSaveEnabled(enabled) {
-  setTriggers({ idle: enabled, newline: enabled });
+  if (enabled && !isIdleAutoSaveEnabled() && !isNewlineAutoSaveEnabled()) {
+    setTriggerChoices({ idle: true, newline: true });
+  }
+  localStorage.setItem(STORAGE_KEYS.AUTO_SAVE, String(enabled));
   syncSettingsToBackend();
   updateAutoSaveUI();
 }
@@ -114,7 +136,8 @@ export function updateAutoSaveUI() {
   // The settings page follows the toolbar switch
   window.dispatchEvent(new CustomEvent('app:autosaveChanged'));
   const enabled = isAutoSaveEnabled();
-  const { menuToggle, menuSwitch, ledDot, labelEl, btnSave } = getDomElements();
+  const { menuToggle, menuSwitch, fileMenuToggle, ledDot, labelEl, btnSave } = getDomElements();
+  fileMenuToggle?.setAttribute('aria-checked', String(enabled));
   const activeTab = typeof getActiveTab === 'function' ? getActiveTab() : null;
   const filePath = activeTab?.filePath || '';
 

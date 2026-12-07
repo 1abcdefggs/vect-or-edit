@@ -123,6 +123,11 @@ export function refreshColorModeControls() {
     });
     sel.value = mode;
   }
+  document.querySelectorAll('.mode-options .draft-option').forEach((b) => {
+    const lit = b.dataset.mode === mode;
+    b.setAttribute('aria-checked', String(lit));
+    b.classList.toggle('is-lit', lit);
+  });
   document.querySelectorAll('#colorModeSwitch [data-mode]').forEach((seg) => {
     const lit = seg.dataset.mode === mode;
     seg.setAttribute('aria-checked', String(lit));
@@ -407,7 +412,11 @@ export function initSettings(updateEditorCb) {
     confirmCloseSelect.value = readStorage(STORAGE_KEYS.CONFIRM_BEFORE_CLOSE) === 'off' ? 'off' : DEFAULTS.CONFIRM_BEFORE_CLOSE;
     confirmCloseSelect.addEventListener('change', () => {
       // Turning the switch back on also brings back the clean-tab question that its checkbox turned off
-      if (confirmCloseSelect.value === 'on') localStorage.removeItem(STORAGE_KEYS.CONFIRM_TAB_CLOSE);
+      if (confirmCloseSelect.value === 'on') {
+        localStorage.removeItem(STORAGE_KEYS.CONFIRM_TAB_CLOSE);
+        localStorage.removeItem(STORAGE_KEYS.CONFIRM_SETTINGS_CLOSE);
+        localStorage.removeItem(STORAGE_KEYS.CONFIRM_APP_EXIT);
+      }
       setAndSync(STORAGE_KEYS.CONFIRM_BEFORE_CLOSE, confirmCloseSelect.value);
     });
   }
@@ -501,6 +510,12 @@ export function initSettings(updateEditorCb) {
   }
   refreshColorModeControls();
   document.getElementById('modalColorModeSelect')?.addEventListener('change', (e) => applyColorMode(e.target.value));
+  document.querySelectorAll('.mode-options .draft-option').forEach((b) => b.addEventListener('click', () => {
+    const sel = document.getElementById('modalColorModeSelect');
+    if (!sel) return;
+    sel.value = b.dataset.mode;
+    sel.dispatchEvent(new Event('change'));
+  }));
   document.querySelectorAll('#colorModeSwitch [data-mode]').forEach((seg) => seg.addEventListener('click', () => applyColorMode(seg.dataset.mode)));
   refreshOverlayColorControl();
   renderOverlayColorCards();
@@ -1387,6 +1402,7 @@ export function initSettings(updateEditorCb) {
   let navCards = [];
   let navButtons = [];
   let navRows = []; // { row, button } for each setting listed under a card, in document order
+  let navStates = []; // { badge, state } for a card whose heading shows ON / OFF; the nav item shows the same word on the right
   let navScrollBound = false;
   let navSpyPausedUntil = 0; // the current-item check waits while a nav click scrolls smoothly
   let navFrame = 0;
@@ -1443,6 +1459,16 @@ export function initSettings(updateEditorCb) {
     if (glyph) glyph.textContent = direction === 'down' ? 'arrow_downward' : 'arrow_upward';
   }
 
+  // Copies each card badge's word (ON / OFF) and state into its nav item. Runs after the badge has changed, hence the timer.
+  function syncNavStates() {
+    for (const { badge, state } of navStates) {
+      state.textContent = badge.textContent;
+      state.dataset.state = badge.dataset.state ?? '';
+    }
+  }
+  window.addEventListener('app:autosaveChanged', () => setTimeout(syncNavStates, 0));
+  window.addEventListener('app:languageChanged', () => setTimeout(syncNavStates, 0));
+
   function updateNavCurrent() {
     const body = settingsModal?.querySelector('.settings-modal-body');
     if (!body || !navCards.length || Date.now() < navSpyPausedUntil) return;
@@ -1495,6 +1521,7 @@ export function initSettings(updateEditorCb) {
       .filter(card => card && card.offsetParent !== null);
     navButtons = [];
     navRows = [];
+    navStates = [];
     // A card listed under "nested" in the layout is shown indented under its parent card (a card entry, no settings of its own);
     // navCards and navButtons keep the document order of all cards, so the scroll check does not depend on the nesting
     const cardKey = (card) => card.querySelector(':scope > h4')?.getAttribute('data-key');
@@ -1519,13 +1546,21 @@ export function initSettings(updateEditorCb) {
       glyph.setAttribute('aria-hidden', 'true');
       glyph.textContent = heading.querySelector('.material-symbols-outlined')?.textContent.trim() ?? '';
       const labelSource = heading.cloneNode(true);
-      labelSource.querySelectorAll('.material-symbols-outlined').forEach((el) => el.remove());
+      labelSource.querySelectorAll('.material-symbols-outlined, .card-badge').forEach((el) => el.remove());
       const label = document.createElement('span');
       label.className = 'settings-nav-label';
       label.textContent = labelSource.textContent.trim();
       // An indented entry shows its name only, like the setting entries (the icon stays on top-level entries)
       if (isChild) button.append(label);
       else button.append(glyph, label);
+      // A card whose heading shows ON / OFF (the card badge) shows the same word at the right end of its nav item
+      const badge = heading.querySelector('.card-badge');
+      if (badge) {
+        const state = document.createElement('span');
+        state.className = 'settings-nav-state';
+        navStates.push({ badge, state });
+        button.append(state);
+      }
       button.addEventListener('click', () => {
         navSpyPausedUntil = Date.now() + 700;
         const offset = card.getBoundingClientRect().top - body.getBoundingClientRect().top;
@@ -1583,6 +1618,7 @@ export function initSettings(updateEditorCb) {
       sub.append(subItem);
     }
     navList.replaceChildren(...topItems);
+    syncNavStates();
     // The list stays in the left nav (under its title); the tabs are a row above the layout
     bindNavScrollOnce();
     updateNavCurrent();
