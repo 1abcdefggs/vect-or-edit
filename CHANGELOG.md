@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.146] - 2026-12-08
+
+### Changed
+
+- Editor toolbar: the font names show the full name at window widths of 1440 px and wider, and the short name below that.
+
+### Fixed
+
+- Autosave: only a typed Enter saves at once; pasting several lines no longer saves at once.
+
 ## [0.3.145] - 2026-12-08
 
 ### Added

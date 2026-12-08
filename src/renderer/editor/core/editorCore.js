@@ -6,6 +6,7 @@ import { initializeKnowledgeExtensions, refreshLinter } from './editorExtensions
 import { setLedStatus, led } from '../../core/statusManager.js';
 import { editorEvents } from './editorEvents.js';
 import { bindPlaceholderEvents } from './editorPlaceholder.js';
+import { initFontNameByWidth } from '../ui/fontNameByWidth.js';
 import { setupEditorContextMenu } from './editorSelectionEvents.js';
 import { setupTabListMenu } from '../tabs/tabListMenu.js';
 import { initSameWordUnderline } from '../ui/sameWordUnderline.js';
@@ -149,6 +150,7 @@ export async function initEditor() {
   });
 
   bindPlaceholderEvents(monacoEditorInstance);
+  initFontNameByWidth();
   registerMonacoSuggestAction(monacoEditorInstance, monaco);
   registerTabManagementActions(monacoEditorInstance);
   initializeKnowledgeExtensions(monacoEditorInstance, monaco);
