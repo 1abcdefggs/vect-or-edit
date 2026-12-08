@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.149] - 2026-12-08
+
+### Fixed
+
+- Tooltips: no tooltip over an open menu bar title, which repeated the menu items; a menu item whose description equals its label shows no tooltip; a menu item with a different description shows its tooltip beside the menu, not over the items.
+
+## [0.3.148] - 2026-12-08
+
+### Changed
+
+- File menu: Open Workspace comes first; New File and Open File sit under it, indented; Save items, Close Tab, Preferences and Exit follow in groups.
+
 ## [0.3.147] - 2026-12-08
 
 ### Changed

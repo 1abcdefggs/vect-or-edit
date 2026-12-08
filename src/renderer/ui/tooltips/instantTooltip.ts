@@ -10,6 +10,8 @@ import { getTooltipGapRatio } from './tooltipGap.js';
 import { isTooltipEnabled } from './tooltipEnabled.js';
 
 const EDGE_MARGIN = 4;
+// Gap between a menu panel and a tooltip placed beside it
+const MENU_GAP = 8;
 // Clearance beyond the cursor image. Windows' pointer size (CursorBaseSize, default 32) is read from main.
 const CURSOR_EXTRA_MARGIN = 0;
 // The gap is a share of the pointer size, chosen in settings (ui/tooltips/tooltipGap.js).
@@ -66,6 +68,25 @@ function adoptTitle(el: HTMLElement): string {
   return el.dataset.instantTooltip || ownTitle || '';
 }
 
+/**
+ * What to do with a tooltip over a menu:
+ * - 'show': the usual place, above the control
+ * - 'beside': a menu item with a description; the box goes beside the menu, so it never covers the items
+ * - 'suppress': no box. The title of a menu bar item that is open repeats its items, and a menu item whose
+ *   description equals its label adds nothing.
+ */
+export type TipRule = 'show' | 'beside' | 'suppress';
+
+const MENU_PANEL = '.menu-dropdown, .save-dropdown-menu';
+
+export function tipRule(target: HTMLElement, text: string): TipRule {
+  if (!target.closest(MENU_PANEL)) {
+    return target.closest('.menu-bar-item.open') ? 'suppress' : 'show';
+  }
+  const label = target.querySelector<HTMLElement>('.menu-item-label')?.textContent?.trim() ?? '';
+  return label !== '' && label === text.trim() ? 'suppress' : 'beside';
+}
+
 function hide(): void {
   releaseTitle();
   activeTarget = null;
@@ -82,6 +103,17 @@ function place(x: number, y: number): void {
   // (it does not shrink and re-wrap). It goes below the control only when there is no room above.
   const cursorClearance = Math.round(cursorSize * getTooltipGapRatio()) + CURSOR_EXTRA_MARGIN;
   const box = activeTarget?.getBoundingClientRect();
+  // Menu item with a description: beside the menu panel (to its right), level with the item
+  const panel = activeTarget?.closest(MENU_PANEL)?.getBoundingClientRect();
+  if (panel && box && panel.right + MENU_GAP + w <= window.innerWidth - EDGE_MARGIN) {
+    const beside = panel.right + MENU_GAP;
+    const besideTop = Math.min(Math.max(box.top + box.height / 2 - h / 2, EDGE_MARGIN), window.innerHeight - EDGE_MARGIN - h);
+    el.style.left = `${beside}px`;
+    el.style.top = `${besideTop}px`;
+    el.dataset.side = 'right';
+    el.style.setProperty('--tail-y', `${Math.min(Math.max(box.top + box.height / 2 - besideTop, 12), h - 12)}px`);
+    return;
+  }
   // Right sidebar: the box goes to the left of the sidebar, over the editor, so it never covers the sidebar's own content
   const sidebar = activeTarget?.closest('#suggestionSidebar')?.getBoundingClientRect();
   if (sidebar && box && sidebar.left - cursorClearance - w >= EDGE_MARGIN) {
@@ -165,6 +197,12 @@ export function initInstantTooltips(): void {
 
     if (!activeText) {
       hide();
+      return;
+    }
+
+    // Suppressed: no box, but the title stays moved away (no native tooltip) until the pointer leaves the target
+    if (tipRule(target, activeText) === 'suppress') {
+      if (tip) tip.style.display = 'none';
       return;
     }
 

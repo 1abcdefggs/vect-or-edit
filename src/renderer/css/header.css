@@ -152,6 +152,17 @@
   border-top: 1px solid var(--tooltip-border, rgba(56, 189, 248, 0.4));
   border-right: 1px solid var(--tooltip-border, rgba(56, 189, 248, 0.4));
 }
+/* Menu hints: the box sits to the right of its menu panel, the tail points left, at the item */
+.instant-tooltip[data-side="right"]::before {
+  left: -6px;
+  right: auto;
+  top: var(--tail-y, 50%);
+  transform: translateY(-50%) rotate(45deg);
+  border-right: 0;
+  border-top: 0;
+  border-left: 1px solid var(--tooltip-border, rgba(56, 189, 248, 0.4));
+  border-bottom: 1px solid var(--tooltip-border, rgba(56, 189, 248, 0.4));
+}
 .instant-tooltip[data-side="above"]::before {
   top: auto;
   bottom: -6px;
@@ -313,6 +324,11 @@
   white-space: nowrap;
   gap: 16px;
   -webkit-app-region: no-drag !important;
+}
+
+/* Child items sit under the workspace item: one indent step (--spacing-lg) on the left */
+.menu-dropdown-item--child {
+  padding-left: calc(var(--spacing-lg) * 2);
 }
 
 .menu-item-label {
