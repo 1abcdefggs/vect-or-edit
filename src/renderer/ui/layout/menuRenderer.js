@@ -12,10 +12,12 @@ export function menuItemMarkup(item, translate = t) {
   const hidden = item.hidden ? ' hidden' : '';
   const accelerator = item.accelerator ? `<span class="menu-accelerator">${escapeHtml(item.accelerator)}</span>` : '';
   const ui = item.ui ? ` data-ui="${item.ui}"` : '';
+  // An indented item sits under the item above it (the workspace); the indent is set in header.css
+  const child = item.indent ? ' menu-dropdown-item--child' : '';
   // A checkbox item shows a check mark while it is on; updateAutoSaveUI keeps aria-checked in step with the setting
   const role = item.checkbox ? ' role="menuitemcheckbox" aria-checked="false"' : ' role="menuitem"';
   const check = item.checkbox ? '<span class="menu-check material-symbols-outlined" aria-hidden="true">check</span>' : '';
-  return `<button class="menu-dropdown-item" id="${item.id}"${role} type="button"${hidden}${ui} data-command="${item.command}" data-i18n-title="${item.tip}">`
+  return `<button class="menu-dropdown-item${child}" id="${item.id}"${role} type="button"${hidden}${ui} data-command="${item.command}" data-i18n-title="${item.tip}">`
     + `${check}<span class="menu-item-label" data-i18n="${item.label}">${escapeHtml(translate(item.label))}</span>`
     + `${accelerator}</button>`;
 }

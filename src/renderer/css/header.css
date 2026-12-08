@@ -315,6 +315,11 @@
   -webkit-app-region: no-drag !important;
 }
 
+/* Child items sit under the workspace item: one indent step (--spacing-lg) on the left */
+.menu-dropdown-item--child {
+  padding-left: calc(var(--spacing-lg) * 2);
+}
+
 .menu-item-label {
   flex: 1;
   pointer-events: none;

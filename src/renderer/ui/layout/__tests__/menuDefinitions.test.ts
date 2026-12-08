@@ -9,4 +9,11 @@ describe('menu dropdown definitions', () => {
     expect(new Set(ids).size).toBe(ids.length);
     items.forEach((item) => expect(item.command).toMatch(/^\w+\.\w+$/));
   });
+
+  it('File menu starts with the workspace and indents only the two file items under it', () => {
+    const file = MENU_DROPDOWNS.menuDropdownFile as Array<{ id?: string; indent?: number }>;
+    expect(file[0].id).toBe('menuItemOpenWorkspace');
+    const indented = file.filter((item) => item.indent).map((item) => item.id);
+    expect(indented).toEqual(['menuItemNewFile', 'menuItemOpenFile']);
+  });
 });
