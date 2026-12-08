@@ -96,7 +96,8 @@ export function createNewTab(title = null, initialContent = null, filePath = nul
       tab.isDirty = true;
       editorEvents.emit('onTabRenderNeeded');
     }
-    const hasLineBreak = e?.changes ? e.changes.some(c => c.text && c.text.includes('\n')) : false;
+    // Only a typed Enter counts (a line break with the auto-indent that follows it); a paste of several lines does not save at once
+    const hasLineBreak = e?.changes ? e.changes.some(c => /^\r?\n[ \t]*$/.test(c.text || '')) : false;
     if (tab) {
       scheduleDraft(tab);
       triggerAdaptiveAutoSave(tab, hasLineBreak);
