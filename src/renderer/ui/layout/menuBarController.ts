@@ -196,7 +196,8 @@ export function registerAppCommands(): void {
     {
       id: 'file.save',
       category: 'File',
-      handler: () => executeSaveTab(false)
+      // Same rule as the Save button: while AutoSave is pending (no file yet), ask for a location
+      handler: () => executeSaveTab(document.getElementById('btnSave')?.dataset.autosaveState === 'pending')
     },
     {
       id: 'file.saveAs',

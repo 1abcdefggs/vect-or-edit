@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.147] - 2026-12-08
+
+### Changed
+
+- File menu: Save asks for a location while AutoSave is pending, as the Save button does; Ctrl+S follows the same rule.
+
 ## [0.3.146] - 2026-12-08
 
 ### Changed
