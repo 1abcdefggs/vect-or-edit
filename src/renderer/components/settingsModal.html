@@ -17,6 +17,7 @@
       <button class="settings-tab-btn" data-tab="tabEditor" data-guide-area="Editor" data-i18n-title="tip_tab_editor" data-i18n-aria="tab_editor"><span class="material-symbols-outlined settings-tab-icon" aria-hidden="true">edit_note</span><span class="settings-tab-label" data-i18n="tab_editor">Editor</span></button>
       <button class="settings-tab-btn" data-tab="tabAiSearch" data-guide-area="Sidebar" data-i18n-title="tip_tab_ai" data-i18n-aria="tab_ai_search"><span class="material-symbols-outlined settings-tab-icon" aria-hidden="true">right_panel_close</span><span class="settings-tab-label" data-i18n="tab_ai_search">Sidebar</span></button>
       <button class="settings-tab-btn" data-tab="tabSystem" data-guide-area="System" data-i18n-title="tip_tab_system" data-i18n-aria="tab_system"><span class="material-symbols-outlined settings-tab-icon" aria-hidden="true">tune</span><span class="settings-tab-label" data-i18n="tab_system">System</span></button>
+      <button class="settings-tab-btn" data-tab="tabMap" data-guide-area="Map" data-i18n-title="tip_tab_map" data-i18n-aria="tab_map"><span class="material-symbols-outlined settings-tab-icon" aria-hidden="true">folder_open</span><span class="settings-tab-label" data-i18n="tab_map">Map</span></button>
       <button id="btnSettingsGuide" class="log-panel-btn settings-guide-btn" type="button" aria-pressed="false" data-i18n-title="tip_settings_guide">
         <span class="material-symbols-outlined">help</span><span class="settings-guide-label" data-i18n="settings_help_title">Help</span><span class="material-symbols-outlined settings-guide-arrow" aria-hidden="true">chevron_right</span>
       </button>
@@ -1161,6 +1162,16 @@
           </details>
         </div>
 
+      </div>
+
+      <!-- Map tab: the real places of the app, its data and the workspace, drawn as a tree. -->
+      <div id="tabMap" class="settings-tab-content">
+        <div class="settings-section-card">
+          <h4 class="settings-card-heading-hidden" data-card-heading data-icon="folder_open" data-key="grp_area_map" data-text="Map"></h4>
+          <p class="card-section-desc" data-i18n="storage_places_desc">Where the app and your files are kept. Open a place to look at it in the file manager.</p>
+          <button type="button" id="btnMapDecorations" class="settings-btn map-decorations-btn" data-ui="set:map-decorations" aria-pressed="false" data-i18n="map_deco_off" data-i18n-to-off="map_deco_off" data-i18n-to-on="map_deco_on" data-i18n-title="tip_map_deco">Decorations off</button>
+        </div>
+        <div class="storage-places" data-ui="set:storage-map" data-storage-places="tree"></div>
       </div>
       <!-- Go to the end of the page: one button, down at the top and up at the bottom (settingsFacade.js); it stays in view while the page scrolls -->
       <div class="settings-to-top-anchor">

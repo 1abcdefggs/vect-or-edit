@@ -35,6 +35,8 @@ interface PlaceDef {
 const inWorkspace = (make: (ws: string) => string) => (ws: string): string => (ws ? make(ws) : '');
 
 const PLACES = {
+  installParent: { removal: null, resolve: () => path.dirname(path.dirname(app.getPath('exe'))) },
+  installDir: { removal: null, resolve: () => path.dirname(app.getPath('exe')) },
   app: { removal: null, isFile: true, resolve: () => app.getPath('exe') },
   userData: { removal: 'inApp', resolve: () => dataRoot() },
   config: { removal: 'closed', resolve: () => configDir() },
@@ -64,7 +66,11 @@ export interface StoragePlace {
   key: PlaceKey;
   path: string;
   exists: boolean;
+  /** True when the drive of the path is not there (unplugged); the folder itself may just not be created yet */
+  driveMissing: boolean;
   removal: Removal;
+  /** True for a file, false for a folder: the map shows a different icon for each */
+  isFile: boolean;
   chosenByUser?: boolean;
 }
 
@@ -72,7 +78,11 @@ export async function listStoragePlaces(): Promise<StoragePlace[]> {
   const ws = (await getDefaultWorkspace(false).catch(() => null))?.path ?? '';
   return (Object.entries(PLACES) as Array<[PlaceKey, PlaceDef]>).map(([key, def]) => {
     const p = def.resolve(ws);
-    const place: StoragePlace = { key, path: p, exists: Boolean(p) && fs.existsSync(p), removal: def.removal };
+    const root = p ? path.parse(p).root : '';
+    const place: StoragePlace = {
+      key, path: p, exists: Boolean(p) && fs.existsSync(p), driveMissing: Boolean(root) && !fs.existsSync(root),
+      removal: def.removal, isFile: def.isFile === true
+    };
     if (def.chosenByUser) place.chosenByUser = def.chosenByUser();
     return place;
   });
