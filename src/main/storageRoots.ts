@@ -27,7 +27,7 @@ export const UNINSTALL_LOCATION_FILE = 'uninstall-location.ini';
 const APP_DIRNAME = 'App';
 const DATA_DIRNAME = 'Data';
 const WORKSPACE_DIRNAME = 'Workspace';
-const DEFAULT_WORKSPACE_DIRNAME = 'VectOrEdit';
+const DEFAULT_WORKSPACE_DIRNAME = 'voe-workspace';
 
 /** The folder holding Data and Workspace; null means the installed default places */
 let chosenRoot: string | null = null;

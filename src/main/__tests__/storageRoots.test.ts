@@ -46,7 +46,7 @@ describe('storage roots', () => {
     expect(roots.installMode()).toBe('installed');
     expect(roots.dataRoot()).toBe(userData);
     expect(roots.configDir()).toBe(path.join(userData, 'config'));
-    expect(roots.defaultWorkspaceRoot()).toBe(path.join(paths.documents, 'VectOrEdit'));
+    expect(roots.defaultWorkspaceRoot()).toBe(path.join(paths.documents, 'voe-workspace'));
   });
 
   it('uses Data and Workspace beside App in a portable layout', async () => {
@@ -87,7 +87,7 @@ describe('storage roots', () => {
     mark(path.join(userData, 'config'), chosen);
     const roots = await load();
     expect(roots.dataRoot()).toBe(userData);
-    expect(roots.defaultWorkspaceRoot()).toBe(path.join(paths.documents, 'VectOrEdit'));
+    expect(roots.defaultWorkspaceRoot()).toBe(path.join(paths.documents, 'voe-workspace'));
   });
 
   it('follows the marker of the installed version', async () => {
