@@ -1377,7 +1377,7 @@
 .storage-places--tree.deco-off-weight .storage-place__link { font-weight: 400; }
 .storage-places--tree.deco-off-weight .storage-place__path,
 .storage-places--tree.deco-off-weight .storage-place__missing,
-.storage-places--tree.deco-off-weight .storage-place__link:disabled { color: inherit; }
+.storage-places--tree.deco-off-weight .storage-place__link[aria-disabled="true"] { color: inherit; }
 .map-decorations-btn { margin-top: var(--spacing-sm); }
 /* Map: an explorer-style tree. One line per item: indent by depth, icon, name, path in muted text, buttons at the right */
 .storage-places--tree { --tree-step: 1rem; display: flex; flex-direction: column; gap: var(--spacing-sm); }
@@ -1390,8 +1390,8 @@
 .storage-place__open-icon { font-size: var(--fs-16); line-height: 1; }
 .storage-place__link:hover { text-decoration-thickness: 2px; }
 .storage-place__link:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; border-radius: 2px; }
-.storage-place__link:disabled { color: var(--text-muted); cursor: default; text-decoration: none; }
-.storage-place__link:disabled .storage-place__open-icon { display: none; }
+.storage-place__link[aria-disabled="true"] { color: var(--text-muted); cursor: default; text-decoration: none; }
+.storage-place__link[aria-disabled="true"] .storage-place__open-icon { display: none; }
 .storage-places--tree .storage-place__actions { display: flex; gap: var(--spacing-sm); align-items: center; margin-left: auto; flex-shrink: 0; }
 .storage-places--tree .storage-place__missing { color: var(--text-muted); margin-left: var(--spacing-sm); }
 .storage-places--tree .storage-place__path { margin: 0; font-size: var(--fs-14); line-height: 1.4; }
