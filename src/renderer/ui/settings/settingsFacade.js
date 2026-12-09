@@ -3,7 +3,7 @@ import { showDataCopyNotice, showKeysNotCopiedNotice } from './dataCopyNotice';
 import { readGeminiModel } from '../../core/geminiModel.js';
 import { readStorage, removeStorage, writeStorage } from '../../core/storage.js';
 import { changeLanguage, currentLang, i18n, t } from '../../core/i18n.js';
-import { loadTheme, availableThemes, getMonacoThemeId, getStoredThemeSetting, COLOR_MODES, getColorMode, OVERLAY_COLORS, getOverlayColor, getThemePreview } from '../../editor/core/themeLoader.js';
+import { loadTheme, availableThemes, getMonacoThemeId, getStoredThemeSetting, COLOR_MODES, getColorMode, OVERLAY_COLORS, getOverlayColor, getThemePreview, getCustomToneDefaults } from '../../editor/core/themeLoader.js';
 import { registerOptionStyle } from '../components/selectMenu';
 import { setLedStatus, led } from '../../core/statusManager.js';
 import { STORAGE_KEYS, DEFAULTS } from '../../core/constants.js';
@@ -50,6 +50,7 @@ import { getScrollbarScale, setScrollbarScale, isScrollbarActive, setScrollbarAc
 import { getTooltipGap, getTooltipGapRatio, setTooltipGap } from '../tooltips/tooltipGap.js';
 import { isTooltipEnabled, setTooltipEnabled } from '../tooltips/tooltipEnabled.js';
 import { isGoogleSearchEnabled, setGoogleSearchEnabled } from '../../core/externalActions.js';
+import { settingsStore } from '../../core/settingsStore.js';
 import { initSettingsSearch } from './settingsSearch.js';
 
 function setAndSync(key, value) {
@@ -501,8 +502,8 @@ export function initSettings(updateEditorCb) {
       current: getStoredThemeSetting,
       isCustomOn: () => readStorage(STORAGE_KEYS.EDITOR_BG_TONE) === 'custom',
       customSample: () => {
-        const bg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || '#1e1e2e';
-        const fg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || '#cdd6f4';
+        const bg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || getCustomToneDefaults().bg;
+        const fg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || getCustomToneDefaults().fg;
         return { background: bg, lineNumber: fg, keyword: fg, foreground: fg, string: fg };
       },
       onPickTheme: async (name) => {
@@ -547,6 +548,14 @@ export function initSettings(updateEditorCb) {
   if (googleSearchSelect) {
     googleSearchSelect.value = isGoogleSearchEnabled() ? 'on' : 'off';
     googleSearchSelect.addEventListener('change', () => setGoogleSearchEnabled(googleSearchSelect.value === 'on'));
+  }
+  // The switch and the eye button of the title bar collapse part share one state: each follows the other
+  const minimizeBtnSelect = document.getElementById('modalHMinimizeBtnSelect');
+  if (minimizeBtnSelect) {
+    const syncMinimizeBtnSelect = () => { minimizeBtnSelect.value = settingsStore.isVisible('hdr:minimize') ? 'on' : 'off'; };
+    syncMinimizeBtnSelect();
+    minimizeBtnSelect.addEventListener('change', () => settingsStore.setVisibility('hdr:minimize', minimizeBtnSelect.value === 'on'));
+    settingsStore.onVisibilityChange(syncMinimizeBtnSelect);
   }
   const tooltipOnSelect = document.getElementById('modalTooltipEnabledSelect');
   // The width and the distance only shape our own tooltip, so they are locked while Tooltips is off
@@ -637,8 +646,8 @@ export function initSettings(updateEditorCb) {
     const modalCustomBgPicker = document.getElementById('modalCustomBgPicker');
     const modalCustomFgPicker = document.getElementById('modalCustomFgPicker');
 
-    const customBg = quickCustomBgPicker?.value || modalCustomBgPicker?.value || '#1e1e2e';
-    const customFg = quickCustomFgPicker?.value || modalCustomFgPicker?.value || '#cdd6f4';
+    const customBg = quickCustomBgPicker?.value || modalCustomBgPicker?.value || getCustomToneDefaults().bg;
+    const customFg = quickCustomFgPicker?.value || modalCustomFgPicker?.value || getCustomToneDefaults().fg;
 
     // Show or hide custom color picker controls
     if (editorBgTone === 'custom') {
@@ -647,6 +656,15 @@ export function initSettings(updateEditorCb) {
     } else {
       if (quickCustomColorGroup) quickCustomColorGroup.style.display = 'none';
       if (modalCustomColorSettings) modalCustomColorSettings.style.display = 'none';
+    }
+    // The Colours card of the Title Bar tab shows the same two pickers while Custom is chosen
+    const themeCustomColors = document.getElementById('themeCustomColors');
+    if (themeCustomColors) {
+      themeCustomColors.style.display = editorBgTone === 'custom' ? 'flex' : 'none';
+      const themeBg = document.getElementById('themeCustomBgPicker');
+      const themeFg = document.getElementById('themeCustomFgPicker');
+      if (themeBg) themeBg.value = customBg;
+      if (themeFg) themeFg.value = customFg;
     }
 
     // Sync Front & Modal
@@ -747,8 +765,8 @@ export function initSettings(updateEditorCb) {
   // The first card shows the theme's own editor colours, so it follows a theme change
   window.addEventListener('app:themeApplied', () => toneCards?.rebuild());
 
-  const savedCustomBg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || '#1e1e2e';
-  const savedCustomFg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || '#cdd6f4';
+  const savedCustomBg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || getCustomToneDefaults().bg;
+  const savedCustomFg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || getCustomToneDefaults().fg;
   if (quickCustomBgPicker) quickCustomBgPicker.value = savedCustomBg;
   if (modalCustomBgPicker) modalCustomBgPicker.value = savedCustomBg;
   if (quickCustomFgPicker) quickCustomFgPicker.value = savedCustomFg;
@@ -860,6 +878,15 @@ export function initSettings(updateEditorCb) {
 
   [quickCustomBgPicker, quickCustomFgPicker, modalCustomBgPicker, modalCustomFgPicker].forEach(el => {
     if (el) el.addEventListener('input', () => applyEditorSettings());
+  });
+  // The Title Bar pickers hand their colour to the Editor pickers, which then apply it (one code path)
+  [['themeCustomBgPicker', 'modalCustomBgPicker'], ['themeCustomFgPicker', 'modalCustomFgPicker']].forEach(([fromId, toId]) => {
+    document.getElementById(fromId)?.addEventListener('input', (e) => {
+      const to = document.getElementById(toId);
+      if (!to) return;
+      to.value = e.target.value;
+      to.dispatchEvent(new Event('input'));
+    });
   });
 
   // AI & Search Settings 2-Way Sync

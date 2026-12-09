@@ -172,6 +172,13 @@ function createVisibilityListRow(item: SettingItemDef): HTMLElement | null {
 }
 
 // Names in the list follow the language
+// A visibility change from any control (an eye button, or a switch in a settings row) repaints every eye button
+settingsStore.onVisibilityChange(() => {
+  document.querySelectorAll<HTMLButtonElement>('.vis-toggle[data-ui-key]').forEach((btn) => {
+    paintVisToggle(btn, settingsStore.isVisible(btn.getAttribute('data-ui-key') as UiKey));
+  });
+});
+
 window.addEventListener('app:languageChanged', () => {
   document.querySelectorAll<HTMLElement>('[data-vis-label]').forEach((el) => {
     el.textContent = t(`vis_${el.getAttribute('data-vis-label')}`);

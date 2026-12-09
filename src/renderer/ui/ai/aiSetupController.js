@@ -10,7 +10,7 @@ import { readStorage, writeStorage } from '../../core/storage.js';
 import { showToast } from '../notifications/toastManager.js';
 import { applyI18n, currentLang, t } from '../../core/i18n';
 import { applyColorMode, applyLanguageSetting, applyThemeSetting, getStoredThemeSetting, getThemeList, refreshColorModeControls } from '../settings/settingsFacade.js';
-import { getColorMode } from '../../editor/core/themeLoader.js';
+import { getColorMode, getCustomToneDefaults } from '../../editor/core/themeLoader.js';
 import { renderThemeCards as drawThemeCards } from '../components/themeCards.js';
 import { applyEditorCanvasTone } from '../../editor/editorManager.js';
 import { AUTO_SAVE_DELAY_RANGE_MS, getAutoSaveDelayMs, isIdleAutoSaveEnabled, isNewlineAutoSaveEnabled, setAutoSaveDelayMs, setTriggers, updateAutoSaveUI } from '../../editor/ui/autoSaveManager.js';
@@ -319,8 +319,8 @@ async function showInstallPath() {
 
 function customColors() {
   return {
-    bg: readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || '#1e1e2e',
-    fg: readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || '#cdd6f4',
+    bg: readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || getCustomToneDefaults().bg,
+    fg: readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || getCustomToneDefaults().fg,
   };
 }
 

@@ -386,7 +386,8 @@
   align-items: center;
   gap: 20px;
   min-height: 54px;
-  padding: 10px 0;
+  /* 24px above and 48px below the divider line (2 and 4 times the card padding unit, as the settings design rules) */
+  padding: calc(var(--settings-card-pad-y) * 2) 0 calc(var(--settings-card-pad-y) * 4);
   border-bottom: var(--border-width) solid var(--border-color, rgba(255, 255, 255, 0.08));
 }
 

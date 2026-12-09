@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.154] - 2026-12-10
+
+### Added
+
+- Settings: choosing Custom in the theme cards shows background and text colour pickers for the selected theme.
+- Settings: the title bar collapse button has an ON or OFF switch that shares its state with the eye button.
+
+### Changed
+
+- Settings: the Custom theme starts from the colours of the selected theme. The background and text pickers change only those two colours, and the theme's syntax colours are kept.
+- Settings: the popup colour setting moved from the Theme card to the Display settings card, above the tooltips.
+- Settings: each setting row has 24 px above and 48 px below its divider, the common settings card rule.
+
+### Fixed
+
+- Settings: the default custom colours come from the selected theme instead of a fixed dark colour.
+
 ## [0.3.153] - 2026-12-10
 
 ### Added

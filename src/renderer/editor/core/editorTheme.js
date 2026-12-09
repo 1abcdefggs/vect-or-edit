@@ -1,6 +1,6 @@
 import { STORAGE_KEYS } from '../../core/constants.js';
 import { readStorage } from '../../core/storage.js';
-import { loadTheme, safeSetMonacoTheme, getStoredThemeSetting } from './themeLoader.js';
+import { loadTheme, safeSetMonacoTheme, getStoredThemeSetting, getCustomToneDefaults, getThemeData } from './themeLoader.js';
 import { buildThemeFromPalette, SKELETON_ACCENT } from './themeSkeleton.js';
 
 import { TONE_PAIRS, LEGACY_TONES, pairFor } from './editorTonePairs.js';
@@ -45,8 +45,8 @@ export async function applyEditorCanvasTone(tone, customBg = null, customFg = nu
   const currentTone = tone || readStorage(STORAGE_KEYS.EDITOR_BG_TONE) || 'default';
 
   if (currentTone === 'custom') {
-    const bg = customBg || readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || '#1e1e2e';
-    const fg = customFg || readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || '#cdd6f4';
+    const bg = customBg || readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || getCustomToneDefaults().bg;
+    const fg = customFg || readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || getCustomToneDefaults().fg;
 
     const hex = bg.replace('#', '');
     const r = parseInt(hex.substr(0, 2), 16) || 0;
@@ -55,17 +55,33 @@ export async function applyEditorCanvasTone(tone, customBg = null, customFg = nu
     const isDark = (r * 299 + g * 587 + b * 114) / 1000 < 128;
 
     try {
-      // Custom is a full theme: every colour is derived from the two picked colours by the skeleton
-      const full = buildThemeFromPalette({ base: isDark ? 'vs-dark' : 'vs', background: bg, foreground: fg });
-      monaco.editor.defineTheme('custom-user-colors', {
-        ...full,
-        rules: [{ token: '', foreground: fg.replace('#', '') }],
-        colors: {
-          ...full.colors,
-          'editorGutter.background': bg,
-          'editorLineNumber.activeForeground': SKELETON_ACCENT
-        }
-      });
+      // Custom starts from the chosen theme's template: its syntax colours and every other colour stay; only the background and the text colour change
+      const template = getThemeData(getStoredThemeSetting());
+      if (template) {
+        monaco.editor.defineTheme('custom-user-colors', {
+          base: template.base === 'vs' ? 'vs' : 'vs-dark',
+          inherit: template.inherit !== false,
+          rules: [{ token: '', foreground: fg.replace('#', '') }, ...(template.rules || []).filter((r) => r.token !== '')],
+          colors: {
+            ...(template.colors || {}),
+            'editor.background': bg,
+            'editor.foreground': fg,
+            'editorGutter.background': bg
+          }
+        });
+      } else {
+        // No template to start from: every colour is derived from the two picked colours by the skeleton
+        const full = buildThemeFromPalette({ base: isDark ? 'vs-dark' : 'vs', background: bg, foreground: fg });
+        monaco.editor.defineTheme('custom-user-colors', {
+          ...full,
+          rules: [{ token: '', foreground: fg.replace('#', '') }],
+          colors: {
+            ...full.colors,
+            'editorGutter.background': bg,
+            'editorLineNumber.activeForeground': SKELETON_ACCENT
+          }
+        });
+      }
       monaco.editor.setTheme('custom-user-colors');
       if (typeof document !== 'undefined') {
         document.documentElement.style.setProperty('--editor-bg', bg);
