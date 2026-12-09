@@ -1360,8 +1360,46 @@
 .storage-places { display: flex; flex-direction: column; gap: var(--spacing-sm); }
 .storage-place { display: flex; align-items: flex-start; gap: var(--spacing-md); padding-left: calc(var(--storage-depth, 0) * var(--spacing-md)); }
 .storage-place__text { flex: 1; min-width: 0; }
+.storage-place__dir { color: var(--text-main); }
+/* Map tree: the fold button turns when its branch is folded; the icon follows it; each level steps in by --tree-step */
+.storage-place__toggle { width: 1.5rem; height: 1.5rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; background: none; border: 0; color: var(--accent-color); cursor: pointer; }
+.storage-place__toggle.is-spacer { visibility: hidden; }
+.storage-place__toggle .material-symbols-outlined { font-size: var(--fs-16); line-height: 1; transition: transform 0.15s; }
+.storage-place__toggle[aria-expanded="false"] .material-symbols-outlined { transform: rotate(-90deg); }
+.storage-place__toggle:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; border-radius: 2px; }
+.storage-place__icon { color: var(--accent-color); font-size: var(--icon-text-size); flex-shrink: 0; }
+/* The Map's view decorations. Each registered part (mapDecorations.ts) has a .deco-off-<id> class on the tree; it draws that part plain */
+.storage-place__icon.is-filled { font-variation-settings: 'FILL' 1; }
+.storage-places--tree.deco-off-glyphs .storage-place__icon { display: none; }
+.storage-places--tree.deco-off-group .storage-group { background: none; padding-inline: 0; }
+.storage-places--tree.deco-off-link .storage-place__link { color: inherit; text-decoration: none; }
+.storage-places--tree.deco-off-link .storage-place__open-icon { display: none; }
+.storage-places--tree.deco-off-weight .storage-place__link { font-weight: 400; }
+.storage-places--tree.deco-off-weight .storage-place__path,
+.storage-places--tree.deco-off-weight .storage-place__missing,
+.storage-places--tree.deco-off-weight .storage-place__link:disabled { color: inherit; }
+.map-decorations-btn { margin-top: var(--spacing-sm); }
+/* Map: an explorer-style tree. One line per item: indent by depth, icon, name, path in muted text, buttons at the right */
+.storage-places--tree { --tree-step: 1rem; display: flex; flex-direction: column; gap: var(--spacing-sm); }
+.storage-places--tree .storage-place { position: relative; display: flex; align-items: center; gap: var(--spacing-sm); min-height: 2rem; padding-block: 0.25rem; }
+.storage-places--tree .storage-place__lead { position: relative; align-self: stretch; display: flex; align-items: center; flex-shrink: 0; padding-left: calc(var(--storage-depth, 0) * var(--tree-step)); }
+.storage-places--tree .storage-place__text { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--spacing-sm); flex: 1; min-width: 0; }
+/* Map type scale: name 16px bold, path 14px muted, icon 16px (the icon matches the name, not the 18px toolbar icon) */
+/* A link: accent text, underline at all times, an open icon at its end */
+.storage-place__link { font-family: inherit; font-size: var(--fs-16); font-weight: 700; line-height: 1.4; color: var(--accent-text); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; white-space: nowrap; text-decoration: underline; text-underline-offset: 0.2em; display: inline-flex; align-items: center; gap: 0.25em; }
+.storage-place__open-icon { font-size: var(--fs-16); line-height: 1; }
+.storage-place__link:hover { text-decoration-thickness: 2px; }
+.storage-place__link:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; border-radius: 2px; }
+.storage-place__link:disabled { color: var(--text-muted); cursor: default; text-decoration: none; }
+.storage-place__link:disabled .storage-place__open-icon { display: none; }
+.storage-places--tree .storage-place__actions { display: flex; gap: var(--spacing-sm); align-items: center; margin-left: auto; flex-shrink: 0; }
+.storage-places--tree .storage-place__missing { color: var(--text-muted); margin-left: var(--spacing-sm); }
+.storage-places--tree .storage-place__path { margin: 0; font-size: var(--fs-14); line-height: 1.4; }
+.storage-places--tree .storage-place__icon { font-size: var(--fs-16); line-height: 1; }
+/* A directory and its contents form one area: a slightly lower-contrast band (the nested surface token), no connector lines */
+.storage-places--tree .storage-group { display: flex; flex-direction: column; background: var(--surface-nested); border-radius: 6px; padding: var(--spacing-xs, 4px) var(--spacing-sm); }
 .storage-place__path { overflow-wrap: anywhere; user-select: text; }
-.storage-place > .settings-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.storage-place .settings-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 #settingsModal .settings-modal-body .storage-place .setting-label { text-transform: none; }
 
 /* Still copy of the editor toolbar in the Editor tab of settings (windowFeatureSettings.js) */

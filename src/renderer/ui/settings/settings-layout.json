@@ -29,6 +29,13 @@
       "labelKey": "tab_system",
       "titleKey": "tip_tab_system",
       "cards": ["grp_area_system", "settings_group_logs", "storage_places_title", "maint_title"]
+    },
+    {
+      "tab": "tabMap",
+      "icon": "folder_open",
+      "labelKey": "tab_map",
+      "titleKey": "tip_tab_map",
+      "cards": ["grp_area_map"]
     }
   ]
 }

@@ -6,7 +6,7 @@ Usage (from the repository root, with fonttools and brotli installed):
 The source is the upstream variable font (Apache-2.0, https://github.com/google/material-design-icons).
 Steps:
   1. Fails if any name in icon-names.txt is missing from the source font (so a missing icon never ships silently).
-  2. Pins the axes the renderer never changes: FILL = 0 and GRAD = 0. wght (400-700) and opsz (20-48) keep their range.
+  2. Pins the axis the renderer never changes: GRAD = 0. FILL (0-1, outlined or filled), wght (400-700) and opsz (20-48) keep their range.
   3. Keeps only those ligature glyphs, the letters and digits that spell them, and the ligature rules that use them.
 """
 import sys
@@ -62,7 +62,7 @@ def main() -> int:
 
     font = instancer.instantiateVariableFont(
         font,
-        {"FILL": 0, "GRAD": 0, "wght": (400, 700), "opsz": (20, 48)},
+        {"FILL": (0, 1), "GRAD": 0, "wght": (400, 700), "opsz": (20, 48)},
     )
 
     output.parent.mkdir(parents=True, exist_ok=True)

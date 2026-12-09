@@ -5,6 +5,7 @@ import { formatTipText } from './tipFormat';
 import jaLocale from '../locales/ja.json';
 import enLocale from '../locales/en.json';
 import { GEAR_TOKEN, withGearIcons } from './gearToken';
+import { APP_NAME } from './appName';
 
 const LOCALES: Record<string, Record<string, string>> = {
   ja: jaLocale as Record<string, string>,
@@ -69,7 +70,8 @@ export async function changeLanguage(langCode: string): Promise<void> {
 
 function fill(template: string, params: Record<string, any>): string {
   return String(template).replace(/\{{1,2}\s*(\w+)\s*\}{1,2}/g, (_, p) => {
-    return params[p] !== undefined ? String(params[p]) : '';
+    if (params[p] !== undefined) return String(params[p]);
+    return p === 'appName' ? APP_NAME : '';
   });
 }
 

@@ -4,14 +4,21 @@
  */
 import { t } from '../../core/i18n';
 import { showToast } from '../notifications/toastManager.js';
+import { buildPathTree, type TreeNode } from './pathTree';
+import { allDecorationsOff, setDecorationsOff } from './mapDecorations';
 
 interface Place {
   key: string;
   path: string;
   exists: boolean;
+  driveMissing?: boolean;
   removal: 'free' | 'closed' | 'inApp' | 'key' | null;
+  isFile?: boolean;
   chosenByUser?: boolean;
 }
+
+/** Icon for a file place in the map, by its place key (not its extension); any other file gets the plain document icon */
+const FILE_ICONS: Readonly<Record<string, string>> = { app: 'terminal', settings: 'settings', notes: 'edit_note' };
 
 interface PlacesApi {
   listStoragePlaces?: () => Promise<Place[]>;
@@ -22,7 +29,7 @@ interface PlacesApi {
 
 /** The tree of layers 1-3: key and depth, in display order */
 const TREE: ReadonlyArray<[string, number]> = [
-  ['app', 0],
+  ['installParent', 0], ['installDir', 1], ['app', 2],
   ['userData', 0], ['config', 1], ['settings', 2], ['secrets', 1], ['notes', 1], ['fonts', 1], ['logs', 1], ['data', 1],
   ['drafts', 1], ['sessions', 1], ['tmp', 1], ['models', 1],
   ['workspace', 0], ['guidelines', 1], ['knowledge', 1],
@@ -88,20 +95,90 @@ function resetSettingsButton(): HTMLElement {
   return button;
 }
 
-function row(place: Place, depth: number, full: boolean): HTMLElement {
+/** The map's icon: a folder (open while its branch is listed), or a file icon by place key */
+function treeIcon(place: Place, open: boolean): HTMLElement {
+  const glyph = place.isFile ? (FILE_ICONS[place.key] ?? 'description') : open ? 'folder_open' : 'folder';
+  // A place the app uses by name is filled; the folders on the way (segmentRow) stay outlined
+  const icon = element('span', 'material-symbols-outlined storage-place__icon is-filled', glyph);
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
+}
+
+/** The map's directory name: the last segment of the path; the full path is in its tooltip */
+function treeDirName(fullPath: string): HTMLElement {
+  const cut = Math.max(fullPath.lastIndexOf('\\'), fullPath.lastIndexOf('/')) + 1;
+  const dir = element('span', 'storage-place__dir', fullPath.slice(cut));
+  dir.title = fullPath;
+  return dir;
+}
+
+/** Folded state of the map's branches, by node key; kept while the page is open (both map boxes share it) */
+const collapsedNodes = new Set<string>();
+/** The last list from the main process, so a fold or unfold redraws without a new request */
+let lastPlaces: Place[] = [];
+
+/** The fold button of a branch; a row without children gets an empty space of the same width, so the names line up */
+function foldControl(key: string, hasChildren: boolean): HTMLElement {
+  if (!hasChildren) {
+    const spacer = element('span', 'storage-place__toggle is-spacer');
+    spacer.setAttribute('aria-hidden', 'true');
+    return spacer;
+  }
+  const collapsed = collapsedNodes.has(key);
+  const button = element('button', 'storage-place__toggle') as HTMLButtonElement;
+  button.type = 'button';
+  const icon = element('span', 'material-symbols-outlined', 'expand_more');
+  icon.setAttribute('aria-hidden', 'true');
+  button.append(icon);
+  button.setAttribute('aria-expanded', String(!collapsed));
+  const label = t(collapsed ? 'storage_tree_expand' : 'storage_tree_collapse');
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.addEventListener('click', () => {
+    if (collapsedNodes.has(key)) collapsedNodes.delete(key);
+    else collapsedNodes.add(key);
+    drawStoragePlaces();
+  });
+  return button;
+}
+
+/** A folder on the way to the places: a plain row with a folder icon, no action */
+function segmentRow(node: TreeNode<Place>, depth: number, fold: HTMLElement, open: boolean): HTMLElement {
+  const line = element('div', 'storage-place storage-place--segment');
+  line.style.setProperty('--storage-depth', String(depth));
+  line.dataset.depth = String(depth);
+  const icon = element('span', 'material-symbols-outlined storage-place__icon', open ? 'folder_open' : 'folder');
+  icon.setAttribute('aria-hidden', 'true');
+  const lead = element('div', 'storage-place__lead');
+  lead.append(fold, icon);
+  line.append(lead, element('div', 'storage-place__text', node.segment));
+  return line;
+}
+
+function row(place: Place, depth: number, full: boolean, withIcon: boolean, fold: HTMLElement | null = null, open = false): HTMLElement {
   const line = element('div', 'storage-place');
   line.style.setProperty('--storage-depth', String(depth));
+  line.dataset.depth = String(depth);
   const name = t(`storage_place_${place.key}`);
+  // Map: one line per item (icon, label, path, actions); the notes below are for the System list only
+  const label = element('div', 'setting-label', name);
+  const pathLine = element('div', 'setting-desc storage-place__path', place.path);
   const text = element('div', 'storage-place__text');
-  text.append(element('div', 'setting-label', name), element('div', 'setting-desc storage-place__path', place.path));
+  if (!withIcon) text.append(label, pathLine);
   if (full && place.removal) {
     const advice = t(`storage_removal_${place.removal}`);
     const note = LOSS_NOTES[place.key];
     text.append(element('div', 'setting-desc', note ? `${advice} ${t(note)}` : advice));
   }
-  if (!place.exists) text.append(element('div', 'setting-desc', t('storage_place_missing')));
-  if (place.key === 'settings') text.append(element('div', 'setting-desc', t('storage_place_settings_hint')));
-  const button = element('button', 'settings-btn', t('storage_place_open')) as HTMLButtonElement;
+  // The map shows the missing note after the description; the System list shows it under the path
+  const missingText = t(place.driveMissing ? 'storage_place_drive_missing' : place.isFile ? 'storage_place_file_missing' : 'storage_place_folder_missing');
+  const missing = place.exists ? null : withIcon
+    ? element('span', 'storage-place__missing', missingText)
+    : element('div', 'setting-desc', missingText);
+  if (missing && !withIcon) text.append(missing);
+  if (!withIcon && place.key === 'settings') text.append(element('div', 'setting-desc', t('storage_place_settings_hint')));
+  // Map: the name itself is the open link; the System list keeps an Open button
+  const button = element('button', withIcon ? 'storage-place__link' : 'settings-btn', withIcon ? name : t('storage_place_open')) as HTMLButtonElement;
   button.type = 'button';
   button.disabled = !place.exists;
   button.title = t('tip_storage_place_open');
@@ -113,26 +190,82 @@ function row(place: Place, depth: number, full: boolean): HTMLElement {
       void renderStoragePlaces();
     }
   });
-  const buttons: HTMLElement[] = [button];
+  // Map: the link ends with an open icon (hidden with the other link decorations)
+  if (withIcon) {
+    const openIcon = element('span', 'material-symbols-outlined storage-place__open-icon', 'open_in_new');
+    openIcon.setAttribute('aria-hidden', 'true');
+    button.append(openIcon);
+  }
+  const buttons: HTMLElement[] = withIcon ? [] : [button];
   if (place.key === 'settings') buttons.push(changeSettingsButton());
   if (place.chosenByUser) buttons.push(resetSettingsButton());
-  line.append(text, ...buttons);
+  if (withIcon) {
+    const actions = element('div', 'storage-place__actions');
+    actions.append(...buttons);
+    // The lead holds the fold button and the icon; it is indented by depth
+    const lead = element('div', 'storage-place__lead');
+    lead.append(fold ?? foldControl('', false), treeIcon(place, open));
+    // Map row: icon, directory name, then the description (the link); the full path is in the name's tooltip
+    const nameRow = element('div', 'storage-place__text');
+    nameRow.append(treeDirName(place.path), button);
+    if (missing) nameRow.append(missing);
+    line.append(lead, nameRow, actions);
+  } else {
+    line.append(text, ...buttons);
+  }
   return line;
 }
 
 export async function renderStoragePlaces(): Promise<void> {
   const places = await api()?.listStoragePlaces?.().catch(() => undefined);
   if (!places) return;
+  lastPlaces = places;
+  drawStoragePlaces();
+}
+
+/** Draws every list from the last loaded places (no request) */
+function drawStoragePlaces(): void {
+  const places = lastPlaces;
   document.querySelectorAll<HTMLElement>('[data-storage-places]').forEach((box) => {
     const wanted = box.dataset.storagePlaces ?? '';
     const full = wanted === 'all';
-    // 'tree' shows the same layers as 'all' (indented, with open buttons), without the removal advice
+    // 'tree' shows the same layers as 'all', drawn as a tree and without the removal advice
     const keys: ReadonlyArray<[string, number]> = full || wanted === 'tree' ? TREE : wanted.split(' ').map((key): [string, number] => [key, 0]);
-    box.replaceChildren(...keys.flatMap(([key, depth]) => {
-      const place = places.find((p) => p.key === key);
-      if (!place || (ONLY_WHEN_SET.has(key) && !place.path)) return [];
-      return [row(place, depth, full)];
-    }));
+    // 'tree' is the map tab (folded branches); the other lists stay plain indented rows
+    const tree = wanted === 'tree';
+    box.classList.toggle('storage-places--tree', tree);
+    const rows: HTMLElement[] = [];
+    if (tree) {
+      // Map: one area; the folders from the first branch down to each place are rows, the places sit at their folder
+      const items: Place[] = [];
+      for (const [key] of keys) {
+        const place = places.find((p) => p.key === key);
+        if (place && !(ONLY_WHEN_SET.has(key) && !place.path)) items.push(place);
+      }
+      const { roots, loose } = buildPathTree(items);
+      const area = element('section', 'storage-group');
+      const append = (nodes: TreeNode<Place>[], depth: number): void => {
+        for (const node of nodes) {
+          const hasChildren = node.children.length > 0;
+          const fold = foldControl(node.key, hasChildren);
+          // A branch shows an open folder while its rows are listed below it
+          const open = hasChildren && !collapsedNodes.has(node.key);
+          area.append(node.place ? row(node.place, depth, false, true, fold, open) : segmentRow(node, depth, fold, open));
+          // A folded branch keeps its own rows out of the list; its places are still in the data
+          if (node.children.length > 0 && !collapsedNodes.has(node.key)) append(node.children, depth + 1);
+        }
+      };
+      append(roots, 0);
+      for (const place of loose) area.append(row(place, 0, false, true));
+      rows.push(area);
+    } else {
+      for (const [key, depth] of keys) {
+        const place = places.find((p) => p.key === key);
+        if (!place || (ONLY_WHEN_SET.has(key) && !place.path)) continue;
+        rows.push(row(place, depth, full, false));
+      }
+    }
+    box.replaceChildren(...rows);
   });
 }
 
@@ -143,6 +276,19 @@ export function initStoragePlaces(): void {
   new MutationObserver(() => {
     if (modal.style.display !== 'none') void renderStoragePlaces();
   }).observe(modal, { attributes: true, attributeFilter: ['style'] });
+  // Map tab: the button turns every registered view decoration off (the skeleton) and back on; its label names the next action
+  const mapToggle = document.getElementById('btnMapDecorations');
+  mapToggle?.addEventListener('click', () => {
+    const box = document.querySelector('.storage-places--tree');
+    if (!box) return;
+    setDecorationsOff(box, !allDecorationsOff(box));
+    const off = allDecorationsOff(box);
+    mapToggle.setAttribute('aria-pressed', String(off));
+    // The two label keys are read from the markup (data-i18n-to-on, data-i18n-to-off)
+    const key = off ? mapToggle.dataset.i18nToOn ?? '' : mapToggle.dataset.i18nToOff ?? '';
+    mapToggle.dataset.i18n = key;
+    mapToggle.textContent = t(key);
+  });
   window.addEventListener('app:saveLocationChanged', () => void renderStoragePlaces());
   window.addEventListener('app:languageChanged', () => void renderStoragePlaces());
   void renderStoragePlaces();
