@@ -1,6 +1,6 @@
 /**
  * The guide beside the settings: the generated document (control/tools/build_ui_help_md.mjs) of the tab that is open.
- * The settings page and the document come from the same blueprint, so the right side always explains the left.
+ * The settings page and the document are generated from the same blueprint.
  *
  * - The guide is closed until the Guide button is pressed (the state is remembered with the other layout sizes).
  * - The pane follows the tab: Header, Editor, Sidebar, System.
