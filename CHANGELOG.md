@@ -7,11 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.150] - 2026-12-09
+
+### Added
+
+- Settings: a Map tab shows where the program, its data and the workspace are kept, as a tree drawn from the real paths. Each drive's tree starts at its first branch; a place has an underlined link that opens it, a filled icon, a one-line description and, in its tooltip, the full path.
+- Settings Map: a place that does not exist says "Folder not created", "File not created" or "Drive not connected".
+- Settings Map: a button turns the view decorations (icons, group band, link styling, text weight and dimming) off together and back on.
+- Settings Map: the fonts row links to the font family setting, and the folders Electron creates inside the data folder show as one row.
+
 ### Changed
 
+- Save menu: hovering the arrow opens the menu; a click on the arrow keeps it open until an item, an outside click or Esc closes it.
+- The fetched Gemini model list is kept in config/model-cache.json, not in localStorage or .settings.json. The first run after the update fetches it again if the old copy is missing.
 - Save folder: the built-in workspace folder is now `Documents\voe-workspace` (was `Documents\VectOrEdit`).
 - Save folder: when the chosen folder is unavailable (for example, an unplugged drive), saving reports a failure instead of silently writing to the built-in Documents folder. The built-in folder is still created on first use.
 - Japanese wording: "作業フォルダ" is now "ワークスペース" in the startup tree, the earlier-documents setting, the migration dialog and the storage place list.
+- Settings: descriptions and tab summaries match the current controls (settings audit of 2026-12-09).
+- Storage place names use the app name from one place, so the program and data folder rows follow it.
+- The bundled icon font now includes open_in_new and keeps the FILL axis (22,564 to 28,040 bytes).
+
+### Fixed
+
+- Tooltips inside the save menu sit beside the menu, not over its items.
 
 ## [0.3.149] - 2026-12-08
 

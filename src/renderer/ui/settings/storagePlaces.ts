@@ -36,6 +36,11 @@ const TREE: ReadonlyArray<[string, number]> = [
   ['userModels', 0],
 ];
 
+/** A place whose row links to a setting: the settings tab, the card heading key and the control to bring into view */
+const SETTING_LINKS: Readonly<Record<string, { tab: string; card: string; focus: string; labelKey: string; tipKey: string }>> = {
+  fonts: { tab: 'tabEditor', card: 'grp_editor_text', focus: 'modalFontFamilySelect', labelKey: 'storage_place_fonts_setting', tipKey: 'tip_storage_place_fonts_setting' },
+};
+
 /** Places that exist only by a choice of the user: no row while they have no path */
 const ONLY_WHEN_SET: ReadonlySet<string> = new Set(['userModels']);
 
@@ -104,12 +109,10 @@ function treeIcon(place: Place, open: boolean): HTMLElement {
   return icon;
 }
 
-/** The map's directory name: the last segment of the path; the full path is in its tooltip */
+/** The map's directory name: the last segment of the path (the row's tooltip holds the full path) */
 function treeDirName(fullPath: string): HTMLElement {
   const cut = Math.max(fullPath.lastIndexOf('\\'), fullPath.lastIndexOf('/')) + 1;
-  const dir = element('span', 'storage-place__dir', fullPath.slice(cut));
-  dir.title = fullPath;
-  return dir;
+  return element('span', 'storage-place__dir', fullPath.slice(cut));
 }
 
 /** Folded state of the map's branches, by node key; kept while the page is open (both map boxes share it) */
@@ -143,8 +146,9 @@ function foldControl(key: string, hasChildren: boolean): HTMLElement {
 }
 
 /** A folder on the way to the places: a plain row with a folder icon, no action */
-function segmentRow(node: TreeNode<Place>, depth: number, fold: HTMLElement, open: boolean): HTMLElement {
+function segmentRow(node: TreeNode<Place>, depth: number, fold: HTMLElement, open: boolean, tip = ''): HTMLElement {
   const line = element('div', 'storage-place storage-place--segment');
+  if (tip) line.title = tip;
   line.style.setProperty('--storage-depth', String(depth));
   line.dataset.depth = String(depth);
   const icon = element('span', 'material-symbols-outlined storage-place__icon', open ? 'folder_open' : 'folder');
@@ -153,6 +157,17 @@ function segmentRow(node: TreeNode<Place>, depth: number, fold: HTMLElement, ope
   lead.append(fold, icon);
   line.append(lead, element('div', 'storage-place__text', node.segment));
   return line;
+}
+
+/** A button that opens the settings tab and card of a place's setting */
+function settingLinkButton(link: { tab: string; card: string; focus: string; labelKey: string; tipKey: string }): HTMLElement {
+  const button = element('button', 'settings-btn', t(link.labelKey)) as HTMLButtonElement;
+  button.type = 'button';
+  button.title = t(link.tipKey);
+  button.addEventListener('click', () => {
+    window.dispatchEvent(new CustomEvent('app:openSettings', { detail: { tab: link.tab, card: link.card, focus: link.focus } }));
+  });
+  return button;
 }
 
 function row(place: Place, depth: number, full: boolean, withIcon: boolean, fold: HTMLElement | null = null, open = false): HTMLElement {
@@ -180,10 +195,15 @@ function row(place: Place, depth: number, full: boolean, withIcon: boolean, fold
   // Map: the name itself is the open link; the System list keeps an Open button
   const button = element('button', withIcon ? 'storage-place__link' : 'settings-btn', withIcon ? name : t('storage_place_open')) as HTMLButtonElement;
   button.type = 'button';
-  button.disabled = !place.exists;
-  button.title = t('tip_storage_place_open');
+  // Map: aria-disabled keeps hover events, so the row's tooltip still shows on a missing place; the System list disables its button
+  if (withIcon) button.setAttribute('aria-disabled', String(!place.exists));
+  else {
+    button.disabled = !place.exists;
+    button.title = t('tip_storage_place_open');
+  }
   button.setAttribute('aria-label', `${t('storage_place_open')}: ${name}`);
   button.addEventListener('click', async () => {
+    if (withIcon && !place.exists) return;
     const result = await api()?.openStoragePlace?.(place.key).catch(() => ({ success: false }));
     if (result && !result.success) {
       showToast(t('storage_place_open_failed'), 'error');
@@ -209,6 +229,13 @@ function row(place: Place, depth: number, full: boolean, withIcon: boolean, fold
     const nameRow = element('div', 'storage-place__text');
     nameRow.append(treeDirName(place.path), button);
     if (missing) nameRow.append(missing);
+    // One tooltip per row: what the place is, then where it is (open advice only while it exists)
+    const where = place.exists ? t('storage_place_open_path', { path: place.path }) : place.path;
+    const about = t(`storage_place_desc_${place.key}`);
+    nameRow.title = about === `storage_place_desc_${place.key}` ? where : `${about}
+${where}`;
+    const link = SETTING_LINKS[place.key];
+    if (link) actions.append(settingLinkButton(link));
     line.append(lead, nameRow, actions);
   } else {
     line.append(text, ...buttons);
@@ -252,7 +279,14 @@ function drawStoragePlaces(): void {
           const open = hasChildren && !collapsedNodes.has(node.key);
           area.append(node.place ? row(node.place, depth, false, true, fold, open) : segmentRow(node, depth, fold, open));
           // A folded branch keeps its own rows out of the list; its places are still in the data
-          if (node.children.length > 0 && !collapsedNodes.has(node.key)) append(node.children, depth + 1);
+          if (!collapsedNodes.has(node.key)) {
+            if (node.children.length > 0) append(node.children, depth + 1);
+            // The folders Electron creates inside the data folder are one row, with their names in its tooltip
+            if (node.place?.key === 'userData' && node.place.exists) {
+              const electron: TreeNode<Place> = { segment: t('storage_electron_folders'), key: '', children: [] };
+              area.append(segmentRow(electron, depth + 1, foldControl('', false), false, t('storage_electron_folders_tip')));
+            }
+          }
         }
       };
       append(roots, 0);
