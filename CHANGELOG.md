@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.151] - 2026-12-09
+
+### Added
+
+- Settings: one sentence above the tabs explains that settings are grouped by area, that most items show a hint on hover, and that a right-click opens the setting.
+
 ## [0.3.150] - 2026-12-09
 
 ### Added
