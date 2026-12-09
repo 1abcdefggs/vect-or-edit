@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.152] - 2026-12-09
+
+### Added
+
+- Settings Map tab: the tree is a keyboard-operable tree for screen readers (`role="tree"`, `aria-level`, `aria-expanded`); Up, Down, Home and End move between rows, Left and Right fold and unfold a branch, and the whole map is one tab stop.
+
 ### Changed
 
 - Settings: the model folders (`models`, `userModels`) now show under the Model folder row of the Sidebar tab, not in the AI chat card.
