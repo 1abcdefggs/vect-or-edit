@@ -43,7 +43,7 @@
 
 ## Your Data and Privacy
 
-- **Documents and settings**: documents and the settings file (`.settings.json`) are saved in the save folder you choose. The default is `Documents\VectOrEdit`.
+- **Documents and settings**: documents are saved in the workspace folder you choose. The default is `Documentsoe-workspace`. The settings file (`.settings.json`) is kept in the app's config folder unless you choose another place for it.
 - **API keys**: encrypted with Electron safeStorage (an operating system feature) and stored in the app data folder, not in your documents or the settings file.
 - **Network**: the app connects to the network only when the embedding model is downloaded from Hugging Face (after you answer Yes in setup, or the first time it is needed), when you send a request to the cloud AI provider you chose, and when it checks GitHub Releases for updates. Dictionary search and the local embedding model run on your device.
 - **AI is off by default**: no cloud AI is used until you choose a provider.
@@ -57,7 +57,7 @@
 The first start shows three steps. Steps 1 and 2 have defaults. Step 3 needs a Yes or No answer before you can finish.
 
 1. **Appearance**: display language (English or Japanese), color mode (System, Light or Dark), and theme. Each theme has a light and a dark face. You can change the mode and theme later.
-2. **Saving**: the save folder and its folder name (default `Documents\VectOrEdit`). Change the place with **Change save location...**. Documents and the settings file (`.settings.json`) are saved in this folder. The file format is Markdown (`.md`) by default, or Text (`.txt`). AutoSave is on by default: it saves after you stop typing for 1.5 seconds and at each new line.
+2. **Saving**: the workspace folder and its folder name (default `Documentsoe-workspace`). Change the place with **Change save location...**. Documents are saved in this folder; the settings file (`.settings.json`) stays in the app's config folder unless you choose another place for it. The file format is Markdown (`.md`) by default, or Text (`.txt`). AutoSave is on by default: it saves after you stop typing for 1.5 seconds and at each new line.
 3. **Embedding model**: answer Yes or No. Yes installs the embedding model from Hugging Face, and the install continues in the background after setup. No means no dictionary candidates appear. The writing assist (Gemini, OpenAI or Claude) is optional and separate from the embedding model. It is set to Not used by default.
 
 You can change these choices later in Settings (Ctrl+,).
@@ -104,7 +104,7 @@ You can change these choices later in Settings (Ctrl+,).
 - **Open Settings**: Press <kbd>Ctrl</kbd>+<kbd>,</kbd> or click the gear icon in the header or area toolbars.
 - **Granular UI Visibility**: In the Settings modal, choose **Shown** or **Hidden** (eye icon) next to any UI item to show or hide that button or menu on the main interface at once.
 - **Editor Options**: The **Editor Options** button in the editor toolbar turns the right panel into the full list of Monaco options, applied to the editor at once. In the settings, **Open panel** in the Editor options row goes there directly, and **Restore editor defaults** puts every changed option back.
-- **Restore all settings**: If essential controls are hidden, open Settings and choose **Restore all settings…**. It resets preferences, layout included, to their defaults, then reloads the editor.
+- **Reset the app**: If essential controls are hidden, open Settings and choose **Reset the app…**. It resets settings (layout included), API keys, knowledge and downloaded models to their initial state, then reloads the editor.
 
 ### 4. File Operations & Multi-Tab Drafting
 
