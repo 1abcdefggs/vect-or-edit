@@ -145,6 +145,71 @@ function foldControl(key: string, hasChildren: boolean): HTMLElement {
   return button;
 }
 
+/** Marks a map row as a tree item: level, expanded state and key, for screen readers and the arrow keys */
+function markTreeItem(item: HTMLElement, depth: number, key: string, hasChildren: boolean): void {
+  item.setAttribute('role', 'treeitem');
+  item.setAttribute('aria-level', String(depth + 1));
+  if (hasChildren) item.setAttribute('aria-expanded', String(!collapsedNodes.has(key)));
+  item.dataset.nodeKey = key;
+  item.dataset.hasChildren = String(hasChildren);
+  item.tabIndex = -1;
+  // The arrow keys replace the fold button in the tab order; the mouse still clicks it
+  item.querySelector('.storage-place__toggle')?.setAttribute('tabindex', '-1');
+}
+
+const TREE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+
+/** Arrow keys on the map: Up and Down move between rows, Left folds (or goes to the parent), Right unfolds (or goes in) */
+function onTreeKey(event: KeyboardEvent): void {
+  const area = event.currentTarget as HTMLElement;
+  const current = (event.target as HTMLElement).closest<HTMLElement>('[role="treeitem"]');
+  if (!current || !TREE_KEYS.includes(event.key)) return;
+  const items = Array.from(area.querySelectorAll<HTMLElement>('[role="treeitem"]'));
+  const index = items.indexOf(current);
+  const level = Number(current.getAttribute('aria-level'));
+  const key = current.dataset.nodeKey ?? '';
+  const branch = current.dataset.hasChildren === 'true';
+  let target: HTMLElement | undefined;
+  switch (event.key) {
+    case 'ArrowDown': target = items[index + 1]; break;
+    case 'ArrowUp': target = items[index - 1]; break;
+    case 'Home': target = items[0]; break;
+    case 'End': target = items[items.length - 1]; break;
+    case 'ArrowRight':
+      if (branch && collapsedNodes.has(key)) { event.preventDefault(); toggleNode(key); return; }
+      if (branch) target = items[index + 1];
+      break;
+    case 'ArrowLeft':
+      if (branch && !collapsedNodes.has(key)) { event.preventDefault(); toggleNode(key); return; }
+      for (let i = index - 1; i >= 0; i -= 1) {
+        if (Number(items[i].getAttribute('aria-level')) < level) { target = items[i]; break; }
+      }
+      break;
+  }
+  event.preventDefault();
+  if (target) focusTreeItem(area, target);
+}
+
+/** The map's tree row with this node key */
+function treeItemByKey(key: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`.storage-places--tree [role="treeitem"][data-node-key="${CSS.escape(key)}"]`);
+}
+
+/** Moves the one tab stop of the map to this row and focuses it */
+function focusTreeItem(area: HTMLElement, item: HTMLElement): void {
+  area.querySelectorAll<HTMLElement>('[role="treeitem"]').forEach((el) => { el.tabIndex = el === item ? 0 : -1; });
+  item.focus();
+}
+
+/** Folds or unfolds a branch from the keyboard, then puts the focus back on the same row */
+function toggleNode(key: string): void {
+  if (collapsedNodes.has(key)) collapsedNodes.delete(key);
+  else collapsedNodes.add(key);
+  drawStoragePlaces();
+  const again = treeItemByKey(key);
+  if (again?.parentElement) focusTreeItem(again.parentElement, again);
+}
+
 /** A folder on the way to the places: a plain row with a folder icon, no action */
 function segmentRow(node: TreeNode<Place>, depth: number, fold: HTMLElement, open: boolean, tip = ''): HTMLElement {
   const line = element('div', 'storage-place storage-place--segment');
@@ -277,20 +342,35 @@ function drawStoragePlaces(): void {
           const fold = foldControl(node.key, hasChildren);
           // A branch shows an open folder while its rows are listed below it
           const open = hasChildren && !collapsedNodes.has(node.key);
-          area.append(node.place ? row(node.place, depth, false, true, fold, open) : segmentRow(node, depth, fold, open));
+          const item = node.place ? row(node.place, depth, false, true, fold, open) : segmentRow(node, depth, fold, open);
+          markTreeItem(item, depth, node.key, hasChildren);
+          area.append(item);
           // A folded branch keeps its own rows out of the list; its places are still in the data
           if (!collapsedNodes.has(node.key)) {
             if (node.children.length > 0) append(node.children, depth + 1);
             // The folders Electron creates inside the data folder are one row, with their names in its tooltip
             if (node.place?.key === 'userData' && node.place.exists) {
               const electron: TreeNode<Place> = { segment: t('storage_electron_folders'), key: '', children: [] };
-              area.append(segmentRow(electron, depth + 1, foldControl('', false), false, t('storage_electron_folders_tip')));
+              const electronRow = segmentRow(electron, depth + 1, foldControl('', false), false, t('storage_electron_folders_tip'));
+              markTreeItem(electronRow, depth + 1, `${node.key}#electron`, false);
+              area.append(electronRow);
             }
           }
         }
       };
       append(roots, 0);
-      for (const place of loose) area.append(row(place, 0, false, true));
+      for (const place of loose) {
+        const item = row(place, 0, false, true);
+        markTreeItem(item, 0, place.key, false);
+        area.append(item);
+      }
+      // One tab stop for the whole map: the row that had the focus, else the first row; the arrows move inside it
+      const focusedKey = (box.querySelector<HTMLElement>('[role="treeitem"]:focus-within') ?? undefined)?.dataset.nodeKey;
+      area.setAttribute('role', 'tree');
+      area.setAttribute('aria-label', t('storage_map_tree_label'));
+      area.addEventListener('keydown', onTreeKey);
+      const stop = (focusedKey !== undefined && Array.from(area.querySelectorAll<HTMLElement>('[role="treeitem"]')).find((el) => el.dataset.nodeKey === focusedKey)) || area.querySelector<HTMLElement>('[role="treeitem"]');
+      if (stop) stop.tabIndex = 0;
       rows.push(area);
     } else {
       for (const [key, depth] of keys) {
