@@ -321,8 +321,8 @@ export function initAppData(): Promise<void> {
 /** Save folder for new documents: the folder the user chose, else Documents/VectOrEdit. */
 export async function getDefaultWorkspace(createIfMissing?: boolean): Promise<WorkspaceResult> {
   try {
-    let chosen = await readChosenWorkspacePath();
-    let workspacePath = chosen || defaultWorkspaceRoot();
+    const chosen = await readChosenWorkspacePath();
+    const workspacePath = chosen || defaultWorkspaceRoot();
     let exists = fs.existsSync(workspacePath);
 
     if (!exists && createIfMissing) {
@@ -330,13 +330,11 @@ export async function getDefaultWorkspace(createIfMissing?: boolean): Promise<Wo
         await fsPromises.mkdir(workspacePath, { recursive: true });
         exists = true;
       } catch (err) {
-        // The chosen folder is gone or unwritable (unplugged drive): fall back so settings keep working
+        // The chosen folder is unavailable (for example, an unplugged drive). Nothing is written somewhere else:
+        // the caller gets a failure, and the chosen folder is used again once it is back.
         if (!chosen) throw err;
-        console.warn(`[Workspace] Chosen save folder is unavailable, using the built-in one: ${workspacePath}`, err);
-        chosen = null;
-        workspacePath = defaultWorkspaceRoot();
-        await fsPromises.mkdir(workspacePath, { recursive: true });
-        exists = true;
+        console.warn(`[Workspace] Chosen save folder is unavailable: ${workspacePath}`, err);
+        return { success: false, error: 'workspace-unavailable', path: workspacePath, exists: false, isBuiltIn: false };
       }
     }
 

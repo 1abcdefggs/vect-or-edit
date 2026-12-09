@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Save folder: the built-in workspace folder is now `Documents\voe-workspace` (was `Documents\VectOrEdit`).
+- Save folder: when the chosen folder is unavailable (for example, an unplugged drive), saving reports a failure instead of silently writing to the built-in Documents folder. The built-in folder is still created on first use.
+- Japanese wording: "作業フォルダ" is now "ワークスペース" in the startup tree, the earlier-documents setting, the migration dialog and the storage place list.
+
 ## [0.3.149] - 2026-12-08
 
 ### Fixed
