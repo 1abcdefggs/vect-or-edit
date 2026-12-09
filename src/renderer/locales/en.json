@@ -820,6 +820,7 @@
   "tip_editor_options_toggle": "Editor options: switch the right panel to the options only. Press again to return to Guidelines and Knowledge. Changes show in the editor at once",
   "tip_settings_guide": "Opens the explanation of this settings page on the right. Press again to close it",
   "tip_open_guide_item": "Open the explanation of this item in the help",
+  "settings_common_desc": "Settings are grouped by area. Most items show a hint on hover. You can also right-click an item to open its setting.",
   "help_page_title": "Help (guide to the window and settings)",
   "help_page_search": "Search (for example: zoom, embedding, font)",
   "help_page_repo": "Repository page",

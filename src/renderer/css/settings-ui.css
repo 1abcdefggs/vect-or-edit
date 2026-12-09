@@ -1420,3 +1420,27 @@
 .settings-modal-body .mode-option { display: flex; flex-direction: column; gap: 0.4em; min-width: 0; }
 .settings-modal-body .mode-options .draft-option__name { min-width: 0; }
 .settings-modal-body .mode-option__desc { margin: 0; padding: 0 0.2em; font-size: var(--fs-14); line-height: 1.4; color: var(--text-muted); }
+
+/* Shared guide sentence at the top of the settings page */
+.settings-common-desc {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--settings-note-bg);
+  font-size: var(--fs-15);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.settings-common-desc > span:nth-child(2) {
+  flex: 1 1 auto;
+}
+
+.settings-common-icon {
+  flex: 0 0 auto;
+  font-size: 18px;
+  margin-top: 1px;
+}
