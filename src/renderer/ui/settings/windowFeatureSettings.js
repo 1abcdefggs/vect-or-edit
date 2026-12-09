@@ -184,7 +184,8 @@ function bindAssistants() {
   // The two switches are independent.
   // The switch cannot be turned on before a provider is chosen and its key is stored (the same condition as the title-bar
   // button): it is locked and the text under it says which step is missing. Only the control is locked, so the text stays readable.
-  const masterRow = master.closest('[data-setting-row]');
+  // The switch sits in the card heading now (card-head-master), so the row holds the text and the lock note
+  const masterRow = document.getElementById('llmSwitchRow');
   const masterReason = document.getElementById('llmSwitchReason');
   // The missing step also stands beside the switch, where the eye goes after pressing it; the full reason stays in the text block
   const syncMasterNote = (noteKey) => {
@@ -195,13 +196,25 @@ function bindAssistants() {
       note.className = 'setting-inline-note';
       // querySelector can return a descendant, which insertBefore rejects; insert beside the switch element itself
       const switchEl = masterRow?.querySelector('.ui-switch');
-      const anchor = switchEl && switchEl.parentElement === masterRow ? switchEl : master;
-      anchor.before(note);
+      if (switchEl && switchEl.parentElement === masterRow) switchEl.before(note);
+      else masterRow?.appendChild(note);
     }
     note.dataset.i18n = noteKey;
     note.textContent = t(noteKey);
   };
+  // The heading names the state in words, the same as the autosave card (card-badge)
+  const llmHeading = document.getElementById('llmCardHeading');
+  const llmBadge = document.createElement('span');
+  llmBadge.className = 'card-badge';
+  llmHeading?.insertBefore(llmBadge, llmHeading.querySelector('.card-collapse-btn'));
+  const syncLlmBadge = () => {
+    const on = master.value === 'on';
+    llmBadge.textContent = t(on ? 'opt_toggle_on' : 'opt_toggle_off');
+    llmBadge.dataset.state = on ? 'on' : 'off';
+  };
+  master.addEventListener('change', syncLlmBadge);
   const syncMasterLock = (state) => {
+    syncLlmBadge();
     const reasonKey = llmSwitchReasonKey(readStorage(STORAGE_KEYS.LLM_PROVIDER), state.llmConfigured);
     const locked = reasonKey !== null;
     master.disabled = locked;
@@ -347,11 +360,28 @@ function renderEditorToolSample() {
   const host = document.querySelector('[data-ui="set:editor-tool-sample"]');
   const source = document.querySelector('[data-ui="edt:toolbar"]');
   if (!host || !source) return;
+  const left = host.scrollLeft;
   const copy = source.cloneNode(true);
   copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
   copy.querySelectorAll('[style*="display: none"]').forEach((el) => el.remove());
   copy.inert = true;
   host.replaceChildren(copy);
+  host.scrollLeft = left;
+}
+
+/** Keeps the still copy in step with the live toolbar (the AI switch and the save state change after the card is first drawn). One redraw per frame at most. */
+function watchEditorToolSample() {
+  const source = document.querySelector('[data-ui="edt:toolbar"]');
+  if (!source) return;
+  let queued = false;
+  new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      renderEditorToolSample();
+    });
+  }).observe(source, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'aria-checked', 'style', 'disabled', 'hidden'] });
 }
 
 /** Wires the new controls once; initSettings can run again without stacking listeners. */
@@ -359,6 +389,7 @@ export function initWindowFeatureSettings() {
   if (bound) return;
   bound = true;
   renderEditorToolSample();
+  watchEditorToolSample();
   window.addEventListener('app:openSettings', renderEditorToolSample);
   bindAutoSave();
   bindDraftMode();

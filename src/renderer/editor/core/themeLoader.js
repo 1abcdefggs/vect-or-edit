@@ -222,6 +222,12 @@ if (typeof window !== 'undefined' && window.matchMedia) {
  * @param {string} themeSetting
  * @param {'light' | 'dark' | null} [face]
  */
+/** The custom colours before the owner picks their own: the chosen theme's editor background and text colour, so a first pick starts from the current look. */
+export function getCustomToneDefaults() {
+  const p = getThemePreview(getStoredThemeSetting());
+  return { bg: p.background, fg: p.foreground };
+}
+
 export function getThemePreview(themeSetting, face = null) {
   const data = getThemeData(themeSetting, face);
   const colors = data?.colors || {};

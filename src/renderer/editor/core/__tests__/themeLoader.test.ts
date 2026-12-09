@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { normalizeTheme, availableThemes, getThemeData, getColorMode, getResolvedThemeName, getStoredThemeSetting, hasBothFaces } from '../themeLoader.js';
+import { normalizeTheme, availableThemes, getThemeData, getColorMode, getResolvedThemeName, getStoredThemeSetting, hasBothFaces, getThemePreview, getCustomToneDefaults } from '../themeLoader.js';
 import { STORAGE_KEYS } from '../../../core/constants';
 
 describe('normalizeTheme', () => {
@@ -103,5 +103,24 @@ describe('themes with light and dark faces', () => {
     expect(getColorMode()).toBe('light');
     store[STORAGE_KEYS.THEME] = 'Night Owl';
     expect(getColorMode()).toBe('dark');
+  });
+});
+
+describe('getCustomToneDefaults', () => {
+  const store: Record<string, string> = {};
+
+  beforeEach(() => {
+    for (const k of Object.keys(store)) delete store[k];
+    (globalThis as any).localStorage = {
+      getItem: (k: string) => (k in store ? store[k] : null),
+      setItem: (k: string, v: string) => { store[k] = v; }
+    };
+    (globalThis as any).window = { matchMedia: () => ({ matches: true, addEventListener() {} }) };
+  });
+
+  it('starts the custom colours from the chosen theme\'s editor colours', () => {
+    store[STORAGE_KEYS.THEME] = 'Dracula';
+    const preview = getThemePreview('Dracula');
+    expect(getCustomToneDefaults()).toEqual({ bg: preview.background, fg: preview.foreground });
   });
 });

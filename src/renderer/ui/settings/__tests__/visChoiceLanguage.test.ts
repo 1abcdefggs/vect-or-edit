@@ -11,7 +11,7 @@ vi.mock('../../../core/i18n', () => ({
 vi.mock('../../../core/tipFormat', () => ({ formatTipText: (_key: string, text: string) => text }));
 vi.mock('../../../core/settingsRegistry', () => ({ SETTINGS_REGISTRY: [] }));
 vi.mock('../../../core/settingsStore', () => ({
-  settingsStore: { isVisible: () => state.visible }
+  settingsStore: { isVisible: () => state.visible, onVisibilityChange: () => () => {} }
 }));
 vi.mock('../../notifications/toastManager.js', () => ({ showToast: () => {} }));
 

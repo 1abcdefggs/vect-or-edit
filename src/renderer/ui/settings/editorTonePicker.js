@@ -9,7 +9,7 @@
 import { t } from '../../core/i18n.js';
 import { readStorage } from '../../core/storage.js';
 import { STORAGE_KEYS } from '../../core/constants.js';
-import { getStoredThemeSetting, getThemePreview } from '../../editor/core/themeLoader.js';
+import { getCustomToneDefaults, getStoredThemeSetting, getThemePreview } from '../../editor/core/themeLoader.js';
 import { FAMILIES, TONE_PAIRS, contrastRatio, normalizeTone, pairFor, wcagLevel } from '../../editor/core/editorTonePairs.js';
 import { registerOptionStyle } from '../components/selectMenu';
 
@@ -145,8 +145,8 @@ export function renderToneCards(container, options) {
       return { bg: p.background, fg: p.foreground };
     })();
     const customSample = {
-      bg: readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || '#1e1e2e',
-      fg: readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || '#cdd6f4'
+      bg: readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || getCustomToneDefaults().bg,
+      fg: readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || getCustomToneDefaults().fg
     };
     const themeRow = group(t('tone_group_theme'), [
       makeCard({ tone: DEFAULT_TONE, sample: sampleOf(themeSample), name: t('tone_card_default') }),

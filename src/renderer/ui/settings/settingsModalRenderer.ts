@@ -119,7 +119,7 @@ function findTargetRowForItem(item: SettingItemDef): HTMLElement | null {
     return document.getElementById('modalFontFamilySelect')?.closest('.setting-item') as HTMLElement;
   }
   if (item.id === 'ed_font_size') {
-    return document.getElementById('modalFontSizeSelect')?.closest('.setting-item') as HTMLElement;
+    return document.getElementById('modalFontSizeInput')?.closest('.setting-item') as HTMLElement;
   }
   if (item.id === 'ed_bg_tone') {
     return document.getElementById('modalEditorBgSelect')?.closest('.setting-item') as HTMLElement;
@@ -172,6 +172,13 @@ function createVisibilityListRow(item: SettingItemDef): HTMLElement | null {
 }
 
 // Names in the list follow the language
+// A visibility change from any control (an eye button, or a switch in a settings row) repaints every eye button
+settingsStore.onVisibilityChange(() => {
+  document.querySelectorAll<HTMLButtonElement>('.vis-toggle[data-ui-key]').forEach((btn) => {
+    paintVisToggle(btn, settingsStore.isVisible(btn.getAttribute('data-ui-key') as UiKey));
+  });
+});
+
 window.addEventListener('app:languageChanged', () => {
   document.querySelectorAll<HTMLElement>('[data-vis-label]').forEach((el) => {
     el.textContent = t(`vis_${el.getAttribute('data-vis-label')}`);

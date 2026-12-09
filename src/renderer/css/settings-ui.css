@@ -65,6 +65,7 @@
 .settings-section-card > .setting-item:last-child,
 .settings-section-card > .setting-item:last-of-type {
   border-bottom: none;
+  padding-bottom: 0;
 }
 
 .settings-subpanel {
@@ -196,7 +197,7 @@
   background: none;
   border: none;
   font: inherit;
-  font-size: var(--fs-13);
+  font-size: inherit;
   font-weight: 600;
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--accent-text, #38bdf8) 60%, transparent);
@@ -367,7 +368,7 @@
   padding: 2px;
   gap: 2px;
   border-radius: 8px;
-  border: var(--border-width) solid var(--border-color);
+  border: var(--border-width) solid var(--control-border);
   background: var(--bg-primary, rgba(0, 0, 0, 0.2));
 }
 
@@ -380,7 +381,7 @@
   /* Labels start at the left edge, as in the other settings text (owner note, 2026-12-06) */
   text-align: left;
   font-size: var(--settings-label-size);
-  color: var(--text-muted);
+  color: var(--text-main);
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -572,7 +573,7 @@
 /* The unsaved-text choice sits at the left, under the description; each option is then explained on its own line */
 .settings-modal-body [data-setting-row]:has(> [data-setting-text] > .setting-label[data-i18n="setting_draft_mode"]) { flex-direction: column; align-items: flex-start; }
 .draft-options { display: flex; flex-direction: column; gap: var(--spacing-sm); width: 100%; }
-.draft-option { display: block; width: 100%; margin: 0; padding: var(--spacing-sm) var(--spacing-md); text-align: left; font: inherit; font-size: var(--fs-16); line-height: 1.4; color: var(--text-muted); background: transparent; border: var(--border-width) solid var(--border-color); border-radius: 6px; cursor: pointer; }
+.draft-option { display: block; width: 100%; margin: 0; padding: var(--spacing-sm) var(--spacing-md); text-align: left; font: inherit; font-size: var(--fs-16); line-height: 1.4; color: var(--text-main); background: transparent; border: var(--border-width) solid var(--border-color); border-radius: 6px; cursor: pointer; }
 .draft-option strong { font-weight: 600; color: var(--text-main); }
 /* The names share one width, so the colon and the explanations line up in a column */
 .draft-option__name { display: inline-block; min-width: 10em; }
@@ -580,10 +581,10 @@
 .settings-modal-body [data-setting-row]:has(> [data-setting-text] > .setting-label[data-i18n="setting_draft_mode"]) > .draft-options { padding-left: 2rem; }
 .draft-option.is-lit { border-color: var(--accent-color); }
 /* A selection mark, so the chosen option reads without colour alone: a hollow circle, or a filled one when chosen */
-.draft-option::before { content: "\25CB"; margin-right: 0.5em; color: var(--text-muted); }
+.draft-option::before { content: "\25CB"; margin-right: 0.5em; color: var(--text-main); }
 .draft-option.is-lit::before { content: "\25CF"; color: var(--accent-text); }
 /* A selection mark, so the chosen option reads without colour alone: a hollow circle, or a filled one when chosen */
-.draft-option::before { content: "\25CB"; margin-right: 0.5em; color: var(--text-muted); }
+.draft-option::before { content: "\25CB"; margin-right: 0.5em; color: var(--text-main); }
 .draft-option.is-lit::before { content: "\25CF"; color: var(--accent-text); }
 #modalDraftModeSelect[hidden] { display: none; }
 .draft-option.is-lit strong { color: var(--accent-text); }
@@ -675,6 +676,11 @@
   height: 36px;
   display: flex;
   align-items: center;
+  /* The one switch of a card sits in the heading, so it is drawn larger than the item switches (1.4 x the item name size). The width, knob and travel follow from the height */
+  --switch-height: calc(var(--settings-label-size) * 1.4);
+  --switch-width: calc(var(--switch-height) * 1.8);
+  --switch-knob: calc(var(--switch-height) - 2 * var(--border-width, 1px) - 2 * var(--switch-inset));
+  --switch-travel: calc(var(--switch-width) - var(--switch-height));
 }
 .progress-track { width: 100%; height: 6px; overflow: hidden; border-radius: 4px; background: var(--border-color); }
 .progress-fill { height: 100%; width: 0; background: var(--accent-color, #38bdf8); transition: width 0.3s ease; }
@@ -1308,6 +1314,14 @@
 /* Delete the saved key: on its own line at the right end, set apart from the check button so the two are not pressed by mistake */
 /* Same 2px rule as .llm-chat-block: the line between the key row and the next section (MODEL) */
 .api-key-clear { display: flex; align-items: center; justify-content: flex-end; gap: var(--spacing-sm); margin-top: var(--spacing-md); padding-top: var(--spacing-sm); border-top: 2px solid var(--border-color); }
+.key-status { margin-right: auto; padding: 2px 10px; border: 1px solid var(--accent-color); border-radius: var(--radius-sm); color: var(--accent-text); font-size: var(--settings-desc-size, inherit); }
+.key-status[hidden] { display: none; }
+
+/* Font size: candidates drawn at their own size, then the number box with the stepper */
+.font-size-choices { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--spacing-xs); }
+.font-size-choice { min-width: 2.5rem; padding: 2px 8px; line-height: 1.4; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text-main); cursor: pointer; }
+.font-size-choice[aria-pressed="true"] { border-color: var(--accent-color); color: var(--accent-text); }
+.font-size-entry { display: flex; align-items: center; gap: var(--spacing-sm); }
 .api-key-clear > .setting-desc { flex: 1 1 auto; min-width: 0; }
 .api-key-clear > .settings-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
@@ -1403,7 +1417,8 @@
 
 /* Still copy of the editor toolbar in the Editor tab of settings (windowFeatureSettings.js) */
 .editor-tool-sample { margin: 8px 0 12px; overflow-x: auto; overflow-y: hidden; user-select: none; }
-.editor-tool-sample > .editor-toolbar { width: max-content; min-width: 100%; box-sizing: border-box; }
+/* The copy is drawn at the toolbar's widest state (all labels, natural control widths). Its own container query is off: with the card as the container the selects were squeezed to a few pixels. The card scrolls sideways when it is narrower. */
+.editor-tool-sample > .editor-toolbar { container-type: normal; width: max-content; min-width: 100%; box-sizing: border-box; }
 .editor-tool-sample .editor-toolbar * { flex-shrink: 0; }
 .editor-tool-legend { margin: 0 0 12px; padding-left: 1.2em; font-size: var(--fs-12); color: var(--text-muted); }
 .editor-tool-legend li { margin: 2px 0; }

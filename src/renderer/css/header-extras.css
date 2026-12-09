@@ -247,7 +247,7 @@
    Vertical, between the up and down arrows: max at the top, so up = bigger on every input of the badge. */
 /* The track holds the slider and the 100% mark; the mark sits where the thumb rests at 100% (one fifth up the thumb travel) */
 .header-zoom-track {
-  --zoom-thumb: 16px;
+  --zoom-thumb: 20px;
   position: relative;
   display: flex;
   justify-content: center;
@@ -267,15 +267,22 @@
   writing-mode: vertical-lr;
   direction: rtl;
   pointer-events: auto;
-  width: 16px;
+  width: 22px;
   height: 120px;
   margin: 2px 0;
   cursor: pointer;
   accent-color: var(--accent-color, #38bdf8);
 }
+/* A thicker thumb so the slider reads as a control, not a hairline */
+.header-zoom-slider::-webkit-slider-thumb { width: var(--zoom-thumb); height: var(--zoom-thumb); cursor: pointer; }
+.header-zoom-slider::-moz-range-thumb { width: var(--zoom-thumb); height: var(--zoom-thumb); cursor: pointer; }
 
 /* While a zoom gesture runs, the popup is held at its screen position (zoomController.ts holdHint / placeHint) */
 .header-zoom-hint.is-held {
   position: fixed;
   transform-origin: 0 0;
 }
+
+/* Zoom badge cursors: a hand on what is pressed (steps, percentage, slider thumb); the arrow on the rest */
+.header-zoom-hint,
+.header-zoom-step { cursor: pointer; }

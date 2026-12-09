@@ -3,7 +3,7 @@ import { showDataCopyNotice, showKeysNotCopiedNotice } from './dataCopyNotice';
 import { readGeminiModel } from '../../core/geminiModel.js';
 import { readStorage, removeStorage, writeStorage } from '../../core/storage.js';
 import { changeLanguage, currentLang, i18n, t } from '../../core/i18n.js';
-import { loadTheme, availableThemes, getMonacoThemeId, getStoredThemeSetting, COLOR_MODES, getColorMode, OVERLAY_COLORS, getOverlayColor, getThemePreview } from '../../editor/core/themeLoader.js';
+import { loadTheme, availableThemes, getMonacoThemeId, getStoredThemeSetting, COLOR_MODES, getColorMode, OVERLAY_COLORS, getOverlayColor, getThemePreview, getCustomToneDefaults } from '../../editor/core/themeLoader.js';
 import { registerOptionStyle } from '../components/selectMenu';
 import { setLedStatus, led } from '../../core/statusManager.js';
 import { STORAGE_KEYS, DEFAULTS } from '../../core/constants.js';
@@ -28,7 +28,7 @@ import { renderFontCards } from './fontFamilyPicker.js';
 import { renderLineHeightCards } from './lineHeightPicker.js';
 import { createUserFontManager } from './userFontManager.js';
 import { normalizeLineHeight } from './lineHeightOptions.js';
-import { FONT_SIZE_MAX, FONT_SIZE_MIN, showFontSize } from './fontSizeOptions.js';
+import { FONT_SIZE_MAX, FONT_SIZE_MIN, renderFontSizeChoices, showFontSize } from './fontSizeOptions.js';
 import { normalizeTone } from '../../editor/core/editorTonePairs.js';
 import { clearApiKeyFor, isApiKeyConfigured, refreshApiKeyStatus, saveApiKey } from '../../core/apiKeyStore.js';
 import { initApiKeyBackup } from './apiKeyBackup.js';
@@ -50,6 +50,7 @@ import { getScrollbarScale, setScrollbarScale, isScrollbarActive, setScrollbarAc
 import { getTooltipGap, getTooltipGapRatio, setTooltipGap } from '../tooltips/tooltipGap.js';
 import { isTooltipEnabled, setTooltipEnabled } from '../tooltips/tooltipEnabled.js';
 import { isGoogleSearchEnabled, setGoogleSearchEnabled } from '../../core/externalActions.js';
+import { settingsStore } from '../../core/settingsStore.js';
 import { initSettingsSearch } from './settingsSearch.js';
 
 function setAndSync(key, value) {
@@ -129,7 +130,7 @@ export function refreshColorModeControls() {
     b.setAttribute('aria-checked', String(lit));
     b.classList.toggle('is-lit', lit);
   });
-  document.querySelectorAll('#colorModeSwitch [data-mode]').forEach((seg) => {
+  document.querySelectorAll('.color-mode-switch [data-mode]').forEach((seg) => {
     const lit = seg.dataset.mode === mode;
     seg.setAttribute('aria-checked', String(lit));
     seg.classList.toggle('is-lit', lit);
@@ -438,9 +439,17 @@ export function initSettings(updateEditorCb) {
   const modalTabContents = document.querySelectorAll('.settings-tab-content');
 
   const modalFontFamilySelect = document.getElementById('modalFontFamilySelect');
-  const modalFontSizeSelect = document.getElementById('modalFontSizeSelect');
+  const modalFontSizeChoices = document.getElementById('modalFontSizeChoices');
   const modalFontSizeInput = document.getElementById('modalFontSizeInput');
-  const sizeControls = { toolbarSelect: fontSizeSelect, modalSelect: modalFontSizeSelect, input: modalFontSizeInput };
+  const sizeControls = { toolbarSelect: fontSizeSelect, choices: modalFontSizeChoices, input: modalFontSizeInput };
+  // Each candidate sets the number box; the box's change event then updates every size control
+  renderFontSizeChoices(modalFontSizeChoices);
+  modalFontSizeChoices?.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-font-size]');
+    if (!button || !modalFontSizeInput) return;
+    modalFontSizeInput.value = button.dataset.fontSize;
+    modalFontSizeInput.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   if (modalFontSizeInput) {
     modalFontSizeInput.min = String(FONT_SIZE_MIN);
     modalFontSizeInput.max = String(FONT_SIZE_MAX);
@@ -493,8 +502,8 @@ export function initSettings(updateEditorCb) {
       current: getStoredThemeSetting,
       isCustomOn: () => readStorage(STORAGE_KEYS.EDITOR_BG_TONE) === 'custom',
       customSample: () => {
-        const bg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || '#1e1e2e';
-        const fg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || '#cdd6f4';
+        const bg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || getCustomToneDefaults().bg;
+        const fg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || getCustomToneDefaults().fg;
         return { background: bg, lineNumber: fg, keyword: fg, foreground: fg, string: fg };
       },
       onPickTheme: async (name) => {
@@ -517,7 +526,7 @@ export function initSettings(updateEditorCb) {
     sel.value = b.dataset.mode;
     sel.dispatchEvent(new Event('change'));
   }));
-  document.querySelectorAll('#colorModeSwitch [data-mode]').forEach((seg) => seg.addEventListener('click', () => applyColorMode(seg.dataset.mode)));
+  document.querySelectorAll('.color-mode-switch [data-mode]').forEach((seg) => seg.addEventListener('click', () => applyColorMode(seg.dataset.mode)));
   refreshOverlayColorControl();
   renderOverlayColorCards();
   const scrollbarScaleSelect = document.getElementById('modalScrollbarScaleSelect');
@@ -539,6 +548,14 @@ export function initSettings(updateEditorCb) {
   if (googleSearchSelect) {
     googleSearchSelect.value = isGoogleSearchEnabled() ? 'on' : 'off';
     googleSearchSelect.addEventListener('change', () => setGoogleSearchEnabled(googleSearchSelect.value === 'on'));
+  }
+  // The switch and the eye button of the title bar collapse part share one state: each follows the other
+  const minimizeBtnSelect = document.getElementById('modalHMinimizeBtnSelect');
+  if (minimizeBtnSelect) {
+    const syncMinimizeBtnSelect = () => { minimizeBtnSelect.value = settingsStore.isVisible('hdr:minimize') ? 'on' : 'off'; };
+    syncMinimizeBtnSelect();
+    minimizeBtnSelect.addEventListener('change', () => settingsStore.setVisibility('hdr:minimize', minimizeBtnSelect.value === 'on'));
+    settingsStore.onVisibilityChange(syncMinimizeBtnSelect);
   }
   const tooltipOnSelect = document.getElementById('modalTooltipEnabledSelect');
   // The width and the distance only shape our own tooltip, so they are locked while Tooltips is off
@@ -612,7 +629,7 @@ export function initSettings(updateEditorCb) {
   function applyEditorSettings() {
     const defaultFont = DEFAULTS.FONT_FAMILY;
     const fontFamily = fontFamilySelect?.value || modalFontFamilySelect?.value || defaultFont;
-    const fontSize = parseInt(fontSizeSelect?.value || modalFontSizeSelect?.value || String(DEFAULTS.FONT_SIZE), 10);
+    const fontSize = parseInt(fontSizeSelect?.value || modalFontSizeInput?.value || String(DEFAULTS.FONT_SIZE), 10);
     const lineHeight = normalizeLineHeight(modalLineHeightSelect?.value) ?? DEFAULTS.LINE_HEIGHT;
     const wordWrap = modalWordWrapSelect?.value || 'on';
     const lineNumbers = modalLineNumbersSelect?.value || 'on';
@@ -629,8 +646,8 @@ export function initSettings(updateEditorCb) {
     const modalCustomBgPicker = document.getElementById('modalCustomBgPicker');
     const modalCustomFgPicker = document.getElementById('modalCustomFgPicker');
 
-    const customBg = quickCustomBgPicker?.value || modalCustomBgPicker?.value || '#1e1e2e';
-    const customFg = quickCustomFgPicker?.value || modalCustomFgPicker?.value || '#cdd6f4';
+    const customBg = quickCustomBgPicker?.value || modalCustomBgPicker?.value || getCustomToneDefaults().bg;
+    const customFg = quickCustomFgPicker?.value || modalCustomFgPicker?.value || getCustomToneDefaults().fg;
 
     // Show or hide custom color picker controls
     if (editorBgTone === 'custom') {
@@ -639,6 +656,15 @@ export function initSettings(updateEditorCb) {
     } else {
       if (quickCustomColorGroup) quickCustomColorGroup.style.display = 'none';
       if (modalCustomColorSettings) modalCustomColorSettings.style.display = 'none';
+    }
+    // The Colours card of the Title Bar tab shows the same two pickers while Custom is chosen
+    const themeCustomColors = document.getElementById('themeCustomColors');
+    if (themeCustomColors) {
+      themeCustomColors.style.display = editorBgTone === 'custom' ? 'flex' : 'none';
+      const themeBg = document.getElementById('themeCustomBgPicker');
+      const themeFg = document.getElementById('themeCustomFgPicker');
+      if (themeBg) themeBg.value = customBg;
+      if (themeFg) themeFg.value = customFg;
     }
 
     // Sync Front & Modal
@@ -715,7 +741,7 @@ export function initSettings(updateEditorCb) {
     if (quickEditorToneSelect && toneStatusEl) quickEditorToneSelect.title = toneStatusEl.textContent;
   };
   // The title-bar appearance controls say, in their tooltips, that a chosen colour pair keeps the editor as it is
-  const toneNoteTargets = document.querySelectorAll('#colorModeSwitch .color-mode-switch__seg, [data-ui="hdr:theme-select"]');
+  const toneNoteTargets = document.querySelectorAll('.color-mode-switch .color-mode-switch__seg, [data-ui="hdr:theme-select"]');
   const syncToneNote = () => {
     const note = editorToneNote(modalEditorBgSelect?.value);
     toneNoteTargets.forEach((el) => {
@@ -739,8 +765,8 @@ export function initSettings(updateEditorCb) {
   // The first card shows the theme's own editor colours, so it follows a theme change
   window.addEventListener('app:themeApplied', () => toneCards?.rebuild());
 
-  const savedCustomBg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || '#1e1e2e';
-  const savedCustomFg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || '#cdd6f4';
+  const savedCustomBg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_BG) || getCustomToneDefaults().bg;
+  const savedCustomFg = readStorage(STORAGE_KEYS.CUSTOM_EDITOR_FG) || getCustomToneDefaults().fg;
   if (quickCustomBgPicker) quickCustomBgPicker.value = savedCustomBg;
   if (modalCustomBgPicker) modalCustomBgPicker.value = savedCustomBg;
   if (quickCustomFgPicker) quickCustomFgPicker.value = savedCustomFg;
@@ -811,7 +837,7 @@ export function initSettings(updateEditorCb) {
   });
 
   // Event Listeners for Editor settings
-  [fontFamilySelect, modalFontFamilySelect, fontSizeSelect, modalFontSizeSelect,
+  [fontFamilySelect, modalFontFamilySelect, fontSizeSelect,
     modalLineHeightSelect, modalWordWrapSelect, modalLineNumbersSelect,
     modalLineHighlightSelect, modalStickyScrollSelect, modalWhitespaceSelect,
     modalEditorBgSelect, quickEditorToneSelect].forEach(el => {
@@ -828,7 +854,7 @@ export function initSettings(updateEditorCb) {
       fontFamilySelect.value = modalFontFamilySelect.value;
     }
     // The size can come from the toolbar, a preset segment or the number input; show it in all three
-    const sizeSource = [fontSizeSelect, modalFontSizeSelect, modalFontSizeInput].find((el) => el === e.target);
+    const sizeSource = [fontSizeSelect, modalFontSizeInput].find((el) => el === e.target);
     if (sizeSource && sizeSource.value !== '') showFontSize(sizeSource.value, sizeControls);
     if (e.target === quickEditorToneSelect && modalEditorBgSelect) {
       modalEditorBgSelect.value = quickEditorToneSelect.value;
@@ -852,6 +878,15 @@ export function initSettings(updateEditorCb) {
 
   [quickCustomBgPicker, quickCustomFgPicker, modalCustomBgPicker, modalCustomFgPicker].forEach(el => {
     if (el) el.addEventListener('input', () => applyEditorSettings());
+  });
+  // The Title Bar pickers hand their colour to the Editor pickers, which then apply it (one code path)
+  [['themeCustomBgPicker', 'modalCustomBgPicker'], ['themeCustomFgPicker', 'modalCustomFgPicker']].forEach(([fromId, toId]) => {
+    document.getElementById(fromId)?.addEventListener('input', (e) => {
+      const to = document.getElementById(toId);
+      if (!to) return;
+      to.value = e.target.value;
+      to.dispatchEvent(new Event('input'));
+    });
   });
 
   // AI & Search Settings 2-Way Sync
@@ -971,17 +1006,18 @@ export function initSettings(updateEditorCb) {
   const storedOpenAiModel = readStorage(STORAGE_KEYS.OPENAI_MODEL) || DEFAULTS.OPENAI_MODEL;
 
   // Key inputs stay empty: stored keys are encrypted in the main process and never sent back to the page.
-  const KEY_SET_PLACEHOLDER = '•••••••••••••••••••• (API Key Configured)';
   const keyInputs = { gemini: modalGeminiKeyInput, openai: modalOpenAiKeyInput, claude: modalClaudeKeyInput };
   const showKeyState = () => {
     Object.entries(keyInputs).forEach(([provider, input]) => {
       if (!input) return;
       if (!input.dataset.defaultPlaceholder) input.dataset.defaultPlaceholder = input.placeholder || '';
-      input.placeholder = isApiKeyConfigured(provider) ? KEY_SET_PLACEHOLDER : input.dataset.defaultPlaceholder;
+      input.placeholder = isApiKeyConfigured(provider) ? t('key_placeholder_set') : input.dataset.defaultPlaceholder;
       // The delete button works only while a key is saved; when it does not, the reason is written beside it
       const clearBtn = document.querySelector(`[data-key-clear="${provider}"]`);
       const reason = document.querySelector(`[data-key-clear-reason="${provider}"]`);
       if (clearBtn) clearBtn.disabled = !isApiKeyConfigured(provider);
+      const status = document.querySelector(`[data-key-status="${provider}"]`);
+      if (status) status.hidden = !isApiKeyConfigured(provider);
       if (reason) reason.textContent = isApiKeyConfigured(provider) ? '' : t('key_clear_none');
     });
     updateKeyBackup();

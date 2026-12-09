@@ -92,12 +92,12 @@
       <span class="material-symbols-outlined header-zoom-icon">zoom_in</span>
       <span id="headerZoomPercent" class="header-zoom-text">100%</span>
       <!-- Hover hint: bold arrows say the wheel zooms in (up) and out (down). The label stays English (style_rules.csv zoom-label) -->
-      <span class="header-zoom-hint" aria-hidden="true">
+      <span class="header-zoom-hint">
         <span class="header-zoom-hint__label"><span class="material-symbols-outlined">search</span><span data-i18n="header_zoom_hint">Zoom</span></span>
         <button type="button" class="header-zoom-step" data-zoom-step="0.1" tabindex="-1" data-tip-exempt="the hint shows the step" data-i18n-aria="tip_zoom_in"><span class="material-symbols-outlined header-zoom-hint__arrow">arrow_upward</span></button>
         <span class="header-zoom-track">
           <input id="headerZoomSlider" class="header-zoom-slider" type="range" min="0.5" max="3" step="0.1" value="1"
-            data-i18n-title="tip_header_zoom_slider" aria-hidden="true" tabindex="-1">
+            data-i18n-title="tip_header_zoom_slider" data-i18n-aria="tip_header_zoom_slider" tabindex="-1">
           <!-- Mark at 100%: the thumb of a range from 50% to 300% rests at one fifth of the track there -->
           <span class="header-zoom-mark" aria-hidden="true">100</span>
         </span>

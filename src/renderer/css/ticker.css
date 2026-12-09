@@ -595,7 +595,12 @@
 .status-pill-label {
   font-family: var(--font-mono, 'JetBrains Mono', Consolas, monospace);
   letter-spacing: 0.3px;
-  opacity: 0.85;
+}
+
+/* Chip labels stay in the theme text colour; the state shows in the LED, border and tint, so the label keeps its contrast */
+.status-pill .status-pill-label {
+  color: var(--text-main);
+  opacity: 1;
 }
 
 .status-pill.ready .status-pill-label {

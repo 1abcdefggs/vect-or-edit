@@ -124,7 +124,7 @@ body.resizing-sidebar .workspace-resizer {
 
 /* Text under a heading starts where the heading text starts: icon (--icon-size) + label gap (10px) + heading padding (2px) */
 .sidebar-fold {
-  --sidebar-title-inset: calc(var(--icon-size) + 10px + 2px);
+  --sidebar-title-inset: calc(var(--icon-size) + 10px + var(--spacing-md));
 }
 
 /* A flat section of the right panel with a minus at the right end of its heading (same toggle as the module cards; app/appActionEvents.js) */
@@ -138,7 +138,7 @@ body.resizing-sidebar .workspace-resizer {
 
 /* The same 2px side padding on every heading, so the minus buttons end on one line (.collection-group-header has it, the plain heading did not) */
 .sidebar-fold > .sidebar-fold__head {
-  padding: 0 2px;
+  padding: 0 var(--spacing-md);
 }
 
 /* Every heading of the right panel: label at the left, minus at the right (Embedding model and Collection share one place) */
