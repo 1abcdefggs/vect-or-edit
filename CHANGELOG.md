@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Settings Map tab: the tree is a keyboard-operable tree for screen readers (`role="tree"`, `aria-level`, `aria-expanded`); Up, Down, Home and End move between rows, Left and Right fold and unfold a branch, and the whole map is one tab stop.
+- Zoom hint: a "100" mark beside the slider shows where 100% lies.
 
 ### Changed
 
@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - Settings: the empty Cloud Vector Embedding card, the empty Local / Cloud sub-tabs, and the placeholder text of the LLM status card (no cloud embedding exists).
+
+### Fixed
+
+- Zoom hint: the label no longer wraps one letter per line (Japanese "ズーム"), and the arrows and the slider share one centre line.
+- Zoom badge: the gap between the magnifier and the value is the same at both ends; the badge is 74px wide instead of a fixed 104px.
 
 ## [0.3.151] - 2026-12-09
 
