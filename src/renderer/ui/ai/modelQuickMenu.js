@@ -15,6 +15,7 @@ import { icons } from '../../core/icons.js';
 import { t } from '../../core/i18n.js';
 import { syncSettingsToBackend } from '../settings/settingsState.js';
 import { rememberGeminiModels } from '../settings/geminiModelPicker.js';
+import { getCachedGeminiModels } from '../../core/modelCacheStore.js';
 import { isValidGeminiModelId } from '../../../shared/geminiModels';
 import { quickModels } from './modelQuickList.js';
 
@@ -24,12 +25,7 @@ let menuEl = null;
 let anchorEl = null;
 
 function readCachedGeminiList() {
-  try {
-    const list = JSON.parse(readStorage('cached_gemini_models') || 'null');
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
-  }
+  return getCachedGeminiModels();
 }
 
 function currentModel(provider) {

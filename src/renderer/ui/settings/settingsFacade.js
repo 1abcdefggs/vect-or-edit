@@ -43,6 +43,7 @@ import { initChoiceControls } from './choiceControls.js';
 import { FULL_METADATA_EVENT, isFullMetadataOn, setFullMetadata } from '../../search/fullMetadataSetting.js';
 import { initSettingsHelpPane } from './settingsHelpPane.js';
 import { createGeminiModelPicker, usableGeminiModels, isValidGeminiModelId, rememberGeminiModels } from './geminiModelPicker.js';
+import { getCachedGeminiModels, clearCachedGeminiModels } from '../../core/modelCacheStore.js';
 import { initApiKeyInput } from './apiKeyInputBase.js';
 import { getTooltipWidth, setTooltipWidth } from '../tooltips/tooltipWidth.js';
 import { getScrollbarScale, setScrollbarScale, isScrollbarActive, setScrollbarActive } from '../appearance/scrollbarStyle.js';
@@ -1040,9 +1041,8 @@ export function initSettings(updateEditorCb) {
       if (modalOpenAiModelSelect) modalOpenAiModelSelect.value = readStorage(STORAGE_KEYS.OPENAI_MODEL) || DEFAULTS.OPENAI_MODEL;
       if (modalClaudeModelSelect) modalClaudeModelSelect.value = readStorage(STORAGE_KEYS.CLAUDE_MODEL) || DEFAULTS.CLAUDE_MODEL;
       // The list and the choice can also change in the log panel's Models tab: show the cached list and the stored choice here too
-      let cachedModels = null;
-      try { cachedModels = JSON.parse(readStorage('cached_gemini_models') || 'null'); } catch { cachedModels = null; }
-      if (geminiModelPicker && Array.isArray(cachedModels) && cachedModels.length > 0) {
+      const cachedModels = getCachedGeminiModels();
+      if (geminiModelPicker && cachedModels.length > 0) {
         showGeminiModels(cachedModels, { persist: false });
       } else {
         const savedModel = readGeminiModel();
@@ -1135,11 +1135,8 @@ export function initSettings(updateEditorCb) {
     geminiModelPicker?.setValue(storedGeminiModel);
   }
   try {
-    const cached = readStorage('cached_gemini_models');
-    if (cached && geminiModelPicker) {
-      const models = JSON.parse(cached);
-      if (Array.isArray(models) && models.length > 0) showGeminiModels(models, { persist: false });
-    }
+    const models = getCachedGeminiModels();
+    if (geminiModelPicker && models.length > 0) showGeminiModels(models, { persist: false });
   } catch (_) { }
 
   // Saved only by the Save button, never on paste, Enter or blur, so the typed key stays visible (eye icon) until then.
@@ -1240,7 +1237,7 @@ export function initSettings(updateEditorCb) {
       showKeyState();
       // The model list was fetched with this key: without it the list is not shown (the chosen model is kept)
       if (provider === 'gemini') {
-        removeStorage('cached_gemini_models');
+        clearCachedGeminiModels();
         geminiModelPicker?.setModels([]);
       }
       // Recomputes modelConfigured, which turns the LLM master off when no key remains.

@@ -3,6 +3,7 @@ import { clearAllApiKeys } from '../../core/apiKeyStore.js';
 import { clearAllKnowledgeSlots, resetGoalProfile } from '../../search/dictionary.js';
 import { syncSettingsToBackend } from './settingsState.js';
 import { removeStorage } from '../../core/storage.js';
+import { clearCachedGeminiModels } from '../../core/modelCacheStore.js';
 
 /**
  * Reset.
@@ -23,7 +24,6 @@ const KEPT_BY_DEV_RESET = [
   STORAGE_KEYS.GEMINI_MODEL_LIST_COLUMNS,
   STORAGE_KEYS.CLAUDE_MODEL,
   STORAGE_KEYS.OPENAI_MODEL,
-  'cached_gemini_models',
   STORAGE_KEYS.LOCAL_EMBEDDING_MODEL,
   STORAGE_KEYS.EMBEDDING_SOURCE,
   // The only record of downloaded models where there is no model folder (the page in a plain browser)
@@ -56,6 +56,8 @@ export async function resetApp({ dev }) {
     await clearAllKnowledgeSlots();
     await resetGoalProfile();
     await clearAllApiKeys();
+    // The fetched model list is a cache of the provider's answer: the first run fetches it again
+    clearCachedGeminiModels();
     // Back to the default save folder, so the next start uses it
     await window.engineAPI?.resetDefaultWorkspace?.();
     await deleteModelFiles().catch((err) => console.warn('[Reset] Could not remove the model files:', err));

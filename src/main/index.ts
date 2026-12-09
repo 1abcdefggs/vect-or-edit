@@ -48,6 +48,7 @@ import { cancelSend } from './ai/sendCancel';
 import { fetchClaudeSemanticSuggest, fetchGeminiSemanticSuggest, fetchOpenAISemanticSuggest, fetchLLMEmbedding, listGeminiModels, listOpenAIModels, listClaudeModels, isApiKeyProvider, saveApiKey, hasStoredApiKey, clearApiKey } from './ai/aiServices';
 import { backupApiKeys, restoreApiKeysCancel, restoreApiKeysCommit, restoreApiKeysPrepare } from './ai/apiKeyBackup';
 import { createWindow, getMainWindow, saveColorMode } from './windowManager';
+import { readModelCache, writeModelCache, resetModelCache } from './modelCache';
 import { saveFile, exportFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData, getTopFiles, moveTopFilesToFolder, declineTopFilesMove, resolveMovedFiles, isSaveApproved, approveSaveFile, decodeText, keepsPath } from './fileSystem';
 import { putDraft, listDrafts, deleteDraft, remapDraftPaths, readDrafts, answerDraft } from './draftStore';
 import { rememberVersion, rememberHash, blockDirectWrite } from './fileVersions';
@@ -284,6 +285,9 @@ if (!gotTheLock) {
     handleTrusted('fonts:remove', (_event, file: unknown) => removeUserFont(file));
     handleTrusted('app:getCursorBaseSize', () => getCursorBaseSize());
     handleTrusted('app:listGeminiModels', (_event, apiKey?: string) => listGeminiModels(apiKey));
+    handleTrusted('app:readModelCache', () => readModelCache());
+    handleTrusted('app:writeModelCache', (_event, list: unknown) => writeModelCache(list));
+    handleTrusted('app:resetModelCache', () => resetModelCache());
     handleTrusted('app:listOpenAIModels', (_event, apiKey?: string) => listOpenAIModels(apiKey));
     handleTrusted('app:listClaudeModels', (_event, apiKey?: string) => listClaudeModels(apiKey));
     handleTrusted('app:openaiSemanticSuggest', (_event, payload) => fetchOpenAISemanticSuggest(payload.prompt, undefined, payload.model, payload.requestId));
