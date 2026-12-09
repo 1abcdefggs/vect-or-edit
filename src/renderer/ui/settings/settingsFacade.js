@@ -1329,52 +1329,9 @@ export function initSettings(updateEditorCb) {
     });
   }
 
-  // Embedding Subtab Switching (Local vs Cloud)
-  const aiEmbSubtabBtns = document.querySelectorAll('.ai-model-subtab-btn');
-  const subpanelEmbLocal = document.getElementById('subpanelEmbLocal');
-  const subpanelEmbCloud = document.getElementById('subpanelEmbCloud');
-
-  function switchEmbSubtab(targetSubtab) {
-    aiEmbSubtabBtns.forEach(btn => {
-      if (btn.dataset.embSubtab === targetSubtab) {
-        btn.classList.add('active');
-      } else {
-        btn.classList.remove('active');
-      }
-    });
-
-    if (subpanelEmbLocal) {
-      if (targetSubtab === 'local') subpanelEmbLocal.classList.add('active');
-      else subpanelEmbLocal.classList.remove('active');
-    }
-    if (subpanelEmbCloud) {
-      if (targetSubtab === 'cloud') subpanelEmbCloud.classList.add('active');
-      else subpanelEmbCloud.classList.remove('active');
-    }
-  }
-
-  aiEmbSubtabBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      switchEmbSubtab(btn.dataset.embSubtab);
-    });
-  });
-
-  // Shortcut from the Cloud Embedding subpanel to the LLM keys (Editor tab)
-  const btnGoToLlmConfig = document.getElementById('btnGoToLlmConfig');
-  if (btnGoToLlmConfig) {
-    btnGoToLlmConfig.addEventListener('click', () => {
-      openSettingsTab('tabEditor');
-      document.getElementById('llmConfigCard')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    });
-  }
-
   const btnGoToModelInstall = document.getElementById('btnGoToModelInstall');
   if (btnGoToModelInstall) {
     btnGoToModelInstall.addEventListener('click', () => {
-      // The catalog card sits in the Local sub-tab; switch to it when the Cloud sub-tab is showing
-      if (!document.getElementById('subpanelEmbLocal')?.classList.contains('active')) {
-        document.getElementById('btnSubTabLocal')?.click();
-      }
       document.getElementById('embeddingConfigCard')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     });
   }
