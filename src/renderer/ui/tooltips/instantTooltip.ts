@@ -79,8 +79,19 @@ export type TipRule = 'show' | 'beside' | 'suppress';
 
 const MENU_PANEL = '.menu-dropdown, .save-dropdown-menu';
 
-export function tipRule(target: HTMLElement, text: string): TipRule {
-  if (!target.closest(MENU_PANEL)) {
+/**
+ * The menu panel the target belongs to. When the target lookup misses it, the pointer's position decides,
+ * so a box over an open panel is never placed above the control (over the panel's own items).
+ */
+function menuPanelOf(target: HTMLElement | null, x?: number, y?: number): HTMLElement | null {
+  const direct = target?.closest<HTMLElement>(MENU_PANEL) ?? null;
+  if (direct || x === undefined || y === undefined) return direct;
+  return document.elementFromPoint(x, y)?.closest<HTMLElement>(MENU_PANEL) ?? null;
+}
+
+export function tipRule(target: HTMLElement, text: string, point?: { x: number; y: number }): TipRule {
+  const panel = menuPanelOf(target, point?.x, point?.y);
+  if (!panel) {
     return target.closest('.menu-bar-item.open') ? 'suppress' : 'show';
   }
   const label = target.querySelector<HTMLElement>('.menu-item-label')?.textContent?.trim() ?? '';
@@ -104,7 +115,7 @@ function place(x: number, y: number): void {
   const cursorClearance = Math.round(cursorSize * getTooltipGapRatio()) + CURSOR_EXTRA_MARGIN;
   const box = activeTarget?.getBoundingClientRect();
   // Menu item with a description: beside the menu panel (to its right), level with the item
-  const panel = activeTarget?.closest(MENU_PANEL)?.getBoundingClientRect();
+  const panel = menuPanelOf(activeTarget, pointer?.x, pointer?.y)?.getBoundingClientRect();
   if (panel && box && panel.right + MENU_GAP + w <= window.innerWidth - EDGE_MARGIN) {
     const beside = panel.right + MENU_GAP;
     const besideTop = Math.min(Math.max(box.top + box.height / 2 - h / 2, EDGE_MARGIN), window.innerHeight - EDGE_MARGIN - h);
@@ -201,7 +212,7 @@ export function initInstantTooltips(): void {
     }
 
     // Suppressed: no box, but the title stays moved away (no native tooltip) until the pointer leaves the target
-    if (tipRule(target, activeText) === 'suppress') {
+    if (tipRule(target, activeText, { x: e.clientX, y: e.clientY }) === 'suppress') {
       if (tip) tip.style.display = 'none';
       return;
     }

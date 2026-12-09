@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Save menu: hovering the arrow opens the menu; a click on the arrow keeps it open until an item, an outside click or Esc closes it.
+
+### Fixed
+
+- Tooltips inside the save menu sit beside the menu, not over its items.
+
 ## [0.3.149] - 2026-12-08
 
 ### Fixed
