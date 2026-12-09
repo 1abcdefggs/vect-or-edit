@@ -219,12 +219,14 @@ export function bindAppActionEvents() {
   const saveDropdownMenu = saveDropdown?.querySelector('.save-dropdown-menu');
   // The menu moves to <body>: inside the toolbar, a fixed position is measured from the toolbar (it is a container), not the window
   if (saveDropdownMenu) document.body.appendChild(saveDropdownMenu);
+  let saveMenuPinned = false;
   const setSaveMenuOpen = (isOpen) => {
     if (isOpen && saveDropdown && saveDropdownMenu) {
       const rect = saveDropdown.getBoundingClientRect();
       saveDropdownMenu.style.top = `${rect.bottom + 4}px`;
       saveDropdownMenu.style.left = `${rect.left}px`;
     }
+    if (!isOpen) saveMenuPinned = false;
     saveDropdown?.classList.toggle('open', isOpen);
     saveDropdownMenu?.classList.toggle('open', isOpen);
     document.getElementById('btnSaveMenu')?.setAttribute('aria-expanded', String(isOpen));
@@ -235,9 +237,29 @@ export function bindAppActionEvents() {
     await commandManager.executeCommand(btnSave.dataset.autosaveState === 'pending' ? 'file.saveAs' : 'file.save');
     setTimeout(() => focusEditor(), 50);
   });
+  // Hover opens the menu. Leaving both the arrow and the menu closes it after a short delay, so the pointer can cross the gap. A click on the arrow pins it open until an item, outside click or Esc closes it.
+  let saveMenuCloseTimer = null;
+  const cancelSaveMenuClose = () => {
+    clearTimeout(saveMenuCloseTimer);
+    saveMenuCloseTimer = null;
+  };
+  const scheduleSaveMenuClose = () => {
+    cancelSaveMenuClose();
+    saveMenuCloseTimer = setTimeout(() => {
+      if (!saveMenuPinned) setSaveMenuOpen(false);
+    }, 150);
+  };
+  [saveDropdown, saveDropdownMenu].forEach((el) => {
+    el?.addEventListener('pointerenter', () => {
+      cancelSaveMenuClose();
+      setSaveMenuOpen(true);
+    });
+    el?.addEventListener('pointerleave', scheduleSaveMenuClose);
+  });
   document.getElementById('btnSaveMenu')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    setSaveMenuOpen(!saveDropdown?.classList.contains('open'));
+    saveMenuPinned = true;
+    setSaveMenuOpen(true);
   });
   // The AutoSave switch keeps the menu open so the state can be read and changed in one go
   saveDropdownMenu?.querySelectorAll('.save-dropdown-item:not(.autosave-menu-item)').forEach((item) => {
