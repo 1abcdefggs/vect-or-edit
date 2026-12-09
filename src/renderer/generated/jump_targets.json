@@ -2,47 +2,47 @@
   "hdr:logo": {
     "tab": "tabAppearance",
     "card": "grp_menu_bar",
-    "control": ""
+    "control": "modalLangSelect"
   },
   "hdr:menu-bar": {
     "tab": "tabAppearance",
     "card": "grp_menu_bar",
-    "control": ""
+    "control": "modalLangSelect"
   },
   "hdr:menu-file": {
     "tab": "tabAppearance",
     "card": "grp_menu_bar",
-    "control": ""
+    "control": "modalLangSelect"
   },
   "hdr:menu-edit": {
     "tab": "tabAppearance",
     "card": "grp_menu_bar",
-    "control": ""
+    "control": "modalLangSelect"
   },
   "hdr:menu-view": {
     "tab": "tabAppearance",
     "card": "grp_menu_bar",
-    "control": ""
+    "control": "modalLangSelect"
   },
   "hdr:menu-window": {
     "tab": "tabAppearance",
     "card": "grp_menu_bar",
-    "control": ""
+    "control": "modalLangSelect"
   },
   "hdr:menu-help": {
     "tab": "tabAppearance",
     "card": "grp_menu_bar",
-    "control": ""
+    "control": "modalLangSelect"
   },
   "hdr:menu-about": {
     "tab": "tabAppearance",
     "card": "grp_menu_bar",
-    "control": ""
+    "control": "modalLangSelect"
   },
   "hdr:menu-overflow": {
     "tab": "tabAppearance",
     "card": "grp_menu_bar",
-    "control": ""
+    "control": "modalLangSelect"
   },
   "hdr:color-mode": {
     "tab": "tabAppearance",
@@ -52,7 +52,7 @@
   "hdr:theme-select": {
     "tab": "tabAppearance",
     "card": "common_theme",
-    "control": "modalColorModeSelect"
+    "control": "modalTooltipEnabledSelect"
   },
   "hdr:zoom-select": {
     "tab": "tabAppearance",
@@ -62,12 +62,7 @@
   "hdr:settings-btn": {
     "tab": "tabAppearance",
     "card": "grp_menu_bar",
-    "control": ""
-  },
-  "edt:toolbar": {
-    "tab": "tabEditor",
-    "card": "grp_editor_text",
-    "control": ""
+    "control": "modalLangSelect"
   },
   "edt:save": {
     "tab": "tabEditor",
@@ -87,7 +82,7 @@
   "edt:font-size": {
     "tab": "tabEditor",
     "card": "grp_editor_text",
-    "control": "modalFontSizeSelect"
+    "control": "modalFontSizeInput"
   },
   "edt:ai-toggle": {
     "tab": "tabEditor",
@@ -134,21 +129,6 @@
     "card": "grp_llm_assistant",
     "control": ""
   },
-  "edt:llm-switch": {
-    "tab": "tabEditor",
-    "card": "grp_llm_assistant",
-    "control": "modalLlmSwitchSelect"
-  },
-  "edt:llm-model": {
-    "tab": "tabEditor",
-    "card": "grp_llm_assistant",
-    "control": "modalOpenAiModelSelect"
-  },
-  "edt:llm-settings": {
-    "tab": "tabEditor",
-    "card": "grp_llm_assistant",
-    "control": ""
-  },
   "sbr:sidebar": {
     "tab": "tabAiSearch",
     "card": "grp_sidebar_top",
@@ -164,11 +144,6 @@
     "card": "grp_sidebar_top",
     "control": "modalEmbeddingAssistantSelect"
   },
-  "sbr:embedding-model-change": {
-    "tab": "tabAiSearch",
-    "card": "heading_embedding_models",
-    "control": ""
-  },
   "sbr:quick-settings": {
     "tab": "tabAiSearch",
     "card": "grp_sidebar_top",
@@ -182,7 +157,7 @@
   "sbr:guideline-card": {
     "tab": "tabAiSearch",
     "card": "grp_sidebar_guidelines",
-    "control": "btnGoToModelInstall"
+    "control": ""
   },
   "sbr:import-dictionary": {
     "tab": "tabAiSearch",
@@ -192,12 +167,12 @@
   "sbr:knowledge-card": {
     "tab": "tabAiSearch",
     "card": "grp_sidebar_knowledge",
-    "control": "modalTruncationSelect"
+    "control": ""
   },
   "sbr:add-slot": {
     "tab": "tabAiSearch",
     "card": "grp_sidebar_knowledge",
-    "control": "modalTruncationSelect"
+    "control": ""
   },
   "sbr:score-filter": {
     "tab": "tabAiSearch",
@@ -217,7 +192,7 @@
   "sbr:metadata-fields": {
     "tab": "tabAiSearch",
     "card": "grp_sidebar_knowledge",
-    "control": "modalTruncationSelect"
+    "control": ""
   },
   "sbr:editor-options-card": {
     "tab": "tabEditor",
@@ -282,21 +257,6 @@
   "sys:save-status": {
     "tab": "tabEditor",
     "card": "autosave_menu_item",
-    "control": "modalAutoSaveSelect"
-  },
-  "edt:llm-move": {
-    "tab": "tabEditor",
-    "card": "grp_llm_assistant",
-    "control": "modalChatPlacementSelect"
-  },
-  "sbr:tab-collection": {
-    "tab": "tabAiSearch",
-    "card": "grp_sidebar_top",
     "control": ""
-  },
-  "sbr:tab-chat": {
-    "tab": "tabEditor",
-    "card": "grp_llm_assistant",
-    "control": "modalChatPlacementSelect"
   }
 }

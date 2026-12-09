@@ -174,13 +174,30 @@
           <h4 data-card-heading data-icon="palette" data-key="common_theme" data-text="Theme"></h4>
           <p class="card-section-desc" data-i18n="common_theme_section_desc">Configure the colour scheme and theme. The theme shows its light or dark face depending on the appearance mode.</p>
           <div data-setting-row>
-            <div data-setting-text data-label-key="theme_choice_label" data-label-text="Colour theme" data-desc-key="setting_theme_desc" data-desc-text="Switch color palette and titlebar theme."></div>
+            <div data-setting-text data-label-key="color_mode_label" data-label-text="Light or dark" data-desc-key="color_mode_desc" data-desc-text="Match system, light or dark. The theme shows its light or dark face."></div>
+            <div id="settingsColorModeSwitch" class="color-mode-switch" role="radiogroup" data-i18n-title="tip_header_color_mode">
+            <button type="button" class="color-mode-switch__seg" role="radio" data-mode="light" aria-checked="false" data-i18n-title="color_mode_light"><span class="material-symbols-outlined">light_mode</span></button>
+            <button type="button" class="color-mode-switch__seg" role="radio" data-mode="system" aria-checked="false" data-i18n-title="color_mode_system"><span class="material-symbols-outlined">brightness_auto</span></button>
+            <button type="button" class="color-mode-switch__seg" role="radio" data-mode="dark" aria-checked="false" data-i18n-title="color_mode_dark"><span class="material-symbols-outlined">dark_mode</span></button>
+            </div>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="theme_choice_label" data-label-text="Colours" data-desc-key="setting_theme_desc" data-desc-text="Switch color palette and titlebar theme."></div>
             <div id="modalThemeCards" class="theme-card-grid settings-theme-cards" data-i18n-title="tip_set_theme"></div>
           </div>
           <div data-setting-row>
             <div data-setting-text data-label-key="overlay_color_label" data-label-text="Popup colour" data-desc-key="overlay_color_desc" data-desc-text="Colour of the popups that appear when you select text (copy and paste), the right-click menu, and the tooltip shown when you hover over a button. Invert shows them on a dark surface in light mode and a light surface in dark mode, so they stand out from the window."></div>
             <div id="modalOverlayColorCards" class="settings-theme-cards popup-color-cards" role="group" data-i18n-aria="overlay_color_label"></div>
           </div>
+
+        </div>
+
+
+
+
+        <div class="settings-section-card">
+          <h4 data-card-heading data-icon="zoom_in" data-key="grp_other_display" data-text="Display settings"></h4>
+          <p class="card-section-desc" data-i18n="grp_other_display_desc">Tooltips, scrollbars, and whether closing asks first.</p>
           <div class="tooltip-group" id="tooltipGroup">
             <div class="tooltip-sample" aria-hidden="true">
               <button type="button" class="tooltip-sample-target" tabindex="-1" data-tip-exempt="a sample, it does nothing" data-i18n="tooltip_sample_target">Button</button>
@@ -209,14 +226,6 @@
             </select>
           </div>
           </div>
-        </div>
-
-
-
-
-        <div class="settings-section-card">
-          <h4 data-card-heading data-icon="zoom_in" data-key="grp_other_display" data-text="Display settings"></h4>
-          <p class="card-section-desc" data-i18n="grp_other_display_desc">Scrollbars, and whether closing asks first.</p>
           <div data-setting-row>
             <div data-setting-text data-label-key="scrollbar_scale_label" data-label-text="Scrollbar size" data-desc-key="scrollbar_scale_desc" data-desc-text="Width of the scrollbars. A wide bar shows that content is hidden."></div>
             <select id="modalScrollbarScaleSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_scrollbar_scale">
@@ -425,21 +434,14 @@
             </div>
           </div>
           <div data-setting-row>
-            <div data-setting-text data-label-key="font_size_label" data-label-text="Font Size" data-desc-key="setting_font_size_desc" data-desc-text="Choose the editor font size in pixels."></div>
+            <div data-setting-text data-label-key="font_size_label" data-label-text="Font Size" data-desc-key="setting_font_size_desc" data-desc-text="Font size of the text you write, applied to the editor only. Candidates are shown at their real size; the number box takes any value from 8 to 72 px. The minus and plus buttons change it by 1 px."></div>
             <div class="setting-actions">
-              <!-- Presets (the same numbers as ui/settings/fontSizeOptions.js); an own value is typed in the box beside them -->
-              <select id="modalFontSizeSelect" class="toolbar-select" data-i18n-title="tip_editor_font_size">
-                <option value="10">10</option>
-                <option value="12">12</option>
-                <option value="14">14</option>
-                <option value="16">16</option>
-                <option value="18">18</option>
-                <option value="20">20</option>
-                <option value="24">24</option>
-                <option value="32">32</option>
-              </select>
-              <input type="number" id="modalFontSizeInput" data-stepper class="toolbar-select input-num" min="8" max="72" step="1" value="16" data-i18n-title="tip_font_size_custom">
-              <span class="setting-desc">px</span>
+              <!-- Candidates are drawn at their own size (filled by settingsFacade.js from FONT_SIZE_PRESETS); the number box holds any value 8 to 72 -->
+              <div id="modalFontSizeChoices" class="font-size-choices" role="group" data-i18n-title="tip_editor_font_size"></div>
+              <div class="font-size-entry">
+                <input type="number" id="modalFontSizeInput" data-stepper class="toolbar-select input-num" min="8" max="72" step="1" value="16" data-i18n-title="tip_font_size_custom">
+                <span class="setting-desc">px</span>
+              </div>
             </div>
           </div>
           <div data-setting-row>
@@ -455,15 +457,17 @@
           </div>
         </div>
 
-        <div class="settings-section-card">
-          <h4 data-card-heading data-icon="cloud" data-key="grp_llm_assistant" data-text="AI chat"></h4>
-          <div class="setting-desc" data-i18n="grp_llm_assistant_desc">Write and edit text in the editor area with the AI chat. When the switch is on, the chat opens below the editor: type an instruction in its input box and send it.</div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="setting_master_ai" data-label-text="Use AI chat" data-reason-id="llmSwitchReason" data-reason-ui="set:llm-switch-reason" data-reason-key="setting_master_ai_reason_provider" data-reason-text="Not available while no provider is chosen. Choose one under API key setup below." data-desc-key="setting_master_ai_desc" data-desc-text="Turns the features that use a cloud AI (chat, Ctrl+K, right-click rewrite) on or off. An API key must be set up first."></div>
-            <select id="modalLlmSwitchSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_master_ai">
+        <div class="settings-section-card card-with-master">
+          <h4 id="llmCardHeading" data-card-heading data-icon="cloud" data-key="grp_llm_assistant" data-text="AI chat"></h4>
+          <div class="card-head-master">
+            <select id="modalLlmSwitchSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_master_ai" aria-labelledby="llmCardHeading">
               <option value="on" data-i18n="opt_toggle_on">On</option>
               <option value="off" data-i18n="opt_toggle_off" selected>Off</option>
             </select>
+          </div>
+          <div class="setting-desc" data-i18n="grp_llm_assistant_desc">Write and edit text in the editor area with the AI chat. When the switch is on, the chat opens below the editor: type an instruction in its input box and send it.</div>
+          <div data-setting-row id="llmSwitchRow">
+            <div data-setting-text data-label-key="setting_master_ai" data-label-text="Use AI chat" data-reason-id="llmSwitchReason" data-reason-ui="set:llm-switch-reason" data-reason-key="setting_master_ai_reason_provider" data-reason-text="Not available while no provider is chosen. Choose one under API key setup below." data-desc-key="setting_master_ai_desc" data-desc-text="Turns the features that use a cloud AI (chat, Ctrl+K, right-click rewrite) on or off. An API key must be set up first."></div>
           </div>
 
           <!-- The AI chat belongs to the LLM switch above, so it sits inside the same card -->
@@ -509,6 +513,7 @@
                 <button type="button" class="settings-btn settings-btn--primary api-key-save" id="btnSaveGeminiKey" data-ui="set:api-key-save" data-i18n="btn_key_save" data-i18n-title="tip_key_save">Save</button>
                 </div>
                 <div class="api-key-clear">
+                  <span class="key-status" data-key-status="gemini" data-i18n="key_status_set" hidden>Key saved</span>
                   <span class="setting-desc" data-key-clear-reason="gemini"></span>
                   <button type="button" class="settings-btn settings-btn--danger" data-key-clear="gemini" data-i18n-title="tip_key_clear_one"><span class="material-symbols-outlined" aria-hidden="true">delete_forever</span><span data-i18n="btn_key_clear_one">Delete this key</span></button>
                 </div>
@@ -545,6 +550,7 @@
                 <button type="button" class="settings-btn settings-btn--primary api-key-save" id="btnSaveOpenAiKey" data-ui="set:api-key-save" data-i18n="btn_key_save" data-i18n-title="tip_key_save">Save</button>
                 </div>
                 <div class="api-key-clear">
+                  <span class="key-status" data-key-status="openai" data-i18n="key_status_set" hidden>Key saved</span>
                   <span class="setting-desc" data-key-clear-reason="openai"></span>
                   <button type="button" class="settings-btn settings-btn--danger" data-key-clear="openai" data-i18n-title="tip_key_clear_one"><span class="material-symbols-outlined" aria-hidden="true">delete_forever</span><span data-i18n="btn_key_clear_one">Delete this key</span></button>
                 </div>
@@ -575,6 +581,7 @@
                 <button type="button" class="settings-btn settings-btn--primary api-key-save" id="btnSaveClaudeKey" data-ui="set:api-key-save" data-i18n="btn_key_save" data-i18n-title="tip_key_save">Save</button>
                 </div>
                 <div class="api-key-clear">
+                  <span class="key-status" data-key-status="claude" data-i18n="key_status_set" hidden>Key saved</span>
                   <span class="setting-desc" data-key-clear-reason="claude"></span>
                   <button type="button" class="settings-btn settings-btn--danger" data-key-clear="claude" data-i18n-title="tip_key_clear_one"><span class="material-symbols-outlined" aria-hidden="true">delete_forever</span><span data-i18n="btn_key_clear_one">Delete this key</span></button>
                 </div>

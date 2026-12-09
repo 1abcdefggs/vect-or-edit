@@ -115,7 +115,7 @@ export function bindPlaceholderEvents(monacoEditorInstance) {
   if (quickEditorToneSelect) quickEditorToneSelect.addEventListener('change', handler);
 
   document.addEventListener('change', (e) => {
-    if (e.target?.id === 'fontFamilySelect' || e.target?.id === 'fontSizeSelect' || e.target?.id === 'modalFontFamilySelect' || e.target?.id === 'modalFontSizeSelect' || e.target?.id === 'quickEditorToneSelect' || e.target?.id === 'modalEditorBgSelect') {
+    if (e.target?.id === 'fontFamilySelect' || e.target?.id === 'fontSizeSelect' || e.target?.id === 'modalFontFamilySelect' || e.target?.id === 'modalFontSizeInput' || e.target?.id === 'quickEditorToneSelect' || e.target?.id === 'modalEditorBgSelect') {
       handler();
     }
   });

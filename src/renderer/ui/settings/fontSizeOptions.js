@@ -31,14 +31,35 @@ export function fillFontSizeSelect(select, current) {
 }
 
 /**
- * Shows px everywhere it is shown: the toolbar select (extra option for an own value), the settings segments
- * (no segment pressed for an own value) and the number input. Returns the value used.
+ * Draws the candidate buttons in the settings page: each shows its own number at that size, so the list is a preview.
+ * Clicking one sets the number box (the caller listens to the box's change event).
  */
-export function showFontSize(px, { toolbarSelect, modalSelect, input }) {
+export function renderFontSizeChoices(container) {
+  if (!container) return;
+  container.replaceChildren(...FONT_SIZE_PRESETS.map((size) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'font-size-choice';
+    button.dataset.fontSize = String(size);
+    button.style.fontSize = size + 'px';
+    button.textContent = String(size);
+    return button;
+  }));
+}
+
+/**
+ * Shows px everywhere it is shown: the toolbar select (extra option for an own value), the candidate buttons
+ * (none pressed for an own value) and the number input. Returns the value used.
+ */
+export function showFontSize(px, { toolbarSelect, choices, input }) {
   const size = clampFontSize(px);
   if (size === null) return null;
   if (toolbarSelect) fillFontSizeSelect(toolbarSelect, size);
-  if (modalSelect) modalSelect.value = isPresetSize(size) ? String(size) : '';
+  if (choices) {
+    choices.querySelectorAll('[data-font-size]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.fontSize === String(size)));
+    });
+  }
   if (input) input.value = String(size);
   return size;
 }

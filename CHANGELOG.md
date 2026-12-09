@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.153] - 2026-12-10
+
+### Added
+
+- Settings: the Editor toolbar card shows a legend that says what each toolbar item does.
+- Settings: the AI chat switch sits in the card heading, with an ON or OFF badge that shows the current state.
+
+### Changed
+
+- Settings: the API key rows say that the key is saved encrypted in the app data folder, one file per provider, and show a "Saved" badge when a key is stored.
+- Settings: font size offers candidates drawn at their real size, with one number field (8 to 72 px) and minus and plus buttons.
+- Settings: the tooltip options moved from the Theme card to the Display card.
+- Settings: the colour mode switch (Light, System, Dark) is in the Appearance card as well as the title bar.
+- Settings: the theme row is labelled "Colours".
+- Settings: the sidebar description explains where the Guidelines and Knowledge are used and that the embedding model runs on this PC.
+- Header: the zoom controls use a hand cursor instead of a magnifier, and the zoom slider is wider.
+
+### Fixed
+
+- Settings: the Editor toolbar copy no longer squeezes its selects, and its AI chat switch shows the live state.
+- Settings: the language links, segmented controls and draft options are larger or higher in contrast.
+- Settings: the sidebar header has space from the icons, and the pipeline chip labels are readable.
+- Settings: bullet points are no longer shown twice in the settings descriptions.
+- Header: the zoom hint and slider are no longer hidden from screen readers.
+
 ## [0.3.152] - 2026-12-09
 
 ### Added
