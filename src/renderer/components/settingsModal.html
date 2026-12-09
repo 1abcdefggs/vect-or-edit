@@ -217,7 +217,7 @@
           <div data-setting-row>
             <div data-setting-text data-label-key="scrollbar_scale_label" data-label-text="Scrollbar size" data-desc-key="scrollbar_scale_desc" data-desc-text="Width of the scrollbars. A wide bar shows that content is hidden."></div>
             <select id="modalScrollbarScaleSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_scrollbar_scale">
-              <option value="3" data-i18n="scrollbar_scale_3">3x (default)</option>
+              <option value="3" data-i18n="scrollbar_scale_3" selected>3x</option>
               <option value="2" data-i18n="scrollbar_scale_2">2x</option>
               <option value="1" data-i18n="scrollbar_scale_1">1x</option>
               <option value="0.5" data-i18n="scrollbar_scale_05">0.5x</option>
@@ -226,7 +226,7 @@
           <div data-setting-row>
             <div data-setting-text data-label-key="scrollbar_active_label" data-label-text="Active scrollbar colour" data-desc-key="scrollbar_active_desc" data-desc-text="Colour the scrollbar thumb with the accent colour, so it stands out. Off uses a neutral grey."></div>
             <select id="modalScrollbarActiveSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_scrollbar_active">
-              <option value="on" data-i18n="scrollbar_active_on">On (default)</option>
+              <option value="on" data-i18n="scrollbar_active_on" selected>On</option>
               <option value="off" data-i18n="scrollbar_active_off">Off</option>
             </select>
           </div>
@@ -374,7 +374,7 @@
 
         <div class="settings-section-card">
           <h4 data-card-heading data-icon="text_fields" data-key="grp_editor_text" data-text="Editor toolbar"></h4>
-          <!-- A copy of the real editor toolbar (mainEditor.html), filled by windowFeatureSettings.js; it is inert, so the settings above remain the way to change it -->
+          <!-- A copy of the real editor toolbar (mainEditor.html), filled by windowFeatureSettings.js; it is inert, so the settings below remain the way to change it -->
           <div class="editor-tool-sample" data-ui="set:editor-tool-sample" aria-hidden="true"></div>
           <ul class="editor-tool-legend">
             <li data-i18n="editor_tool_legend_save">Save, with the AutoSave state shown</li>
@@ -746,7 +746,7 @@
         </div>
 
 <div id="panelEmbedding" class="ai-model-panel active">
-          <!-- Overview of the two parts below the tabs: a card with a heading and one row each (no control) -->
+          <!-- Sidebar cards: embedding model list, cloud embedding, overview -->
             <div id="embeddingConfigCard" class="settings-section-card">
               <h4 data-card-heading data-icon="menu_book" data-key="heading_embedding_models" data-text="EMBEDDING MODELS"></h4>
               <div class="setting-desc" data-i18n="embedding_card_desc">Used for the editor's specialized terminology dictionary, HNSW vector search, and real-time intelligence. Models are not required for normal dictionary and text input functionality.</div>
@@ -951,7 +951,7 @@
 
       </div>
 
-      <!-- Tab 4: System (sys) - closing, log, parts of the window and maintenance -->
+      <!-- Tab 4: System (sys) - AI Control Center, log, storage places and maintenance -->
       <div id="tabSystem" class="settings-tab-content">
         <div class="settings-section-card">
           <h4 class="settings-card-heading-hidden" data-card-heading data-icon="tune" data-key="grp_area_system" data-text="System"></h4>
@@ -1067,6 +1067,7 @@
 
 <div class="settings-section-card">
           <h4 data-card-heading data-icon="terminal" data-key="settings_group_logs" data-text="System log"></h4>
+          <p class="card-section-desc" data-i18n="settings_group_logs_desc">The same system log as the log panel at the bottom of the window. Each line is a real event the app recorded while it ran, not a summary or an example.</p>
           <div class="setting-actions settings-log-actions">
             <button type="button" class="log-panel-btn btn-phi settings-log-btn" data-log-action="clear" data-i18n-title="tip_logs_clear">
               <span class="material-symbols-outlined">rotate_left</span><span data-i18n="btn_clear_logs">CLEAR</span>
@@ -1078,7 +1079,6 @@
               <span class="material-symbols-outlined">download</span><span data-i18n="btn_download_logs">Save Logs</span>
             </button>
           </div>
-          <p class="card-section-desc" data-i18n="settings_group_logs_desc">The same system log as the log panel at the bottom of the window. Each line is a real event the app recorded while it ran, not a summary or an example.</p>
           <div class="log-head" aria-hidden="true"><span data-i18n="log_head_time">Time</span><span data-i18n="log_head_level">Level</span><span data-i18n="log_head_source">Source</span><span data-i18n="log_head_message">Message</span></div>
           <div class="log-entries-container" data-log-mirror></div>
           <div data-setting-row>
