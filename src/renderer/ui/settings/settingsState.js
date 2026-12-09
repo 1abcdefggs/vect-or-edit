@@ -17,8 +17,9 @@ export function isEmbedConfigured() {
 
 // Per-installation state that must not travel through .settings.json: a restored "setup completed" flag
 // must not skip first-run setup after a reset.
-// The draft mode depends on the install kind (portable copies start in memory only), so it stays on this installation too
-const LOCAL_ONLY_KEYS = [STORAGE_KEYS.AI_SETUP_COMPLETED, STORAGE_KEYS.DRAFT_MODE];
+// The draft mode depends on the install kind (portable copies start in memory only), so it stays on this installation too.
+// The model list lives in config/model-cache.json (core/modelCacheStore.js), not here.
+const LOCAL_ONLY_KEYS = [STORAGE_KEYS.AI_SETUP_COMPLETED, STORAGE_KEYS.DRAFT_MODE, STORAGE_KEYS.CACHED_GEMINI_MODELS];
 
 export async function syncSettingsToBackend() {
   if (typeof window === 'undefined' || !window.engineAPI || !window.engineAPI.saveSettings) return;

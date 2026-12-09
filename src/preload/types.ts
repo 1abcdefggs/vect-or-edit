@@ -223,6 +223,9 @@ export interface EngineAPI {
   readUserFont: (file: string) => Promise<Uint8Array | null>;
   removeUserFont: (file: string) => Promise<{ success: boolean }>;
   getCursorBaseSize: () => Promise<number>;
+  readModelCache: () => Promise<unknown[] | null>;
+  writeModelCache: (list: unknown[]) => Promise<{ success: boolean; error?: string }>;
+  resetModelCache: () => Promise<void>;
   listOpenAIModels: (apiKey?: string) => Promise<string[]>;
   listClaudeModels: (apiKey?: string) => Promise<string[]>;
   listGeminiModels: (apiKey?: string) => Promise<Array<{ name: string; displayName?: string; description?: string; inputTokenLimit?: number; outputTokenLimit?: number; version?: string; thinking?: boolean; canGenerate: boolean }>>;

@@ -37,6 +37,8 @@ export const STORAGE_KEYS = {
   GEMINI_API_KEY: 'gemini_api_key',
   GEMINI_MODEL: 'gemini_model',
   GEMINI_FAVORITE_MODELS: 'gemini_favorite_models',
+  // JSON array of the model list last fetched from Gemini (written by geminiModelPicker.js)
+  CACHED_GEMINI_MODELS: 'cached_gemini_models',
   GEMINI_MODEL_LIST_COLUMNS: 'gemini_model_list_columns',
   OPENAI_API_KEY: 'openai_api_key',
   OPENAI_MODEL: 'openai_model',

@@ -4,6 +4,7 @@ import { renderTabSample } from './editor/tabs/tabRenderer.js';
 import { initStartupFlow, completeStartup, hideStartupLoader } from './core/startupManager';
 import { loadLocales } from './core/i18n';
 import { initSettings, loadSettingsFromBackend } from './ui/settings.js';
+import { loadCachedGeminiModels } from './core/modelCacheStore.js';
 import { initStoragePlaces } from './ui/settings/storagePlaces';
 import { syncSettingsToBackend } from './ui/settings/settingsState.js';
 import { reportUnreadableDrafts } from './editor/io/draftStore.js';
@@ -64,6 +65,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // 0.1. Restore the Dual-Sync settings (.settings.json) first, so the saved language and setup state apply from the first paint
   await loadSettingsFromBackend();
+  // The Gemini model list is read from config/model-cache.json once, before the readers that need it run
+  await loadCachedGeminiModels();
 
   // 0.15. API keys: move plain-text keys from older versions into the encrypted store, then drop them from .settings.json
   const keyMigration = await migratePlaintextApiKeys();

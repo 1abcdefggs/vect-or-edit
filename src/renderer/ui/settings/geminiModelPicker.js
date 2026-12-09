@@ -10,12 +10,12 @@
 import { t } from '../../core/i18n.js';
 import { readStorage, writeStorage } from '../../core/storage.js';
 import { STORAGE_KEYS } from '../../core/constants.js';
+import { saveCachedGeminiModels } from '../../core/modelCacheStore.js';
 import { createModelList } from '../components/modelList.js';
 import { isValidGeminiModelId, usableGeminiModels, groupGeminiModels, formatTokenLimit } from '../../../shared/geminiModels';
 
 export { isValidGeminiModelId, usableGeminiModels };
 
-const MODEL_CACHE_KEY = 'cached_gemini_models';
 
 /**
  * The one place that writes the model list cache. Keeps the full list (the picker hides unusable models)
@@ -24,9 +24,7 @@ const MODEL_CACHE_KEY = 'cached_gemini_models';
  */
 export function rememberGeminiModels(models) {
   const usable = groupGeminiModels(models).flatMap((g) => g.models); // display order: the first is the newest text model
-  try {
-    writeStorage(MODEL_CACHE_KEY, JSON.stringify(models));
-  } catch (_) { /* cache is optional */ }
+  saveCachedGeminiModels(models);
   return usable;
 }
 
