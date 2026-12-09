@@ -2076,6 +2076,7 @@
   "storage_place_file_missing": "ファイル未作成",
   "storage_place_drive_missing": "ドライブ未接続",
   "storage_place_app": "{appName} 本体",
+  "storage_map_tree_label": "アプリが使うフォルダとファイルのツリー",
   "storage_tree_collapse": "この下のフォルダを折りたたむ",
   "storage_tree_expand": "この下のフォルダを開く",
   "storage_place_installDir": "インストール先フォルダ",

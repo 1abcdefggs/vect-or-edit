@@ -1960,6 +1960,7 @@
   "storage_place_file_missing": "File not created",
   "storage_place_drive_missing": "Drive not connected",
   "storage_place_app": "{appName} program",
+  "storage_map_tree_label": "Folders and files the app uses, as a tree",
   "storage_tree_collapse": "Collapse the folders below",
   "storage_tree_expand": "Expand the folders below",
   "storage_place_installDir": "Install folder",
