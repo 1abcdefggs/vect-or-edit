@@ -519,7 +519,6 @@
 .setting-desc--accent { color: var(--accent-text, #38bdf8); }
 .status-ok { margin: 0; color: var(--success-color, #10b981); }
 .ai-status-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ai-model-subtab-btn .material-symbols-outlined { font-size: var(--fs-15); }
 .api-key-field button .material-symbols-outlined { font-size: var(--fs-18); }
 .embedding-model-list { display: flex; flex-direction: column; gap: 8px; }
 .provider-block ~ .setting-item { margin-top: 12px; }

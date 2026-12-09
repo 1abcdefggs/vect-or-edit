@@ -2199,39 +2199,6 @@
   box-shadow: 0 2px 8px rgba(168, 85, 247, 0.2);
 }
 
-.ai-model-subtab-bar {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 14px;
-  padding: 2px 4px;
-  border-bottom: var(--border-width) solid var(--border-color, rgba(255, 255, 255, 0.08));
-}
-
-.ai-model-subtab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--text-muted, #94a3b8);
-  font-size: var(--fs-12);
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.ai-model-subtab-btn:hover {
-  color: var(--text-main, #f8fafc);
-}
-
-.ai-model-subtab-btn.active {
-  color: var(--accent-text, #38bdf8);
-  border-bottom-color: var(--accent-color, #38bdf8);
-  font-weight: 600;
-}
-
 .ai-model-panel {
   display: none;
   flex-direction: column;

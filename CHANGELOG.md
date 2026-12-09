@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Settings: the model folders (`models`, `userModels`) now show under the Model folder row of the Sidebar tab, not in the AI chat card.
+
+### Removed
+
+- Settings: the empty Cloud Vector Embedding card, the empty Local / Cloud sub-tabs, and the placeholder text of the LLM status card (no cloud embedding exists).
+
 ## [0.3.151] - 2026-12-09
 
 ### Added
