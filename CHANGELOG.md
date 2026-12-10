@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.156] - 2026-12-10
+
+### Fixed
+
+- Jump-target check: multi-line cells in the blueprint CSVs are read correctly, so existing control ids are no longer reported as missing.
+- Right-click "open settings": added the targets for the AI chat settings button, the Collection sidebar tab and the embedding model change button.
+
 ## [0.3.155] - 2026-12-10
 
 ### Fixed

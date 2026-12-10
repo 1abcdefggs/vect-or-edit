@@ -258,5 +258,20 @@
     "tab": "tabEditor",
     "card": "autosave_menu_item",
     "control": ""
+  },
+  "edt:llm-settings": {
+    "tab": "tabEditor",
+    "card": "grp_llm_assistant",
+    "control": ""
+  },
+  "sbr:tab-collection": {
+    "tab": "tabAiSearch",
+    "card": "grp_sidebar_top",
+    "control": "modalSidebarStartSelect"
+  },
+  "sbr:embedding-model-change": {
+    "tab": "tabAiSearch",
+    "card": "heading_embedding_models",
+    "control": ""
   }
 }
