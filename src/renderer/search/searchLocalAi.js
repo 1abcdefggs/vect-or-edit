@@ -2,7 +2,7 @@ import { t, tLog } from '../core/i18n.js';
 import { readStorage, removeStorage } from '../core/storage.js';
 import { setLedStatus, led } from '../core/statusManager.js';
 import { i18n } from '../core/i18n.js';
-import { renderResults } from './searchUi.js';
+import { reRenderWithCurrentResults } from './searchUi.js';
 import { STORAGE_KEYS, DEFAULTS } from '../core/constants.js';
 import { markModelDownloaded, getActiveModelId, refreshDownloadedModelIds, hasModelStore } from './embeddingModels.js';
 import { attachModelStoreRelay, isModelStoreMessage } from './modelStoreRelay.js';
@@ -188,28 +188,23 @@ export function initLocalAiWorker(getCurrentResults) {
           btnInitLocalAi.style.display = 'none';
         }
 
-        if (typeof getCurrentResults === 'function') {
-          const currentResults = getCurrentResults();
-          if (currentResults && currentResults.length > 0) {
-            renderResults(currentResults, false);
-          }
-        }
+        // Redraw from the unfiltered candidates, so the threshold keeps working
+        reRenderWithCurrentResults();
       } else if (status === 'error') {
         isLocalAiDownloading = false;
         console.warn("Embedding worker reported error:", error);
         setLedStatus('ai', 'error', led('led_ai_error', { error }));
+        void window.engineAPI?.isLowMemory?.().then((low) => {
+          if (low) showToast(t('ai_load_low_memory'), 'error');
+        });
         // The sidebar switch and the first-run setup wait for this event to leave "preparing"
         window.dispatchEvent(new CustomEvent('app:aiModelProgress', { detail: { pct: 0, status: 'error', model: loadingModel } }));
         if (btnInitLocalAi) {
           btnInitLocalAi.disabled = false;
           btnInitLocalAi.style.opacity = '1';
         }
-        if (typeof getCurrentResults === 'function') {
-          const currentResults = getCurrentResults();
-          if (currentResults && currentResults.length > 0) {
-            renderResults(currentResults, false);
-          }
-        }
+        // Redraw from the unfiltered candidates, so the threshold keeps working
+        reRenderWithCurrentResults();
       }
     });
     embeddingWorker.postMessage({ type: 'migrate', store: hasModelStore(), requestId: `migrate_${Date.now()}` });

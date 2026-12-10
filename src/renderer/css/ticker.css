@@ -672,15 +672,3 @@
 /* A pipeline lamp that is not green jumps to where it is fixed (ui/layout/lampNavigation.js) */
 .status-pill:not(.pill-ready) { cursor: pointer; }
 
-.system-log-intro {
-  margin: 0;
-  padding: 6px 12px;
-  color: var(--text-muted);
-  font-size: var(--fs-12);
-  line-height: 1.5;
-  border-bottom: var(--border-width) solid var(--border-color);
-}
-
-.system-log-intro[hidden] {
-  display: none;
-}

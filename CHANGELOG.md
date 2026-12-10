@@ -9,15 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.3.161] - 2026-12-10
 
+### Added
+
+- AI chat: its own font family and size, remembered separately from the editor.
+- AI chat: without an API key the chat still opens, with a note, a Settings button and the key row.
+- A notice when a model fails to load while the system is low on memory.
+
 ### Changed
 
 - The "add knowledge base" dialog opens in the workspace knowledge folder when it exists.
+- The title-bar AI chat button opens and closes the chat; the AI is switched off inside the chat.
+- The chat opens larger and slides up; text size, control height and spacing are unified.
+- Search results below the similarity threshold are hidden.
+- The log panel no longer opens by itself on the first start or on an error.
+- The selected segment of segmented controls uses a tint and an accent frame.
+- Hovering a settings gear tints the whole area it configures.
 
 ### Fixed
 
 - Log: the harmless ResizeObserver loop notice is no longer recorded as an error.
 - Read renderer console messages without the deprecated Electron arguments.
 - Settings: extra room at the bottom so the back-to-top button can be scrolled clear of the last rows.
+- Menus open in front of the settings page.
+- The chat input no longer shows a scrollbar with larger fonts.
+- The chat moved to the sidebar stays visible and wraps in the narrow column.
+- Tooltips are no longer hidden under the window buttons; dragging the chat height is smoother.
 
 ## [0.3.160] - 2026-12-10
 

@@ -31,6 +31,8 @@ export const STORAGE_KEYS = {
   LLM_PROVIDER: 'llm_provider',
   // Where the AI chat area sits: 'below' the editor or in the right 'sidebar' (ui/ai/chatPlacement.js)
   LLM_CHAT_PLACEMENT: 'llm_chat_placement',
+  LLM_CHAT_FONT_FAMILY: 'llm_chat_font_family',
+  LLM_CHAT_FONT_SIZE: 'llm_chat_font_size',
   // *_API_KEY: plain-text names from older versions, read only to migrate them (core/apiKeyStore.js)
   CLAUDE_API_KEY: 'claude_api_key',
   CLAUDE_MODEL: 'claude_model',

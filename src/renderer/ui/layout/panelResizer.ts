@@ -54,8 +54,21 @@ export function attachPanelResizer(options: PanelResizerOptions): void {
     handle.classList.add('is-dragging');
     document.body.classList.add('resizing-panel');
 
-    const onMove = (move: MouseEvent) => apply(startHeight + (startY - (horizontal ? move.clientX : move.clientY)));
+    // Mouse events can arrive several times per frame and each apply lays out the editor, so only the latest one is drawn
+    let frame = 0;
+    let latest: number | null = null;
+    const flush = () => {
+      frame = 0;
+      if (latest !== null) apply(latest);
+      latest = null;
+    };
+    const onMove = (move: MouseEvent) => {
+      latest = startHeight + (startY - (horizontal ? move.clientX : move.clientY));
+      if (!frame) frame = requestAnimationFrame(flush);
+    };
     const onUp = () => {
+      if (frame) cancelAnimationFrame(frame);
+      flush();
       handle.classList.remove('is-dragging');
       document.body.classList.remove('resizing-panel');
       saveLayoutSize(storageKey, horizontal ? panel.getBoundingClientRect().width : panel.getBoundingClientRect().height);
@@ -86,7 +99,8 @@ export function initPanelResizers(): void {
       panel: dock,
       cssVar: '--llm-dock-height',
       storageKey: 'layout_chat_height',
-      defaultHeight: 220,
+      // Opens large, so the chat area is easy to find; a dragged height is remembered
+      defaultHeight: Math.round(window.innerHeight * 0.6),
       minHeight: 140,
       maxHeight: () => Math.round(window.innerHeight * 0.7)
     });

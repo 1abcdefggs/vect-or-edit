@@ -105,6 +105,20 @@ function hide(): void {
   if (tip) tip.style.display = 'none';
 }
 
+/**
+ * Lowest allowed top for a box spanning [left, left + w]. The native minimize / maximize / close buttons are drawn
+ * above the page (titleBarOverlay), so no z-index can lift a tooltip over them.
+ */
+function minTopFor(left: number, w: number): number {
+  const overlay = (navigator as Navigator & {
+    windowControlsOverlay?: { visible: boolean; getTitlebarAreaRect(): DOMRect };
+  }).windowControlsOverlay;
+  if (!overlay?.visible) return EDGE_MARGIN;
+  const free = overlay.getTitlebarAreaRect();
+  const underButtons = left < free.left || left + w > free.right;
+  return underButtons ? free.bottom + EDGE_MARGIN : EDGE_MARGIN;
+}
+
 function place(x: number, y: number): void {
   const el = ensureTip();
   const { offsetWidth: w, offsetHeight: h } = el;
@@ -129,7 +143,7 @@ function place(x: number, y: number): void {
   const sidebar = activeTarget?.closest('#suggestionSidebar')?.getBoundingClientRect();
   if (sidebar && box && sidebar.left - cursorClearance - w >= EDGE_MARGIN) {
     const sideLeft = sidebar.left - cursorClearance - w;
-    const sideTop = Math.min(Math.max(box.top + box.height / 2 - h / 2, EDGE_MARGIN), window.innerHeight - EDGE_MARGIN - h);
+    const sideTop = Math.min(Math.max(box.top + box.height / 2 - h / 2, minTopFor(sideLeft, w)), window.innerHeight - EDGE_MARGIN - h);
     el.style.left = `${sideLeft}px`;
     el.style.top = `${sideTop}px`;
     el.dataset.side = 'left';
@@ -139,13 +153,14 @@ function place(x: number, y: number): void {
   let left = x + cursorClearance;
   if (left + w > window.innerWidth - EDGE_MARGIN) left = window.innerWidth - EDGE_MARGIN - w;
   let top = (box ? box.top : y) - cursorClearance - h;
-  const above = top >= EDGE_MARGIN;
+  const minTop = minTopFor(Math.max(EDGE_MARGIN, left), w);
+  const above = top >= minTop;
   if (!above) top = (box ? box.bottom : y) + cursorClearance;
   // Placed below near the window bottom, the box must not leave the window
   top = Math.min(top, window.innerHeight - EDGE_MARGIN - h);
 
   el.style.left = `${Math.max(EDGE_MARGIN, left)}px`;
-  el.style.top = `${Math.max(EDGE_MARGIN, top)}px`;
+  el.style.top = `${Math.max(minTop, top)}px`;
   // Speech bubble: the tail points at the pointer, from the top edge (below) or the bottom edge (above)
   el.dataset.side = above ? 'above' : 'below';
   const shownLeft = Math.max(EDGE_MARGIN, left);

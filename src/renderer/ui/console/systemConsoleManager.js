@@ -123,8 +123,6 @@ export function initSystemConsole() {
   function appendLogEntry(entry) {
     logBuffer.push(entry);
     updateLogBadge();
-    // Deferred: entries can arrive while this module is still being set up, before the panel state exists
-    if (entry.level === 'ERROR') queueMicrotask(openLogsOnFirstError);
     if (settingsStore.getPreference(LOG_SAVE_PATH) === 'always') scheduleFlush();
     pendingRows.push(entry);
     if (!rowFrame) rowFrame = requestAnimationFrame(renderPendingRows);
@@ -193,26 +191,13 @@ export function initSystemConsole() {
       });
   }
 
-  // The first-start note and the once-per-session error opening. Declared before the disclosure, which calls the note hook while it is set up.
-  const LOGS_INTRO_KEY = 'vect_logs_intro_seen';
-  const introEl = () => document.getElementById('systemLogIntro');
-  let openedForError = false;
-  function openLogsOnFirstError() {
-    if (openedForError || !logsDisclosure) return;
-    // The flag is set only when the panel really opens, so a later error can still open it
-    if (logsDisclosure.isOpen()) return;
-    openedForError = true;
-    logsDisclosure.set(true);
-  }
-
-  // LOGS panel uses the shared disclosure toggle. Whether it starts open is a setting (System tab, default open).
+  // LOGS panel uses the shared disclosure toggle. Whether it starts open is a setting (System tab, default closed).
   const logsDisclosure = (btnToggleConsole && systemLogPanel)
     ? createDisclosure({
         button: btnToggleConsole,
         panel: systemLogPanel,
         animate: true,
         onChange: (open) => {
-          if (!open) introEl()?.setAttribute('hidden', '');
           btnToggleConsole.classList.toggle('btn-logs-closed', !open);
           btnToggleConsole.classList.toggle('toolbar-btn-active', open);
           const closeLogs = document.getElementById('btnCloseLogs');
@@ -271,21 +256,12 @@ export function initSystemConsole() {
   }
 
   // Runs once after the first window load (renderer.ts dispatches app:ready). The panel is only closed
-  // again when it is open; the "collapse logs on startup" setting decides whether it opens at all
-  // The first start opens the panel with a note that it can be closed; it stays open until the user closes it.
-  // Later starts follow the startup setting (closed by default).
+  // again when it is open; the "collapse logs on startup" setting decides whether it opens at all.
+  // Nothing else opens it by itself: an error shows as the count on the Logs button
   let isFirstWindowLoad = true;
   window.addEventListener('app:ready', () => {
     if (isFirstWindowLoad && systemLogPanel) {
       isFirstWindowLoad = false;
-      let seen = false;
-      try { seen = localStorage.getItem(LOGS_INTRO_KEY) === '1'; } catch { seen = false; }
-      if (!seen) {
-        try { localStorage.setItem(LOGS_INTRO_KEY, '1'); } catch { /* the note simply shows again next start */ }
-        logsDisclosure?.set(true);
-        introEl()?.removeAttribute('hidden');
-        return;
-      }
       if (logsDisclosure?.isOpen()) scheduleAutoClose();
     }
   });

@@ -250,6 +250,7 @@ export interface EngineAPI {
   clearAllKnowledgeSlots: () => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; data?: any[]; error?: string }>;
   minimizeWindow: () => Promise<boolean>;
   maximizeWindow: () => Promise<boolean>;
+  isLowMemory: () => Promise<boolean>;
   closeWindow: () => Promise<boolean>;
   getSlotInfo: (slotId: string) => Promise<{
     success: boolean;

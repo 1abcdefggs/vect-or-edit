@@ -129,7 +129,7 @@
   border: var(--border-width) solid var(--border-color, rgba(148, 163, 184, 0.25));
   border-radius: var(--radius-sm, 4px);
   background: rgba(255, 255, 255, 0.04);
-  cursor: ns-resize; /* up and down arrows: the wheel adjusts the value */
+  cursor: pointer; /* hand: the control is clickable (click resets, the wheel adjusts) */
   user-select: none;
   transition: background-color 0.15s ease, border-color 0.15s ease;
   -webkit-app-region: no-drag !important;

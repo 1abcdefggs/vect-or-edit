@@ -16,6 +16,7 @@ import { showToast } from '../notifications/toastManager.js';
 import { showConfirmModal } from '../notifications/confirmModal.js';
 import { shouldSendOnKey } from './chatInputKeys.js';
 import { openModelQuickMenu } from './modelQuickMenu.js';
+import { isChatShown, hideChat } from './chatPlacement.js';
 import { queryLlmChat } from '../../search/searchProviders.js';
 import { buildChatMarkdown, chatExportFileName } from './chatExport.js';
 import { applyAiOutputToEditor, insertTextIntoEditor } from '../../editor/editorManager.js';
@@ -28,6 +29,16 @@ function drawAiSwitch(button, on) {
   button.setAttribute('aria-checked', String(on));
   button.querySelector('[data-side="on"]')?.classList.toggle('is-lit', on);
   button.querySelector('[data-side="off"]')?.classList.toggle('is-lit', !on);
+}
+
+/** The title-bar chat button: pressed while the chat is shown; a warning mark while no model is set up. */
+function paintChatButton(button) {
+  if (!button) return;
+  const shown = isChatShown();
+  button.setAttribute('aria-pressed', String(shown));
+  button.classList.toggle('active', shown);
+  const mark = button.querySelector('.ai-chat-open-mark');
+  if (mark) mark.innerHTML = !aiManager.getState().llmConfigured ? '⚠' : shown ? icons.minus : icons.unfold;
 }
 
 /**
@@ -113,15 +124,10 @@ export function initAiControls() {
     if (btnEditorAiToggle) {
       // Only the lamp is dimmed while nothing is set up; the label and the button stay fully readable and pressable
       btnEditorAiToggle.style.opacity = '';
-      if (state.llm) {
-        btnEditorAiToggle.classList.add('active');
-      } else {
-        btnEditorAiToggle.classList.remove('active');
-      }
       btnEditorAiToggle.style.background = '';
       btnEditorAiToggle.style.borderColor = '';
       btnEditorAiToggle.style.color = '';
-      drawAiSwitch(btnEditorAiToggle, state.llm);
+      paintChatButton(btnEditorAiToggle);
     }
     // Lamp colours follow status_lamps.csv: green = on, grey = switched off on purpose (red is for errors only)
     if (editorAiStatusDot) editorAiStatusDot.style.opacity = state.llmConfigured ? '1' : '0.45';
@@ -201,7 +207,12 @@ export function initAiControls() {
   }
 
   updateSidebarEmbeddingLabel();
-  drawAiSwitch(btnEditorAiToggle, aiManager.getState().llm);
+  paintChatButton(btnEditorAiToggle);
+  // The chat is also closed by other controls (dock switch, minimize, sidebar tabs): follow what is on screen
+  const repaintChatButton = new MutationObserver(() => paintChatButton(btnEditorAiToggle));
+  for (const el of [document.body, document.getElementById('editorLlmChatDock'), document.getElementById('suggestionSidebar')]) {
+    if (el) repaintChatButton.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+  }
   const sidebarEmbedButton = document.getElementById('btnSidebarEmbeddingModel');
   paintEmbedSwitch(sidebarEmbedButton, aiManager.getState().embed);
   syncSidebarEmbedState(aiManager.getState());
@@ -232,36 +243,22 @@ export function initAiControls() {
     const name = which === 'llm' ? 'LLM' : 'Embedding';
     const label = (on) => (on ? 'ON' : 'OFF');
     window.appendSystemLog?.(`[AI] ${name}: ${label(from)} → ${label(to)} (${source})`, 'info');
-    if (!to && source !== 'config') return;
+    // Opening the chat from its title-bar button needs no toast: the chat itself appears
+    if ((!to && source !== 'config') || (which === 'llm' && source === 'toolbar')) return;
     const toastKey = which === 'llm' ? (to ? 'toast_editor_ai_on' : 'toast_editor_ai_off') : (to ? 'toast_sidebar_ai_on' : 'toast_sidebar_ai_off');
     showToast(t(toastKey) || `${name}: ${label(to)}`, to ? 'success' : 'warning');
   });
 
-  // The header chip is the LLM switch: ON opens the chat dock, OFF closes it (the dock follows the state).
-  // It does not touch the Embedding switch.
+  // The title-bar button opens and closes the chat. Opening switches the AI on when needed; closing leaves it on.
+  // The AI is switched off with the switch inside the chat. The Embedding switch is not touched.
   async function handleLlmToggleClick() {
     const state = aiManager.getState();
-    if (!state.llmConfigured) {
-      const confirmed = await showConfirmModal({
-        title: t('ai_setup_required_title'),
-        message: t('ai_setup_required_msg'),
-        detail: t('ai_setup_required_detail'),
-        confirmText: t('btn_open_settings'),
-        cancelText: t('common_cancel'),
-        type: 'info',
-        icon: 'cloud'
-      });
-      if (confirmed) {
-        // The LLM keys live in the Editor tab, in the AI chat card. The page lands on what is missing: the key field of the chosen provider, or the provider choice
-        openAiSettingsTab('tabEditor', 'grp_llm_assistant', llmSetupTargetId(readStorage(STORAGE_KEYS.LLM_PROVIDER)));
-      }
+    if (isChatShown()) {
+      hideChat();
       return;
     }
-    if (state.llm) {
-      aiManager.setLlm(false, 'toolbar');
-      return;
-    }
-    aiManager.setLlm(true, 'toolbar');
+    // Without a key the chat still opens; it shows what is missing and the way to the settings
+    if (!state.llm && state.llmConfigured) aiManager.setLlm(true, 'toolbar');
     window.dispatchEvent(new CustomEvent('app:openLlmChat', { detail: {} }));
   }
 
@@ -518,8 +515,8 @@ function initLlmChatDock() {
   }
 
   function openDock(initialPrompt = '') {
-    // The chat only opens while the LLM is ON (Ctrl+K, the right-click menu and the /ai command all come through here)
-    if (!canUseLlm()) {
+    // The chat opens while the LLM is ON, or with no key yet to show the setup note (Ctrl+K, the right-click menu and the /ai command all come through here)
+    if (aiManager.getState().llmConfigured && !canUseLlm()) {
       showToast(t('llm_off_hint'), 'warning');
       return;
     }
@@ -532,7 +529,15 @@ function initLlmChatDock() {
       chatInput.style.height = 'auto';
       chatInput.style.height = `${Math.min(chatInput.scrollHeight, 100)}px`;
     }
+    // With no key yet the key row opens and takes the cursor: the chat input cannot be used
+    const needsKey = !aiManager.getState().llmConfigured;
+    const keyBanner = document.getElementById('llmQuickApiKeyBanner');
+    if (needsKey && keyBanner) keyBanner.style.display = 'flex';
     setTimeout(() => {
+      if (needsKey) {
+        document.getElementById('llmQuickApiKeyInput')?.focus();
+        return;
+      }
       chatInput.focus();
       if (initialPrompt) chatInput.select();
     }, 50);
@@ -558,12 +563,19 @@ function initLlmChatDock() {
     drawAiSwitch(dockSwitch, on);
     dockSwitch?.classList.toggle('active', on);
   };
+  let wasConfigured = aiManager.getState().llmConfigured;
   window.addEventListener('app:aiStateChanged', (e) => {
     const state = e.detail.state;
+    const justConfigured = !wasConfigured && state.llmConfigured;
+    wasConfigured = state.llmConfigured;
     paintDockSwitch(state.llm);
-    if (!state.llm) {
-      closeDock();
-    }
+    if (state.llm) return;
+    // A key saved while the setup note is on screen switches the chat on; a chat without a key stays open
+    if (justConfigured && isChatShown()) aiManager.setLlm(true, 'dock');
+    else if (state.llmConfigured) closeDock();
+  });
+  document.getElementById('btnLlmStatusSettings')?.addEventListener('click', () => {
+    openAiSettingsTab('tabEditor', 'grp_llm_assistant', llmSetupTargetId(readStorage(STORAGE_KEYS.LLM_PROVIDER)));
   });
   paintDockSwitch(aiManager.getState().llm);
   // The dock is shown only while the LLM is on, so its switch turns it off. It is the same value as the title-bar button and the settings row
@@ -627,7 +639,15 @@ function initLlmChatDock() {
     if (chatInput) chatInput.disabled = disabled;
     if (btnSend) btnSend.disabled = disabled;
     if (btnClear) btnClear.disabled = disabled;
-    dock.style.opacity = disabled ? '0.5' : '1';
+    dock.classList.toggle('llm-needs-setup', !aiManager.getState().llmConfigured);
+    // With no key, hovering the unusable input or Send says what is missing
+    const needsKey = !aiManager.getState().llmConfigured;
+    for (const [el, usualKey] of [[chatInput, 'tip_llm_chat_input'], [btnSend, 'tip_llm_send']]) {
+      if (!el) continue;
+      const key = needsKey ? 'llm_setup_required' : usualKey;
+      el.setAttribute('data-i18n-title', key);
+      el.title = t(key);
+    }
   };
   // Listen for AI state changes
   window.addEventListener('app:aiStateChanged', updateChatInputState);

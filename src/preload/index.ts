@@ -120,6 +120,7 @@ const engineAPI: EngineAPI = {
   clearAllKnowledgeSlots: () => ipcRenderer.invoke('engine:clearAllKnowledgeSlots'),
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
   maximizeWindow: () => ipcRenderer.invoke('window:toggleMaximize'),
+  isLowMemory: () => ipcRenderer.invoke('system:isLowMemory'),
   closeWindow: () => ipcRenderer.invoke('window:close'),
   getSlotInfo: (slotId: string) => ipcRenderer.invoke('engine:getSlotInfo', slotId),
   isWindowMaximized: () => ipcRenderer.invoke('window:isMaximized'),

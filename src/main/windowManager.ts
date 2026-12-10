@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, nativeTheme, shell } from 'electron';
 import { bindLoggerToWindow, captureRendererConsole } from './logger';
-import { logMemoryUse } from './memoryLog';
+import { isLowMemory, logMemoryUse } from './memoryLog';
 import { configDir } from './storageRoots';
 import { handleTrusted, isTrustedUrl, setTrustedRenderer } from './ipcSecurity';
 
@@ -188,6 +188,8 @@ export function createWindow(preloadPath: string, rendererUrl: string, indexPath
     mainWindowInstance?.minimize();
     return true;
   });
+
+  handleTrusted('system:isLowMemory', () => isLowMemory(process.getSystemMemoryInfo()));
 
   handleTrusted('window:toggleMaximize', () => {
     if (mainWindowInstance?.isMaximized()) {
