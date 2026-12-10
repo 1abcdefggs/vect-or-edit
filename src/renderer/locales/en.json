@@ -1610,7 +1610,7 @@
   "main_import_clash_detail": "The existing file is not overwritten. The copy can be saved as {newName}, or the original can be referenced; a referenced file can no longer be read once it is moved or renamed.",
   "main_import_clash_rename": "Save with a new name",
   "main_import_vectors_message": "The vectors of {name} cannot be copied into the workspace",
-  "main_import_vectors_detail": "{vectors} in the workspace belongs to other content, and it is not overwritten. The original can be referenced instead; it can no longer be read once the dictionary or its {vectors} is moved or renamed.",
+  "main_import_vectors_detail": "• Reason: in the workspace, the name {vectors} belongs to other content\n• The existing file is not overwritten\n• \"Reference the original\": the dictionary is read where it is\n• Note: it can no longer be read once the dictionary or {vectors} is moved or renamed",
   "main_dialog_import_dict": "Import Knowledge Base / Dictionary JSON",
   "main_error_import_encrypted": "Encrypted knowledge files need a password. Add them with Add instead.",
   "error_engine_search_unavailable": "Engine.search unavailable",

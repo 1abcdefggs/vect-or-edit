@@ -65,7 +65,7 @@ async function askVectorsClash(win: BrowserWindow, name: string, vectorsName: st
   const { response } = await dialog.showMessageBox(win, {
     type: 'warning',
     message: mainT('main_import_vectors_message').replace('{name}', name),
-    detail: mainT('main_import_vectors_detail').replace('{vectors}', vectorsName),
+    detail: mainT('main_import_vectors_detail').replace(/\{vectors\}/g, () => vectorsName),
     buttons: [mainT('main_import_mode_reference'), mainT('common_cancel')],
     defaultId: 0,
     cancelId: 1,

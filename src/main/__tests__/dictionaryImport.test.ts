@@ -125,6 +125,10 @@ describe('placeImportedFile with a v3 separate-vectors dictionary', () => {
     expect(warn).toHaveBeenCalled();
     expect(showMessageBox).toHaveBeenCalledTimes(2);
     expect(showMessageBox.mock.calls[0][1]).toMatchObject({ defaultId: 0, cancelId: 1 });
+    // Every placeholder is filled, also one that the text names twice
+    const { message, detail } = showMessageBox.mock.calls[0][1] as { message: string; detail: string };
+    expect(`${message} ${detail}`).not.toMatch(/\{\w+\}/);
+    expect(detail.split('kb_psy.safetensors')).toHaveLength(3);
   });
 
   it('copies the JSON alone when the vector file is missing, and nothing more for other shapes', async () => {
