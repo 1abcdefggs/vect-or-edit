@@ -1,3 +1,4 @@
+import { applySlotFilters } from './slotFilters.js';
 import { icons } from '../core/icons.js';
 import { readStorage } from '../core/storage.js';
 import { i18n, t } from '../core/i18n.js';
@@ -107,9 +108,7 @@ const selectedMetaFields = new Set((() => {
 
 export function reRenderWithCurrentResults() {
   if (lastRawResults && lastRawResults.length > 0) {
-    const minScore = getMinScore();
-    const filtered = lastRawResults.filter(r => (r.score || 0) >= minScore);
-    renderResults(filtered.length > 0 ? filtered : lastRawResults.slice(0, 1), false);
+    renderResults(applySlotFilters(lastRawResults, getMinScore()), false, lastRawResults);
   }
 }
 
@@ -287,9 +286,10 @@ function renderSingleCard(r, index, isPreliminary = false) {
     </div>`;
 }
 
-export function renderResults(results, isPreliminary = false) {
+/** candidates: the unfiltered list, kept so that lowering the threshold can bring items back */
+export function renderResults(results, isPreliminary = false, candidates = results) {
   currentResults = results || [];
-  if (!isPreliminary) lastRawResults = currentResults;
+  if (!isPreliminary) lastRawResults = candidates || [];
   renderMetaFieldChecks(currentResults);
 
   const resultsList = getResultsListEl();
@@ -297,7 +297,7 @@ export function renderResults(results, isPreliminary = false) {
 
   if (!results || results.length === 0) {
     setVectorIconActive(false);
-    const emptyKey = emptyStateKey();
+    const emptyKey = candidates?.length ? 'filter_none_above_threshold' : emptyStateKey();
     // Not ready, or no dictionary fits the model: say where to fix it, in one click
     const action = emptyKey === 'embed_not_ready_hint' || emptyKey === 'slots_all_excluded_hint'
       ? `<button type="button" class="empty-state__action" data-open-ai-settings>${t('btn_open_settings')}</button>`

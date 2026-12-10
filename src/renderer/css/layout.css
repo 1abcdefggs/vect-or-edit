@@ -26,6 +26,11 @@ body {
   overflow: visible;
 }
 
+/* While the settings page is open the menu lists must open in front of it (10000); a confirm dialog still covers them */
+body:has(#settingsModal[style*="flex"]):not(:has(> .modal-overlay:not([style*="display: none"]))) .app-header {
+  z-index: 10001;
+}
+
 /* Minimized header: only the settings gear and the minimize toggle stay visible */
 .app-header--minimized {
   height: 30px;

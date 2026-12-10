@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, nativeTheme, shell } from 'electron';
 import { bindLoggerToWindow, captureRendererConsole } from './logger';
-import { logMemoryUse } from './memoryLog';
+import { isLowMemory, logMemoryUse } from './memoryLog';
 import { configDir } from './storageRoots';
 import { handleTrusted, isTrustedUrl, setTrustedRenderer } from './ipcSecurity';
 
@@ -169,8 +169,9 @@ export function createWindow(preloadPath: string, rendererUrl: string, indexPath
     logMemoryUse(() => (mainWindowInstance && !mainWindowInstance.isDestroyed() ? mainWindowInstance.webContents.getOSProcessId() : null));
   });
 
-  mainWindowInstance.webContents.on('console-message', (_event, level, message, line, sourceId) => {
-    captureRendererConsole(level, message, sourceId, line);
+  // Electron passes one details object (level, message, lineNumber, sourceId); the positional arguments are deprecated
+  mainWindowInstance.webContents.on('console-message', (details) => {
+    captureRendererConsole(details.level, details.message, details.sourceId, details.lineNumber);
   });
 
   mainWindowInstance.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
@@ -187,6 +188,8 @@ export function createWindow(preloadPath: string, rendererUrl: string, indexPath
     mainWindowInstance?.minimize();
     return true;
   });
+
+  handleTrusted('system:isLowMemory', () => isLowMemory(process.getSystemMemoryInfo()));
 
   handleTrusted('window:toggleMaximize', () => {
     if (mainWindowInstance?.isMaximized()) {

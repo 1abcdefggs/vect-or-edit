@@ -48,9 +48,34 @@ export function openChatIn(placement) {
   setChatPlacement(placement);
   if (aiManager.getState().llm) {
     selectSidebarTab(getChatPlacement() === 'sidebar' ? 'chat' : 'collection');
+    // The chat may have been closed with its button while the AI stayed on: show it again
+    window.dispatchEvent(new CustomEvent('app:openLlmChat', { detail: {} }));
     return;
   }
   document.getElementById('btnEditorAiToggle')?.click();
+}
+
+/** True while the user can see the chat: the title-bar button closes it then, and opens it otherwise. */
+export function isChatShown() {
+  const dock = document.getElementById('editorLlmChatDock');
+  const { llm, llmConfigured } = aiManager.getState();
+  if (!dock || (!llm && llmConfigured)) return false;
+  if (getChatPlacement() === 'sidebar') {
+    const sidebar = document.getElementById('suggestionSidebar');
+    return document.body.classList.contains(BODY_CHAT_TAB) && !sidebar?.classList.contains('collapsed');
+  }
+  return dock.style.display !== 'none' && !dock.classList.contains('collapsed');
+}
+
+/** Hides the chat without switching the AI off. */
+export function hideChat() {
+  if (getChatPlacement() === 'sidebar') {
+    selectSidebarTab('collection');
+    return;
+  }
+  const dock = document.getElementById('editorLlmChatDock');
+  if (dock) dock.style.display = 'none';
+  layoutEditor();
 }
 
 function layoutEditor() {
@@ -79,7 +104,7 @@ export function selectSidebarTab(tab) {
 /** With the chat off, its tab shows a short note and a way to switch it on, instead of an empty pane. */
 function paintOffNotice() {
   if (!els) return;
-  els.off.hidden = aiManager.getState().llm;
+  els.off.hidden = aiManager.getState().llm || !aiManager.getState().llmConfigured;
 }
 
 function paintMoveButton() {
@@ -107,7 +132,9 @@ function applyPlacement() {
     home.parent.insertBefore(els.dock, home.next && home.next.parentNode === home.parent ? home.next : null);
   }
   paintMoveButton();
-  const on = aiManager.getState().llm;
+  // With no key the AI is off, but an open chat (the setup note) must stay in view after the move
+  const { llm, llmConfigured } = aiManager.getState();
+  const on = llm || (!llmConfigured && els.dock.style.display !== 'none');
   selectSidebarTab(inSidebar && on ? 'chat' : 'collection');
   if (inSidebar && on) expandSidebar();
   layoutEditor();
@@ -133,7 +160,11 @@ export function initChatPlacement() {
   lastLlmOn = aiManager.getState().llm;
 
   tabCollection.addEventListener('click', () => selectSidebarTab('collection'));
-  tabChat.addEventListener('click', () => selectSidebarTab('chat'));
+  tabChat.addEventListener('click', () => {
+    selectSidebarTab('chat');
+    // With no key nothing else opens the dock, so the tab would show an empty pane
+    if (!aiManager.getState().llmConfigured) window.dispatchEvent(new CustomEvent('app:openLlmChat', { detail: {} }));
+  });
   btnOn?.addEventListener('click', () => document.getElementById('btnEditorAiToggle')?.click());
   move?.addEventListener('click', () => setChatPlacement(otherChatPlacement(getChatPlacement())));
 

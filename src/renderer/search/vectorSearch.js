@@ -96,7 +96,7 @@ export function triggerSearchAndRender(query) {
           const response = await window.engineAPI.searchVector(vector, queryLimit);
           if (response?.success && Array.isArray(response.data) && response.data.length > 0) {
             const filtered = applySlotFilters(response.data, minScore);
-            renderResults(filtered.length >= 3 ? filtered : response.data.slice(0, queryLimit), false);
+            renderResults(filtered.length > 0 ? filtered : quickResults, false, response.data);
             return;
           }
         } catch (err) {
@@ -124,8 +124,10 @@ export function triggerSearchAndRender(query) {
         const response = await window.engineAPI.searchVector(vector, queryLimit);
         if (response?.success && Array.isArray(response.data) && response.data.length > 0) {
           const filtered = applySlotFilters(response.data, minScore);
-          const vectorResults = filtered.length >= 3 ? filtered : response.data.slice(0, Math.min(queryLimit, Math.max(3, filtered.length)));
-          renderResults(suggestion ? [suggestion, ...vectorResults] : vectorResults, false);
+          // Nothing at or above the threshold: show the text matches only, never weaker vector results
+          const shown = filtered.length > 0 ? filtered : quickResults;
+          const withSuggestion = (list) => (suggestion ? [suggestion, ...list] : list);
+          renderResults(withSuggestion(shown), false, withSuggestion(response.data));
           return;
         }
       }

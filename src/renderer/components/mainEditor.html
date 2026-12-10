@@ -103,14 +103,10 @@
     <div class="editor-header-right" style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
       <!-- Far Right: LLM Toggle Chip Button -->
       <button id="btnEditorAiToggle" class="ai-chip-pill ai-switch-pill" data-ui="edt:ai-toggle"
-        role="switch" aria-checked="false" data-i18n-title="tip_editor_ai_toggle">
+        aria-pressed="false" data-i18n-title="tip_editor_ai_toggle">
         <span class="material-symbols-outlined" style="font-size: var(--icon-text-size); color: var(--accent-color, #38bdf8); flex-shrink: 0;">smart_toy</span>
         <span class="ai-switch-pill__name" data-i18n="editor_ai_label">AI chat</span>
-        <span class="toggle-switch-group" aria-hidden="true">
-          <span class="toggle-switch-word" data-side="off" data-i18n="opt_toggle_off">OFF</span>
-          <span class="toggle-switch"><span class="toggle-switch__knob"></span></span>
-          <span class="toggle-switch-word" data-side="on">ON</span>
-        </span>
+        <span class="ai-chat-open-mark" aria-hidden="true"></span>
         <span id="editorAiStatusDot" style="color: var(--text-muted, #94a3b8); font-size: var(--fs-10); transition: color 0.3s ease;">●</span>
       </button>
 
@@ -182,7 +178,7 @@
   </div>
 
   <!-- Monaco Editor Bottom LLM Chat Dock (Intelligent Assistant & Text Generator) -->
-  <div id="editorLlmChatDock" data-ui="edt:llm-dock" class="editor-llm-chat-dock" style="display: flex;">
+  <div id="editorLlmChatDock" data-ui="edt:llm-dock" class="editor-llm-chat-dock" style="display: none;">
     <div class="llm-dock-header">
       <div class="llm-dock-title" data-i18n-title="tip_llm_dock">
         <span class="material-symbols-outlined llm-dock-icon">cloud</span>
@@ -198,12 +194,22 @@
         <button id="btnLlmClearChat" data-ui="edt:llm-clear-chat" class="llm-dock-btn" type="button" data-i18n-title="tip_llm_clear_chat">
           <span class="material-symbols-outlined" data-svg-icon="plus" aria-hidden="true"></span>
         </button>
+        <!-- Text of the chat: same choices as the editor toolbar, stored on their own (ui/ai/chatFont.js) -->
+        <span class="llm-font-controls">
+          <select id="llmFontFamilySelect" class="editor-toolbar-select editor-toolbar-select--flat" data-option-style="font-family" data-i18n-title="tip_llm_font_family">
+            <option value="" data-i18n="font_default_short">Default</option>
+            <option value="'Source Serif 4', 'Noto Serif JP', Georgia, 'Times New Roman', serif" data-i18n="font_serif_short">Serif 4</option>
+            <option value="'Source Sans 3', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" data-i18n="font_sans_short">Sans 3</option>
+            <option value="'Source Code Pro', 'Cascadia Code', Consolas, Monaco, monospace" data-i18n="font_mono_short">Code Pro</option>
+          </select>
+          <select id="llmFontSizeSelect" class="editor-toolbar-select editor-toolbar-select--flat" data-option-style="font-size" data-i18n-title="tip_llm_font_size"></select>
+        </span>
         <button id="btnLlmExportChat" data-ui="edt:llm-export-chat" class="llm-dock-btn" type="button" data-i18n-title="tip_llm_export_chat">
           <span class="material-symbols-outlined" data-svg-icon="save"></span>
         </button>
         <!-- Moves the chat between its two places (below the editor, right sidebar); writes the same value as the settings row -->
         <button id="btnLlmMove" data-ui="edt:llm-move" class="llm-dock-btn" type="button" data-i18n-title="tip_llm_move_to_sidebar"></button>
-        <!-- The same switch as the title-bar AI button and the settings row: switching off closes this area -->
+        <!-- The AI chat on/off switch (same value as the settings row): switching off closes this area. The title-bar button only opens and closes it -->
         <button id="btnLlmDockSwitch" data-ui="edt:llm-switch" class="ai-chip-pill ai-switch-pill llm-dock-switch" type="button"
           role="switch" aria-checked="true" data-i18n-title="tip_llm_dock_switch">
           <span class="toggle-switch-group" aria-hidden="true">
@@ -226,22 +232,22 @@
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;">
         <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
           <span class="material-symbols-outlined" style="font-size: var(--icon-text-size); color: var(--accent-color, #38bdf8);" data-i18n-title="setup_ai_key_label">vpn_key</span>
-          <span style="font-size: var(--fs-12); font-weight: 600; color: var(--text-main);" data-i18n="llm_key_input_label">API Key:</span>
-          <select id="selLlmQuickProvider" class="toolbar-select" style="font-size: var(--fs-12); height: 26px; padding: 0 4px;" data-i18n-title="tip_llm_provider">
+          <span style="font-weight: 600; color: var(--text-main);" data-i18n="llm_key_input_label">API Key:</span>
+          <select id="selLlmQuickProvider" class="toolbar-select" style="padding: 0 4px;" data-i18n-title="tip_llm_provider">
             <option value="gemini">Gemini</option>
             <option value="openai">OpenAI</option>
             <option value="claude">Anthropic Claude</option>
           </select>
         </div>
-        <div class="api-key-input-container" style="flex: 1; display: flex; align-items: center; background: rgba(0, 0, 0, 0.4); border: var(--border-width) solid var(--border-color); border-radius: 6px; padding: 0 4px 0 8px; height: 28px;">
+        <div class="api-key-input-container" style="flex: 1; display: flex; align-items: center; background: var(--bg-primary); border: var(--border-width) solid var(--border-color); border-radius: 6px; padding: 0 4px 0 8px;">
           <input type="password" id="llmQuickApiKeyInput" data-i18n-placeholder="llm_quick_key_placeholder" placeholder="Enter API Key (AIzaSy... / sk-...)" autocomplete="off" spellcheck="false"
-            style="flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--text-main); font-family: var(--font-mono, monospace); font-size: var(--fs-12); letter-spacing: 0.5px; height: 100%;" data-i18n-title="tip_api_key_input">
+            style="flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--text-main); font-family: var(--font-mono, monospace); letter-spacing: 0.5px; height: 100%;" data-i18n-title="tip_api_key_input">
           <button type="button" id="btnToggleQuickKeyVisibility" class="toolbar-btn"
-            style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: transparent; border: none; cursor: pointer; color: var(--text-muted); padding: 0;" data-i18n-title="tip_toggle_key_visibility">
+            style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: transparent; border: none; cursor: pointer; color: var(--text-main); padding: 0;" data-i18n-title="tip_toggle_key_visibility">
             <span class="material-symbols-outlined" style="font-size: var(--icon-text-size);">visibility_off</span>
           </button>
         </div>
-        <button id="btnSaveQuickApiKey" class="llm-action-btn" style="background: var(--accent-color, #38bdf8); color: var(--text-on-accent, #ffffff); border: none; height: 28px; padding: 0 12px; font-weight: 700; font-family: inherit; flex-shrink: 0; cursor: pointer;" data-i18n-title="tip_llm_save_key" data-i18n="common_save">Save</button>
+        <button id="btnSaveQuickApiKey" class="llm-action-btn" style="background: var(--accent-color, #38bdf8); color: var(--text-on-accent, #ffffff); border: none; padding: 0 12px; font-weight: 700; font-family: inherit; flex-shrink: 0; cursor: pointer;" data-i18n-title="tip_llm_save_key" data-i18n="common_save">Save</button>
       </div>
     </div>
 
@@ -254,6 +260,7 @@
     <div id="llmChatStatus" class="llm-chat-status" style="display: none; padding: 8px 12px; background: rgba(255, 165, 0, 0.1); border-left: 2px solid var(--warning-color, #ffa500); font-size: var(--fs-12); color: var(--text-muted); margin: 0 8px 8px;">
       <span class="material-symbols-outlined" style="font-size: var(--icon-text-size); vertical-align: middle; margin-right: 4px;">warning</span>
       <span id="llmChatStatusText" data-i18n="llm_setup_required">LLM provider or API key not configured. Click API Key to set up.</span>
+      <button id="btnLlmStatusSettings" class="llm-action-btn" type="button" data-i18n="btn_open_settings" data-i18n-title="tip_llm_status_settings">Open Settings</button>
     </div>
     <div class="llm-chat-input-bar">
       <textarea id="llmChatInput" class="llm-chat-input" rows="1" placeholder="Ask LLM or command rewrite (Shift+Enter for newline, Enter to send)..." data-i18n-placeholder="llm_chat_placeholder" data-i18n-title="tip_llm_chat_input"></textarea>

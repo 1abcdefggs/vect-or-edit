@@ -23,6 +23,7 @@ import { initLampNavigation } from './ui/layout/lampNavigation.js';
 import { initTopBarRenderer, bindTopLevelUIEvents } from './ui/layout/topBarRenderer.js';
 import { initAiControls } from './ui/ai/aiToolbarController.js';
 import { initChatPlacement } from './ui/ai/chatPlacement.js';
+import { initChatFont } from './ui/ai/chatFont.js';
 import { initSystemConsole } from './ui/console/systemConsoleManager.js';
 import { initJumpContextMenu } from './ui/settings/jumpContextMenu.js';
 import { initTextContextMenu } from './ui/components/textContextMenu.js';
@@ -195,6 +196,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initVectorSearch();
   initAiControls();
   initChatPlacement();
+  initChatFont();
   initZoomControls();
   initSystemConsole();
   // The text menus first: a text field gets Cut/Copy/Paste, not the settings jump

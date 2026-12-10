@@ -36,6 +36,13 @@ export function formatMemoryLine(when: string, processes: ProcessMemory[], windo
   ].join(', ');
 }
 
+/** Below this much free commit (kilobytes) a model load is likely to have failed for lack of memory; it failed at 1 GB */
+const LOW_MEMORY_KB = 1.5 * 1024 * 1024;
+
+export function isLowMemory(system: SystemMemory): boolean {
+  return (system.swapFree ?? system.free) < LOW_MEMORY_KB;
+}
+
 /** Logs now and once more after the model had time to load. `windowPid` returns null when the window is gone */
 export function logMemoryUse(windowPid: () => number | null): void {
   const write = (when: string) => {

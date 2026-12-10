@@ -144,6 +144,8 @@
 }
 
 .editor-tabs-list {
+  /* The list scrolls sideways (inline overflow-x); without this a 1px overflow adds a vertical scrollbar at its right end */
+  overflow-y: hidden;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -311,22 +313,67 @@
   display: flex;
   flex-direction: column;
   background: var(--bg-card, #0f172a);
-  border-top: var(--border-width) solid var(--border-color);
-  border-bottom: var(--border-width) solid var(--border-color);
-  height: var(--llm-dock-height, 220px);
+  /* Accent frame and a tinted header: the chat area must read as its own panel next to the editor */
+  border: 2px solid var(--accent-color, #38bdf8);
+  height: var(--llm-dock-height, 60vh);
   min-height: 140px;
   max-height: 70vh;
   overflow: hidden;
   position: relative;
   z-index: 10;
-  animation: slideUpChat 0.15s ease-out;
+  animation: slideUpChat 0.3s ease-out;
+  /* The same corner as the editor and the sidebar */
+  border-radius: var(--radius-md);
+  /* A small gap, so the rounded chat does not stick to the editor above */
+  margin-top: var(--spacing-xs);
   /* The header answers to the width of the dock, not of the window (the dock can sit in a narrow column) */
   container: llm-dock / inline-size;
 }
 
 @keyframes slideUpChat {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  /* Grows upward from the bottom edge; the editor gives way as it grows */
+  from { height: 0; min-height: 0; }
+}
+
+/* No key yet: only what cannot be used is dimmed; the key row is tinted and the note sits in the middle */
+.llm-chat-input:disabled,
+.llm-send-btn:disabled {
+  opacity: 0.5;
+}
+
+.editor-llm-chat-dock.llm-needs-setup .llm-quick-api-banner {
+  background: color-mix(in srgb, var(--accent-color, #38bdf8) 16%, var(--header-bg, var(--bg-secondary)));
+}
+
+/* The header and the open key row read as one block, with no line between them */
+.llm-dock-header:has(~ .llm-quick-api-banner:not([style*="display: none"])) {
+  border-bottom: none;
+}
+
+.editor-llm-chat-dock.llm-needs-setup .llm-chat-messages {
+  display: none;
+}
+
+.editor-llm-chat-dock.llm-needs-setup .llm-chat-status {
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  /* Beats the inline look of the small warning band */
+  background: transparent !important;
+  border-left: none !important;
+  color: var(--text-main) !important;
+  font-size: var(--fs-14) !important;
+}
+
+.editor-llm-chat-dock.llm-needs-setup #btnLlmStatusSettings {
+  height: 36px;
+  padding: 0 20px;
+  background: var(--accent-color, #38bdf8);
+  color: var(--text-on-accent, #ffffff);
+  font-weight: 700;
 }
 
 /* Header of the chat area.
@@ -597,7 +644,8 @@
   flex: 1 1 0;
   min-width: 0;
   resize: none;
-  height: 32px;
+  /* Follows the chosen font size, so one line never needs a scrollbar */
+  height: max(32px, calc(1.4em + 12px + 2 * var(--border-width)));
   padding: 6px 10px;
   font-size: var(--fs-12);
   border-radius: 6px;
@@ -607,6 +655,12 @@
   outline: none;
   font-family: inherit;
   line-height: 1.4;
+}
+
+/* A long placeholder stays on one line instead of wrapping into a scroll area */
+.llm-chat-input:placeholder-shown {
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .llm-chat-input:focus {
@@ -661,6 +715,10 @@
 
 /* Monaco Editor Bottom LLM Chat Dock Collapsed state */
 /* Only the header bar stays: its height follows the buttons, so the switch and the gear stay reachable */
+.editor-llm-chat-dock > .llm-dock-header {
+  background: color-mix(in srgb, var(--accent-color, #38bdf8) 12%, var(--bg-card, #0f172a));
+}
+
 .editor-llm-chat-dock.collapsed {
   height: auto !important;
   min-height: 0 !important;
@@ -708,4 +766,84 @@
   text-decoration-color: var(--same-word-underline-color);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
+}
+
+.ai-chat-open-mark {
+  display: inline-flex;
+  align-items: center;
+}
+
+#btnEditorAiToggle[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent-color, #38bdf8) 22%, transparent);
+  border-color: var(--accent-color, #38bdf8);
+}
+
+/* Light themes: a bright accent leaves the Send label hard to read, so the fill is darkened and the label is white */
+:root.light-theme .llm-send-btn:not(.is-stop) {
+  background: color-mix(in srgb, var(--accent-color, #0969da) 78%, #000);
+  color: #ffffff;
+}
+
+.llm-font-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Chosen in the dock header (ui/ai/chatFont.js); unset keeps the look above */
+.llm-msg-user,
+.llm-msg-ai,
+.llm-chat-input {
+  font-family: var(--llm-font-family, inherit);
+  font-size: var(--llm-font-size, var(--fs-12));
+}
+
+@container llm-dock (max-width: 640px) {
+  .llm-font-controls {
+    display: none;
+  }
+}
+
+/* One text size and one control height inside the chat (the conversation and the input follow the chosen chat font) */
+.editor-llm-chat-dock :is(.llm-dock-title, .llm-dock-title span:not(.material-symbols-outlined), .llm-dock-header button, .llm-dock-header select, .llm-quick-api-banner span:not(.material-symbols-outlined), .llm-quick-api-banner select, .llm-quick-api-banner input, .llm-action-btn, .llm-send-btn, #llmChatDestination) {
+  font-size: var(--fs-13);
+}
+
+.editor-llm-chat-dock :is(.llm-quick-api-banner select, .api-key-input-container, #btnSaveQuickApiKey) {
+  height: 32px;
+}
+
+.editor-llm-chat-dock .material-symbols-outlined:not(.gear-btn .material-symbols-outlined) {
+  font-size: var(--fs-18) !important;
+}
+
+.editor-llm-chat-dock #llmQuickApiKeyInput::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+/* The gear colour is too pale on the light chat header: darken it there only */
+.light-theme .editor-llm-chat-dock .gear-btn .material-symbols-outlined {
+  color: color-mix(in srgb, var(--settings-key-fg) 72%, #000000);
+}
+
+/* A narrow chat (the right sidebar): the header and the key row wrap instead of being cut off */
+@container llm-dock (max-width: 520px) {
+  .llm-dock-header {
+    flex-wrap: wrap;
+  }
+
+  #btnLlmModel {
+    flex-shrink: 0;
+  }
+
+  .llm-quick-api-banner > div {
+    flex-wrap: wrap;
+  }
+
+  .llm-quick-api-banner .api-key-input-container {
+    /* Beats the inline flex of the container */
+    flex: 1 1 200px !important;
+    min-width: 0;
+  }
 }
