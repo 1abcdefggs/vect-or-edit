@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.157] - 2026-12-10
+
+### Fixed
+
+- Build tools: minimatch used by the installer builder is updated from 11.0.1 to 11.0.10 (Dependabot alerts 115 and 125, and advisory GHSA-3924-r96c-gp9w).
+
 ## [0.3.156] - 2026-12-10
 
 ### Fixed
