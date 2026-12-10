@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.155] - 2026-12-10
+
+### Fixed
+
+- Settings: the icon in the common settings note uses the type scale token instead of a literal 18px font size, so the type scale check passes.
+
 ## [0.3.154] - 2026-12-10
 
 ### Added
