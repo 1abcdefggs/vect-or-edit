@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.161] - 2026-12-10
+
+### Changed
+
+- The "add knowledge base" dialog opens in the workspace knowledge folder when it exists.
+
+### Fixed
+
+- Log: the harmless ResizeObserver loop notice is no longer recorded as an error.
+- Read renderer console messages without the deprecated Electron arguments.
+- Settings: extra room at the bottom so the back-to-top button can be scrolled clear of the last rows.
+
 ## [0.3.160] - 2026-12-10
 
 ### Added

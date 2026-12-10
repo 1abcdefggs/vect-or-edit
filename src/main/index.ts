@@ -14,7 +14,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
 
-import { applyStorageRoots, finishPendingDataCopy, retakeLockAfterCopy, prepareTempDir, guidelinesDir } from './storageRoots';
+import { applyStorageRoots, finishPendingDataCopy, retakeLockAfterCopy, prepareTempDir, guidelinesDir, knowledgeDir } from './storageRoots';
 import { initLogger, exportLogBacklog } from './logger';
 import { appendToCurrentSession, saveSnapshot, listSessions, readSession, pruneOldSessions } from './logStore';
 import { initRustEngine, getEngine, getVault, isRustBinaryLoaded } from './engine/rustEngine';
@@ -427,8 +427,12 @@ if (!gotTheLock) {
         const filePathsToProcess: string[] = [];
 
         if (!targetPath) {
+          // Start in the current workspace's knowledge folder; undefined when it does not exist yet
+          const ws = await getDefaultWorkspace();
+          const kbFolder = ws.success && ws.path ? knowledgeDir(ws.path) : '';
           const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
             title: mainT('main_dialog_add_slot'),
+            defaultPath: kbFolder && fs.existsSync(kbFolder) ? kbFolder : undefined,
             filters: [
               { name: 'Knowledge Base Files', extensions: ['json', 'venc'] },
               { name: 'Encrypted Knowledge Base (.venc)', extensions: ['venc'] },

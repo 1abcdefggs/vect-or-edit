@@ -852,6 +852,8 @@
 .settings-to-top[hidden] { display: none; }
 .settings-to-top:hover { background: var(--hover-bg); }
 .settings-to-top:focus-visible { outline: 2px solid var(--sel-edge); outline-offset: 2px; }
+/* The button floats over the bottom of the scroll area: extra bottom room lets the last rows (e.g. the guideline folder) scroll clear of it */
+.settings-modal-body:has(.settings-to-top-anchor) { padding-bottom: 64px; }
 
 /* A label with a gear: the gear takes the settings-gear colour, so it matches the gears that open these settings */
 .setting-label--icon { display: flex; align-items: center; gap: 6px; }

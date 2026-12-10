@@ -72,13 +72,17 @@ export function initLogger() {
   };
 }
 
-// Electron console-message levels: 0 verbose, 1 info, 2 warning, 3 error
-const RENDERER_LEVELS = ['INFO', 'INFO', 'WARN', 'ERROR'];
+// Electron console-message levels (details.level): 'debug' | 'info' | 'warning' | 'error'
+const RENDERER_LEVELS: Record<string, string> = { info: 'INFO', warning: 'WARN', error: 'ERROR' };
+
+// Browser-internal noise that is not an app error; skipped before it reaches the terminal or the log panel
+const IGNORED_RENDERER_MESSAGE_PREFIXES = ['ResizeObserver loop'];
 
 // Renderer console output goes to the terminal and to the log panel under its own source and level.
-// Verbose (console.debug) output is skipped, so chatty debug loops do not fill the buffer or cost an IPC each.
-export function captureRendererConsole(level: number, message: string, sourceId: string, line: number) {
-  if (level === 0) return;
+// Debug (console.debug) output is skipped, so chatty debug loops do not fill the buffer or cost an IPC each.
+export function captureRendererConsole(level: string, message: string, sourceId: string, line: number) {
+  if (IGNORED_RENDERER_MESSAGE_PREFIXES.some((prefix) => message.startsWith(prefix))) return;
+  if (level === 'debug') return;
   const logLevel = RENDERER_LEVELS[level] ?? 'INFO';
   originalConsoleLog(`[Renderer Console - ${logLevel}] ${message} (${sourceId}:${line})`);
   captureLog(logLevel, [message], 'Renderer');
