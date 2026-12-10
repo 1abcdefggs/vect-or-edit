@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.159] - 2026-12-10
+
+### Fixed
+
+- Development: when `node_modules` is a link to another checkout (as in a git worktree), the dev server no longer answers 403 for the onnxruntime wasm, so the embedding model can start.
+
 ## [0.3.158] - 2026-12-10
 
 ### Added

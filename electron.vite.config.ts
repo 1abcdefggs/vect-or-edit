@@ -1,7 +1,7 @@
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
-import { loadEnv, normalizePath } from 'vite';
+import { loadEnv, normalizePath, searchForWorkspaceRoot } from 'vite';
 import { resolve, dirname } from 'path';
-import { existsSync, readFileSync, statSync } from 'fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'fs';
 
 // Versions shown in About, read from the installed packages at build time (their package.json is not importable at run time)
 const packageVersion = (name: string) =>
@@ -76,6 +76,13 @@ export default defineConfig(({ mode }) => ({
       extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json']
     },
     plugins: [resolveTsForJsImports],
+    // In a git worktree node_modules can be a link to another checkout. The dev server checks the real path, so without
+    // this entry it answers 403 for the onnxruntime wasm and the embedding model cannot start
+    server: {
+      fs: {
+        allow: [searchForWorkspaceRoot(__dirname), realpathSync(resolve(__dirname, 'node_modules'))]
+      }
+    },
     define: {
       __COMPONENT_VERSIONS__: JSON.stringify({
         monaco: packageVersion('monaco-editor'),
