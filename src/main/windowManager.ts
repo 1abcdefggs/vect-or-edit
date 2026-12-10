@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, nativeTheme, shell } from 'electron';
 import { bindLoggerToWindow, captureRendererConsole } from './logger';
+import { logMemoryUse } from './memoryLog';
 import { configDir } from './storageRoots';
 import { handleTrusted, isTrustedUrl, setTrustedRenderer } from './ipcSecurity';
 
@@ -165,6 +166,7 @@ export function createWindow(preloadPath: string, rendererUrl: string, indexPath
     if (!app.isPackaged) {
       mainWindowInstance?.webContents.openDevTools({ mode: 'detach' });
     }
+    logMemoryUse(() => (mainWindowInstance && !mainWindowInstance.isDestroyed() ? mainWindowInstance.webContents.getOSProcessId() : null));
   });
 
   mainWindowInstance.webContents.on('console-message', (_event, level, message, line, sourceId) => {
