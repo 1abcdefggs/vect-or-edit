@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.160] - 2026-12-10
+
+### Added
+
+- Log: one line with the memory the app uses and the free system memory, when the page has loaded and 30 seconds later.
+
 ## [0.3.159] - 2026-12-10
 
 ### Fixed
