@@ -44,28 +44,28 @@ function withOffsets(buf: Buffer, offsets: number[]): Buffer {
   return Buffer.concat([l, h, buf.subarray(8 + len)]);
 }
 
-const lexicon = { '@context': { '@language': 'ja' }, '@id': 'test', '@type': 'lime:Lexicon', label: 'Test', language: 'ja', email: 'a@example.org', license: 'https://creativecommons.org/licenses/by/4.0/', version: '1.2.0' };
+const lexicon = { '@context': { '@language': 'en' }, '@id': 'test', '@type': 'lime:Lexicon', label: 'Test', language: 'en', email: 'a@example.org', license: 'https://creativecommons.org/licenses/by/4.0/', version: '1.2.0' };
 
-/** Two concepts; the first has a Japanese and an English definition, members link it to a form with a reading */
+/** Two concepts; the first has a French and an English definition, members link it to a form with a reading */
 function v3Concepts(embeddings: (i: number) => any[]) {
   return [
     {
-      id: 'test:c1', notations: [{ scheme: 'legacy-id', value: 'x1' }, { scheme: 'ICD-10', value: 'F32' }], depth: 0, review: 'reviewed', facet: 'F.concept',
+      id: 'test:c1', notations: [{ scheme: 'legacy-id', value: 'x1' }, { scheme: 'catalog', value: 'A1' }], depth: 0, review: 'reviewed', facet: 'F.concept',
       labels: [
-        { kind: 'pref', lang: 'en', text: 'depression', provenance: { source: 'src1' } },
-        { kind: 'pref', lang: 'ja', text: 'うつ病' },
-        { kind: 'alt', lang: 'ja', text: '抑うつ' },
-        { kind: 'hidden', lang: 'ja', text: 'うつ' }
+        { kind: 'pref', lang: 'fr', text: 'apple (fr)', provenance: { source: 'src1' } },
+        { kind: 'pref', lang: 'en', text: 'apple' },
+        { kind: 'alt', lang: 'en', text: 'eating apple' },
+        { kind: 'hidden', lang: 'en', text: 'aple' }
       ],
-      definition: [{ gloss: 'A mood disorder.', language: 'en' }, { gloss: '気分の障害', language: 'ja', sourceSense: 'test:c1-s1' }],
+      definition: [{ gloss: 'A fruit (fr).', language: 'fr' }, { gloss: 'A round fruit.', language: 'en', sourceSense: 'test:c1-s1' }],
       members: ['f1'],
-      senses: [{ id: 'test:c1-s1', example: [{ value: '例文', language: 'ja' }] }],
+      senses: [{ id: 'test:c1-s1', example: [{ value: 'An example.', language: 'en' }] }],
       embeddings: embeddings(0)
     },
     {
       id: 'test:c2', notations: [], depth: 1, review: 'unreviewed',
-      labels: [{ kind: 'pref', lang: 'ja', text: '不眠' }],
-      definition: [{ gloss: 'Sleeplessness.', language: 'en' }],
+      labels: [{ kind: 'pref', lang: 'en', text: 'banana' }],
+      definition: [{ gloss: 'A long fruit (fr).', language: 'fr' }],
       senses: [{ id: 'test:c2-s1' }],
       embeddings: embeddings(1)
     }
@@ -73,14 +73,14 @@ function v3Concepts(embeddings: (i: number) => any[]) {
 }
 
 const v3Forms = [
-  { id: 'f1', writtenForm: 'うつ病', reading: [{ value: 'うつびょう' }], senses: ['test:c1-s1'] },
+  { id: 'f1', writtenForm: 'apple', reading: [{ value: 'AP-uhl' }], senses: ['test:c1-s1'] },
   // Linked by sense only (no members on c2)
-  { id: 'f2', writtenForm: '不眠', reading: [{ value: 'ふみん' }], senses: ['test:c2-s1'] }
+  { id: 'f2', writtenForm: 'banana', reading: [{ value: 'buh-NA-nuh' }], senses: ['test:c2-s1'] }
 ];
 
 function v3Inline() {
   return {
-    kind: 'knowledge', schemaVersion: '3.0', domain: 'psy', lexicon, knowledgeVersion: '1.2.0', generatorVersion: '0.3.17',
+    kind: 'knowledge', schemaVersion: '3.0', domain: 'fruit', lexicon, knowledgeVersion: '1.2.0', generatorVersion: '0.3.17',
     embedding: { model: 'Xenova/multilingual-e5-small', spaceId: 'F.embedding.e5small', dimension: 2 },
     forms: v3Forms,
     concepts: v3Concepts((i) => [
@@ -92,7 +92,7 @@ function v3Inline() {
 
 function v3Separate(rows: [number, number] = [1, 0]) {
   return {
-    kind: 'knowledge', schemaVersion: '3.0-separate-vectors', domain: 'psy', lexicon,
+    kind: 'knowledge', schemaVersion: '3.0-separate-vectors', domain: 'fruit', lexicon,
     embeddingProfiles: [{ profileId: 'e5', facet: 'F.embedding.e5small', model: 'Xenova/multilingual-e5-small', spaceId: 'F.embedding.e5small', dimension: 2, tensorKey: 'embeddings' }],
     forms: v3Forms,
     concepts: v3Concepts((i) => [{ profileId: 'e5', rowIndex: rows[i] }])
@@ -100,8 +100,8 @@ function v3Separate(rows: [number, number] = [1, 0]) {
 }
 
 const expectedC1 = {
-  id: 'test:c1', name: 'うつ病', reading: 'うつびょう', definition: '気分の障害', code: 'ICD-10: F32',
-  synonyms: ['抑うつ'], category: '', facet: 'F.concept', embeddingFacet: 'F.embedding.e5small'
+  id: 'test:c1', name: 'apple', reading: 'AP-uhl', definition: 'A round fruit.', code: 'catalog: A1',
+  synonyms: ['eating apple'], category: '', facet: 'F.concept', embeddingFacet: 'F.embedding.e5small'
 };
 
 describe('normalizeKbPayload', () => {
@@ -116,14 +116,14 @@ describe('normalizeKbPayload', () => {
   it('reads v2 concepts as before (definition and reading from the first sense)', () => {
     const v2 = {
       schemaVersion: '2.0',
-      forms: [{ id: 'f', writtenForm: 'x', reading: [{ value: 'えっくす' }], senses: ['s1'] }],
+      forms: [{ id: 'f', writtenForm: 'x', reading: [{ value: 'ex' }], senses: ['s1'] }],
       concepts: [
         { id: 'c1', category: 'cat', labels: [{ kind: 'pref', text: 'X', provenance: { p: 1 } }, { kind: 'alt', text: 'Y' }], notations: [{ scheme: 'S', value: '1' }], senses: [{ id: 's1', definition: 'def' }], embeddings: [{ facet: 'F.embedding.a', vector: [1, 2] }] },
         { id: 'c2', labels: [], senses: [], embeddings: [] }
       ]
     };
     expect(km.normalizeKbPayload(v2)).toEqual({
-      items: [{ id: 'c1', name: 'X', reading: 'えっくす', definition: 'def', code: 'S: 1', synonyms: ['Y'], category: 'cat', facet: 'F.concept', embeddingFacet: 'F.embedding.a', provenance: { p: 1 }, vector: [1, 2] }],
+      items: [{ id: 'c1', name: 'X', reading: 'ex', definition: 'def', code: 'S: 1', synonyms: ['Y'], category: 'cat', facet: 'F.concept', embeddingFacet: 'F.embedding.a', provenance: { p: 1 }, vector: [1, 2] }],
       format: 'concepts', skipped: 1, textOnly: false
     });
   });
@@ -142,7 +142,7 @@ describe('normalizeKbPayload', () => {
     expect(n.skipped).toBe(0);
     expect(n.items).toEqual([
       { ...expectedC1, vector: [1, 0] },
-      { id: 'test:c2', name: '不眠', reading: 'ふみん', definition: 'Sleeplessness.', code: '', synonyms: [], category: '', facet: 'F.concept', embeddingFacet: 'F.embedding.e5small', vector: [0, 1] }
+      { id: 'test:c2', name: 'banana', reading: 'buh-NA-nuh', definition: 'A long fruit (fr).', code: '', synonyms: [], category: '', facet: 'F.concept', embeddingFacet: 'F.embedding.e5small', vector: [0, 1] }
     ]);
   });
 
@@ -150,15 +150,15 @@ describe('normalizeKbPayload', () => {
     const p = v3Inline();
     p.lexicon = { ...lexicon, language: 'de' };
     const n = km.normalizeKbPayload(p);
-    expect(n.items[0].name).toBe('depression');
-    expect(n.items[0].definition).toBe('A mood disorder.');
+    expect(n.items[0].name).toBe('apple (fr)');
+    expect(n.items[0].definition).toBe('A fruit (fr).');
     expect(n.items[0].provenance).toEqual({ source: 'src1' });
   });
 
-  it('matches the primary language subtag (ja-JP lexicon, ja definition)', () => {
+  it('matches the primary language subtag (en-GB lexicon, en definition)', () => {
     const p = v3Inline();
-    p.lexicon = { ...lexicon, language: 'ja-JP' };
-    expect(km.normalizeKbPayload(p).items[0].definition).toBe('気分の障害');
+    p.lexicon = { ...lexicon, language: 'en-GB' };
+    expect(km.normalizeKbPayload(p).items[0].definition).toBe('A round fruit.');
   });
 
   it('still accepts the draft schemaVersion values', () => {
@@ -200,13 +200,13 @@ describe('normalizeKbPayload', () => {
     const n = km.normalizeKbPayload(v3Separate());
     expect(n.format).toBe('v3-separate');
     expect(n.textOnly).toBe(true);
-    expect(n.items.map((i) => i.definition)).toEqual(['気分の障害', 'Sleeplessness.']);
+    expect(n.items.map((i) => i.definition)).toEqual(['A round fruit.', 'A long fruit (fr).']);
     expect(n.items.every((i) => !('vector' in i))).toBe(true);
   });
 });
 
 describe('readSlotInfoHeader', () => {
-  const base = { domain: 'psy', fidelity_score: null, is_sanitized: null };
+  const base = { domain: 'fruit', fidelity_score: null, is_sanitized: null };
   it('keeps the top-level fields of v2 and older files', () => {
     expect(km.readSlotInfoHeader({ domain: 'd', version: '0.3.0', dimension: 384, metric: 'cosine', is_sanitized: true, entities: [] })).toEqual({
       domain: 'd', version: '0.3.0', dimension: 384, metric: 'cosine', fidelity_score: null, is_sanitized: true, schemaVersion: null
@@ -269,7 +269,7 @@ describe('loading knowledge files from disk', () => {
   it('resolves separate vectors from kb_<domain>.safetensors next to the JSON', async () => {
     // The JSON name differs from the domain: the matrix file is found by the domain
     const json = writeJson('copied name.json', v3Separate([1, 0]));
-    fs.writeFileSync(path.join(dir, 'kb_psy.safetensors'), safetensors({ embeddings: { rows: [[0, 1], [1, 0]] } }));
+    fs.writeFileSync(path.join(dir, 'kb_fruit.safetensors'), safetensors({ embeddings: { rows: [[0, 1], [1, 0]] } }));
     const { normalized, vectorProfileId } = await km.loadKnowledgeJson(json);
     expect(vectorProfileId).toBe('e5');
     expect(normalized.textOnly).toBe(false);
@@ -287,8 +287,8 @@ describe('loading knowledge files from disk', () => {
     ['a row index is out of range', { embeddings: { rows: [[1, 0], [0, 1]] } }, [0, 2] as [number, number]],
     ['a row is used twice', { embeddings: { rows: [[1, 0], [0, 1]] } }, [1, 1] as [number, number]]
   ])('loads text-only with a warning when %s', async (_label, tensors, rows) => {
-    const json = writeJson('kb_psy.json', v3Separate(rows));
-    if (tensors) fs.writeFileSync(path.join(dir, 'kb_psy.safetensors'), safetensors(tensors as any));
+    const json = writeJson('kb_fruit.json', v3Separate(rows));
+    if (tensors) fs.writeFileSync(path.join(dir, 'kb_fruit.safetensors'), safetensors(tensors as any));
     const { normalized, vectorProfileId } = await km.loadKnowledgeJson(json);
     expect(vectorProfileId).toBeUndefined();
     expect(normalized.textOnly).toBe(true);
@@ -297,8 +297,8 @@ describe('loading knowledge files from disk', () => {
   });
 
   it('loads text-only when the tensor data offsets start before the data', async () => {
-    const json = writeJson('kb_psy.json', v3Separate());
-    fs.writeFileSync(path.join(dir, 'kb_psy.safetensors'), withOffsets(safetensors({ embeddings: { rows: [[1, 0], [0, 1]] } }), [-4, 12]));
+    const json = writeJson('kb_fruit.json', v3Separate());
+    fs.writeFileSync(path.join(dir, 'kb_fruit.safetensors'), withOffsets(safetensors({ embeddings: { rows: [[1, 0], [0, 1]] } }), [-4, 12]));
     const { normalized, vectorProfileId } = await km.loadKnowledgeJson(json);
     expect(vectorProfileId).toBeUndefined();
     expect(normalized.textOnly).toBe(true);
@@ -306,17 +306,17 @@ describe('loading knowledge files from disk', () => {
   });
 
   it('loads text-only when the safetensors file is damaged', async () => {
-    const json = writeJson('kb_psy.json', v3Separate());
-    fs.writeFileSync(path.join(dir, 'kb_psy.safetensors'), Buffer.from([255, 255, 255, 255, 255, 255, 255, 0, 1, 2]));
+    const json = writeJson('kb_fruit.json', v3Separate());
+    fs.writeFileSync(path.join(dir, 'kb_fruit.safetensors'), Buffer.from([255, 255, 255, 255, 255, 255, 255, 0, 1, 2]));
     const { normalized } = await km.loadKnowledgeJson(json);
     expect(normalized.textOnly).toBe(true);
     expect(warn).toHaveBeenCalled();
   });
 
   it('builds the index from v3 separate vectors and takes the space and version from the profile and lexicon', async () => {
-    const json = writeJson('kb_psy.json', v3Separate([0, 1]));
-    fs.writeFileSync(path.join(dir, 'kb_psy.safetensors'), safetensors({ embeddings: { rows: [[1, 0], [0, 1]] } }));
-    km.knowledgeSlots.push({ id: 's1', name: 'kb_psy.json', filePath: json, itemCount: 2 });
+    const json = writeJson('kb_fruit.json', v3Separate([0, 1]));
+    fs.writeFileSync(path.join(dir, 'kb_fruit.safetensors'), safetensors({ embeddings: { rows: [[1, 0], [0, 1]] } }));
+    km.knowledgeSlots.push({ id: 's1', name: 'kb_fruit.json', filePath: json, itemCount: 2 });
     let received = '';
     engine.loadKnowledgeBaseFromString.mockImplementation(async (s: string) => { received = s; return 2; });
     expect(await km.reloadCombinedKnowledgeIndex()).toBe(2);
@@ -330,8 +330,8 @@ describe('loading knowledge files from disk', () => {
   });
 
   it('keeps a v3 separate dictionary without its matrix out of the vector index and in the text search', async () => {
-    const json = writeJson('kb_psy.json', v3Separate());
-    km.knowledgeSlots.push({ id: 's1', name: 'kb_psy.json', filePath: json, itemCount: 2 });
+    const json = writeJson('kb_fruit.json', v3Separate());
+    km.knowledgeSlots.push({ id: 's1', name: 'kb_fruit.json', filePath: json, itemCount: 2 });
     expect(await km.reloadCombinedKnowledgeIndex()).toBe(0);
     expect(engine.loadKnowledgeBaseFromString).not.toHaveBeenCalled();
     expect(km.knowledgeSlots[0].compat).toMatchObject({ state: 'excluded', reason: 'no-vectors' });
@@ -340,8 +340,8 @@ describe('loading knowledge files from disk', () => {
   });
 
   it('takes the space of a v3 inline file from its embedding header', async () => {
-    const json = writeJson('kb_psy.json', v3Inline());
-    km.knowledgeSlots.push({ id: 's1', name: 'kb_psy.json', filePath: json, itemCount: 2 });
+    const json = writeJson('kb_fruit.json', v3Inline());
+    km.knowledgeSlots.push({ id: 's1', name: 'kb_fruit.json', filePath: json, itemCount: 2 });
     engine.loadKnowledgeBaseFromString.mockResolvedValue(2);
     expect(await km.reloadCombinedKnowledgeIndex()).toBe(2);
     expect(km.knowledgeSlots[0].compat).toMatchObject({ kbModel: 'Xenova/multilingual-e5-small', kbDimension: 2 });
@@ -349,7 +349,7 @@ describe('loading knowledge files from disk', () => {
   });
 
   it('readStrippedKnowledgeItems reads v3 without vectors', async () => {
-    const json = writeJson('kb_psy.json', v3Inline());
+    const json = writeJson('kb_fruit.json', v3Inline());
     const items = await km.readStrippedKnowledgeItems(json);
     expect(items).toHaveLength(2);
     expect(items[0]).toEqual(expectedC1);
