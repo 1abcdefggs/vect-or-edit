@@ -4,29 +4,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildJumpMap, renderJson } from './build-jump-targets.mjs';
+import { buildJumpMap, parseCsv, renderJson } from './build-jump-targets.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BLUEPRINT = path.resolve(here, '../../docs/PROJECT/04_VECT_OR_EDITOR/ui_blueprint');
 const VALID_BASIS = new Set(['pairs', 'manual', 'none']);
 const VALID_TABS = new Set(['tabAppearance', 'tabEditor', 'tabAiSearch', 'tabSystem']);
 
-function splitCsvLine(line) {
-  const out = []; let cur = ''; let q = false;
-  for (const ch of line) {
-    if (ch === '"') q = !q;
-    else if (ch === ',' && !q) { out.push(cur); cur = ''; }
-    else cur += ch;
-  }
-  out.push(cur);
-  return out;
-}
-
 function load(file) {
-  const text = fs.readFileSync(path.join(BLUEPRINT, file), 'utf8').replace(/^﻿/, '');
-  const lines = text.split(/\r?\n/).filter(Boolean);
-  const head = splitCsvLine(lines[0]);
-  return lines.slice(1).map(l => Object.fromEntries(splitCsvLine(l).map((v, i) => [head[i], v])));
+  return parseCsv(fs.readFileSync(path.join(BLUEPRINT, file), 'utf8').replace(/^﻿/, ''));
 }
 
 const parts = load('parts.csv');
