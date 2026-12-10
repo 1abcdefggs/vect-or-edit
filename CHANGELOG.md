@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.158] - 2026-12-10
+
+### Added
+
+- Knowledge files: dictionary format v3 is read (schemaVersion 3.x). Names and definitions follow the lexicon language (definitions come from the concept, not the sense), readings come from the forms linked to the concept, and the embedding space and version are taken from the v3 header.
+- Knowledge files: the v3 separate-vectors shape is read, with the vectors taken from `kb_<domain>.safetensors` next to the JSON. When that file is missing or does not match the embedding profile, the dictionary loads text-only with a console warning. A separate-vectors dictionary inside an encrypted `.venc` file also loads text-only (its vector file is not read).
+- Dictionary import: copying a v3 separate-vectors dictionary into the collection also copies its `kb_<domain>.safetensors`. When a different file of that name is already in the collection, or another dictionary there has the same domain, nothing is copied and a dialog asks whether to reference the original or cancel.
+- Dictionary info: for a v3 dictionary, version, dimension and metric are read from the v3 header (the lexicon version, and the embedding header or the embedding profile whose vectors were loaded).
+
 ## [0.3.157] - 2026-12-10
 
 ### Fixed

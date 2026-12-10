@@ -5,7 +5,8 @@
  */
 /**
  * Importing a dictionary: copy it into the workspace collection (default) or read it where it is.
- * A copy is a byte copy (a .venc stays encrypted) and never overwrites a file.
+ * A copy is a byte copy (a .venc stays encrypted) and never overwrites a file. A v3 separate-vectors dictionary takes
+ * its kb_<domain>.safetensors along.
  */
 import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
@@ -13,6 +14,7 @@ import path from 'node:path';
 import { dialog, type BrowserWindow } from 'electron';
 import { mainT } from '../i18n';
 import { guidelinesDir, knowledgeDir } from '../storageRoots';
+import { isSeparateVectorsPayload, safetensorsPathFor } from './kbSeparateVectors';
 
 export type ImportMode = 'copy' | 'reference';
 
@@ -58,6 +60,20 @@ async function askNameClash(win: BrowserWindow, name: string, newName: string): 
   return response === 0 ? 'rename' : response === 1 ? 'reference' : null;
 }
 
+/** A separate-vectors dictionary that cannot be copied: read the original, or null when cancelled */
+async function askVectorsClash(win: BrowserWindow, name: string, vectorsName: string): Promise<'reference' | null> {
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'warning',
+    message: mainT('main_import_vectors_message').replace('{name}', name),
+    detail: mainT('main_import_vectors_detail').replace('{vectors}', vectorsName),
+    buttons: [mainT('main_import_mode_reference'), mainT('common_cancel')],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true
+  });
+  return response === 0 ? 'reference' : null;
+}
+
 /** Walks "name.ext", "name (2).ext", ... up to the first free name; `same` is an earlier copy with the content of the source */
 async function findTarget(dir: string, name: string, source: string): Promise<{ same?: string; free: string }> {
   const ext = path.extname(name);
@@ -80,8 +96,54 @@ async function sameContent(a: string, b: string): Promise<boolean> {
 }
 
 /**
- * The path to load for one imported file; null when the user cancels at a name clash.
+ * The vector file that a v3 separate-vectors JSON needs next to it (the loader finds it by domain), or null for any
+ * other shape, an unreadable JSON or a vector file that is not there (the dictionary then loads text-only, as before).
+ */
+async function separateVectorsFileOf(jsonPath: string): Promise<string | null> {
+  if (!jsonPath.toLowerCase().endsWith('.json')) return null;
+  try {
+    const payload = JSON.parse(await fsPromises.readFile(jsonPath, 'utf-8'));
+    if (!isSeparateVectorsPayload(payload)) return null;
+    const st = safetensorsPathFor(jsonPath, payload);
+    return st && fs.existsSync(st) ? st : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True when another separate-vectors dictionary in `dir` finds its vectors under `vectorsName` (same domain): a vector
+ * file copied there would be read as its vectors. A JSON with the content of `source` (an earlier copy) does not count.
+ */
+async function otherDictionaryUses(dir: string, vectorsName: string, source: string): Promise<boolean> {
+  let names: string[];
+  try {
+    names = await fsPromises.readdir(dir);
+  } catch {
+    return false;
+  }
+  for (const n of names) {
+    if (!n.toLowerCase().endsWith('.json')) continue;
+    const file = path.join(dir, n);
+    try {
+      const payload = JSON.parse(await fsPromises.readFile(file, 'utf-8'));
+      if (!isSeparateVectorsPayload(payload)) continue;
+      const st = safetensorsPathFor(file, payload);
+      if (st && path.basename(st) === vectorsName && !(await sameContent(source, file))) return true;
+    } catch {
+      // An unreadable JSON reads no vectors
+    }
+  }
+  return false;
+}
+
+/**
+ * The path to load for one imported file; null when the user cancels at a clash.
  * A file already at the target, or with the same content as the one there, is not copied again.
+ * A v3 separate-vectors dictionary is copied with its vector file under the same name (the loader finds it by domain,
+ * so it cannot be renamed). When a different file of that name is already in the collection, or another dictionary
+ * there would read the copied file as its own vectors, nothing is copied and the user is asked whether to read the
+ * dictionary where it is.
  */
 export async function placeImportedFile(
   win: BrowserWindow,
@@ -96,9 +158,37 @@ export async function placeImportedFile(
   const name = path.basename(source);
   let target = path.join(dir, name);
   if (path.relative(source, target) === '') return source;
+  const vectors = kind === 'knowledge' ? await separateVectorsFileOf(source) : null;
+  const vectorsTarget = vectors ? path.join(dir, path.basename(vectors)) : null;
+  const readInPlace = async (why: string): Promise<string | null> => {
+    console.warn(`[App] ${name}: ${why}; not copied`);
+    return (await askVectorsClash(win, name, path.basename(vectorsTarget as string))) ? source : null;
+  };
+  if (vectors && vectorsTarget) {
+    const vectorsName = path.basename(vectorsTarget);
+    if (fs.existsSync(vectorsTarget)) {
+      if (!(await sameContent(vectors, vectorsTarget))) return readInPlace(`${vectorsName} in the collection differs from the one next to it`);
+    } else if (await otherDictionaryUses(dir, vectorsName, source)) {
+      return readInPlace(`another dictionary in the collection would read ${vectorsName} as its vectors`);
+    }
+  }
+  // Copied when absent; an identical one already there is used as it is. False when a different one is there now.
+  const placeVectors = async (): Promise<boolean> => {
+    if (!vectors || !vectorsTarget) return true;
+    try {
+      await fsPromises.copyFile(vectors, vectorsTarget, fs.constants.COPYFILE_EXCL);
+      created.push(vectorsTarget);
+      return true;
+    } catch (err: any) {
+      if (err?.code !== 'EEXIST') throw err;
+      return sameContent(vectors, vectorsTarget);
+    }
+  };
   await fsPromises.mkdir(dir, { recursive: true });
   const { same, free } = await findTarget(dir, name, source);
-  if (same) return same;
+  if (same) {
+    return (await placeVectors()) ? same : readInPlace(`${path.basename(vectorsTarget as string)} in the collection changed`);
+  }
   if (free !== target) {
     const answer = await askNameClash(win, name, path.basename(free));
     if (answer === null) return null;
@@ -107,6 +197,12 @@ export async function placeImportedFile(
   }
   await fsPromises.copyFile(source, target, fs.constants.COPYFILE_EXCL);
   created.push(target);
+  if (!(await placeVectors())) {
+    // The JSON copy just made would read the other vector file: take it back
+    await fsPromises.rm(target, { force: true });
+    created.splice(created.indexOf(target), 1);
+    return readInPlace(`${path.basename(vectorsTarget as string)} in the collection changed while importing`);
+  }
   return target;
 }
 
