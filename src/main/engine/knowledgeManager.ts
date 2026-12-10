@@ -13,6 +13,7 @@ import type { KnowledgeSlot } from '../../preload/types';
 import { REGISTRY } from '../../shared/embeddingCatalog';
 import { truncateAndNormalize } from '../../shared/embeddingSpace';
 import { decideSlots } from '../../shared/slotCompat';
+import { isSeparateVectorsPayload, isV3SchemaVersion, loadSeparateVectors, type KbVectorTable } from './kbSeparateVectors';
 
 export interface KnowledgeSlotExt extends KnowledgeSlot {
   vencPassword?: string;
@@ -20,6 +21,8 @@ export interface KnowledgeSlotExt extends KnowledgeSlot {
 
 export const knowledgeSlots: KnowledgeSlotExt[] = [];
 export const slotItemsCache: Map<string, any[]> = new Map();
+// Per slot, the embedding profile whose vectors the last load read (v3 separate-vectors files only)
+const slotVectorProfile: Map<string, string> = new Map();
 
 let _activeProfile: any = null;
 let _rustEngineReady = false;
@@ -178,16 +181,22 @@ export async function loadProfileFile(profilePath: string): Promise<any> {
   return null;
 }
 
+export type NormalizedKb = { items: any[]; format: string; skipped: number; textOnly: boolean };
+
 /**
  * Mirror of vect-or-generate/core/compiler/projectV2.mjs#normalizeKbPayload (keep in sync;
- * shared fixture: vect-or-generate/tests/migrate.test.mjs Test 6).
+ * shared fixture: vect-or-generate/tests/migrate.test.mjs Test 6). The v3 branches are Editor-only until Generate
+ * reads v3.
  * Accepts every KB shape Generate emits and returns the flat item array that
  * vect-or-engine's load_knowledge_base expects ({ id, vector, ...metadata }).
  * Previously only a top-level array was accepted, so Generate's compiled payload
  * ({ domain, entities[] }) and schema v2 ({ concepts[] }) loaded as 0 items without an error.
+ * A v3 payload in the separate-vectors shape gets its vectors from `vectors` (loadSeparateVectors); without them it
+ * loads text-only. Pure: no file access.
  */
-export function normalizeKbPayload(payload: any): { items: any[]; format: string; skipped: number; textOnly: boolean } {
+export function normalizeKbPayload(payload: any, vectors: KbVectorTable | null = null): NormalizedKb {
   if (Array.isArray(payload)) return { items: payload, format: 'array', skipped: 0, textOnly: false };
+  if (payload && Array.isArray(payload.concepts) && isV3SchemaVersion(payload.schemaVersion)) return normalizeV3(payload, vectors);
   if (payload && Array.isArray(payload.concepts)) {
     const concepts: any[] = payload.concepts;
     let facet: string | null = null;
@@ -210,13 +219,12 @@ export function normalizeKbPayload(payload: any): { items: any[]; format: string
       const labels: any[] = c.labels || [];
       const pref = labels.find((l) => l.kind === 'pref') || labels[0];
       const sense = (c.senses || [])[0];
-      const code = (c.notations || []).find((n: any) => n.scheme && n.scheme !== 'legacy-id');
       items.push({
         id: c.id,
         name: pref ? pref.text : c.id,
         reading: (sense && readingBySense.get(sense.id)) || '',
         definition: sense ? sense.definition : '',
-        code: code ? `${code.scheme}: ${code.value}` : '',
+        code: codeOf(c),
         synonyms: labels.filter((l) => l.kind === 'alt').map((l) => l.text),
         category: c.category || '',
         facet: c.facet || 'F.concept',
@@ -231,11 +239,122 @@ export function normalizeKbPayload(payload: any): { items: any[]; format: string
   return { items: [], format: 'unknown', skipped: 0, textOnly: false };
 }
 
+function codeOf(c: any): string {
+  const code = (c.notations || []).find((n: any) => n.scheme && n.scheme !== 'legacy-id');
+  return code ? `${code.scheme}: ${code.value}` : '';
+}
+
+/** The first of `list` whose language tag equals `lang`, else whose primary subtag equals it (ja-JP and ja), else none */
+function byLanguage<T>(list: T[], lang: string, tagOf: (x: T) => unknown): T | undefined {
+  if (!lang) return undefined;
+  const want = lang.toLowerCase();
+  const tag = (x: T) => (typeof tagOf(x) === 'string' ? (tagOf(x) as string).toLowerCase() : '');
+  return list.find((x) => tag(x) === want) ?? list.find((x) => tag(x) !== '' && tag(x).split('-')[0] === want.split('-')[0]);
+}
+
+/**
+ * v3 (vect-or-generate/schemas/knowledge_base.schema.v3.json and knowledge_base.schema.v3-separate-vectors.json) to the
+ * same flat items as v2.
+ * Name: pref label in the lexicon language, else the first pref, else the first label. Definition: concepts[].definition[]
+ * (D6) in the lexicon language, else the first. Reading: the first form with a reading among the concept's members,
+ * then among the forms that point to one of its senses.
+ */
+function normalizeV3(payload: any, vectors: KbVectorTable | null): NormalizedKb {
+  // Non-object entries (null, numbers, strings) are passed over, so one bad entry does not make the file unreadable
+  const objs = (x: unknown): any[] => (Array.isArray(x) ? x.filter((v) => v !== null && typeof v === 'object' && !Array.isArray(v)) : []);
+  const concepts = objs(payload.concepts);
+  const badConcepts = payload.concepts.length - concepts.length;
+  const lang = typeof payload.lexicon?.language === 'string' ? payload.lexicon.language : '';
+  const readingOf = (f: any): string | undefined => {
+    const r = objs(f.reading)[0]?.value;
+    return typeof r === 'string' && r ? r : undefined;
+  };
+  const readingByForm = new Map<string, string>();
+  const readingBySense = new Map<string, string>();
+  for (const f of objs(payload.forms)) {
+    const r = readingOf(f);
+    if (!r) continue;
+    if (typeof f.id === 'string' && !readingByForm.has(f.id)) readingByForm.set(f.id, r);
+    for (const sid of Array.isArray(f.senses) ? f.senses : []) if (typeof sid === 'string' && !readingBySense.has(sid)) readingBySense.set(sid, r);
+  }
+
+  const separate = isSeparateVectorsPayload(payload);
+  let facet: string | null = null;
+  if (separate) {
+    if (vectors) {
+      const profile = objs(payload.embeddingProfiles).find((p) => p.profileId === vectors.profileId);
+      facet = profile?.facet ?? vectors.profileId;
+    }
+  } else {
+    // The header's space first, so the vectors match the header that decides their compatibility; else the first found
+    const hasVector = (e: any) => Array.isArray(e.vector) && e.vector.length > 0;
+    const headerSpace = payload.embedding?.spaceId;
+    if (headerSpace && concepts.some((c) => objs(c.embeddings).some((e) => e.facet === headerSpace && hasVector(e)))) facet = headerSpace;
+    else for (const c of concepts) {
+      const e = objs(c.embeddings).find(hasVector);
+      if (e) { facet = e.facet; break; }
+    }
+  }
+  const textOnly = concepts.length > 0 && facet === null;
+
+  const vectorOf = (c: any): number[] | null => {
+    if (textOnly) return null;
+    const embs = objs(c.embeddings);
+    if (separate && vectors) {
+      const ref = embs.find((e) => e.profileId === vectors.profileId);
+      if (!ref || !Number.isInteger(ref.rowIndex) || ref.rowIndex < 0 || ref.rowIndex >= vectors.rowCount) return null;
+      const start = ref.rowIndex * vectors.dimension;
+      return Array.from(vectors.data.subarray(start, start + vectors.dimension));
+    }
+    const emb = embs.find((e) => e.facet === facet && Array.isArray(e.vector) && e.vector.length > 0);
+    return emb ? emb.vector : null;
+  };
+
+  const items: any[] = [];
+  let skipped = badConcepts;
+  for (const c of concepts) {
+    const vector = vectorOf(c);
+    if (!textOnly && !vector) { skipped++; continue; }
+    const labels = objs(c.labels);
+    const prefs = labels.filter((l) => l.kind === 'pref');
+    const pref = byLanguage(prefs, lang, (l) => l.lang) || prefs[0] || labels[0];
+    const defs = objs(c.definition);
+    const def = byLanguage(defs, lang, (d) => d.language) || defs[0];
+    const senseIds = objs(c.senses).map((s) => s.id);
+    const memberReading = (Array.isArray(c.members) ? c.members : []).map((id: unknown) => (typeof id === 'string' ? readingByForm.get(id) : undefined)).find(Boolean);
+    const senseReading = senseIds.map((sid) => (typeof sid === 'string' ? readingBySense.get(sid) : undefined)).find(Boolean);
+    items.push({
+      id: c.id,
+      name: pref ? pref.text : c.id,
+      reading: memberReading || senseReading || '',
+      definition: def && typeof def.gloss === 'string' ? def.gloss : '',
+      code: codeOf({ notations: objs(c.notations) }),
+      synonyms: labels.filter((l) => l.kind === 'alt').map((l) => l.text),
+      category: c.category || '',
+      facet: c.facet || 'F.concept',
+      embeddingFacet: facet,
+      ...(pref && pref.provenance ? { provenance: pref.provenance } : {}),
+      ...(vector ? { vector } : {})
+    });
+  }
+  return { items, format: separate ? 'v3-separate' : 'v3', skipped, textOnly };
+}
+
+/**
+ * Reads a plain-JSON knowledge file and normalizes it, with the vectors of the v3 separate-vectors shape resolved
+ * from the safetensors file next to it. `vectorProfileId` names the embedding profile whose vectors were loaded.
+ * Throws when the JSON cannot be read or parsed. Encrypted (.venc) files do not go through here.
+ */
+export async function loadKnowledgeJson(filePath: string): Promise<{ payload: any; normalized: NormalizedKb; vectorProfileId?: string }> {
+  const payload = JSON.parse(await fsPromises.readFile(filePath, 'utf-8'));
+  const vectors = await loadSeparateVectors(filePath, payload);
+  return { payload, normalized: normalizeKbPayload(payload, vectors), ...(vectors ? { vectorProfileId: vectors.profileId } : {}) };
+}
+
 export async function readStrippedKnowledgeItems(targetPath: string): Promise<any[]> {
   if (!targetPath || !fs.existsSync(targetPath)) return [];
   try {
-    const content = await fsPromises.readFile(targetPath, 'utf-8');
-    const list = normalizeKbPayload(JSON.parse(content)).items;
+    const list = (await loadKnowledgeJson(targetPath)).normalized.items;
     return list.map((item: any) => {
       const { vector, ...rest } = item;
       return rest;
@@ -245,26 +364,76 @@ export async function readStrippedKnowledgeItems(targetPath: string): Promise<an
   }
 }
 
-/** The header fields that say which embedding space the vectors are in, and which version the file is (absent in old dictionaries) */
-function readSpaceHeader(payload: any): { spaceId?: string; model?: string; knowledgeVersion?: string; generatorVersion?: string } {
+type SpaceHeader = { spaceId?: string; model?: string; knowledgeVersion?: string; generatorVersion?: string };
+
+/**
+ * The header fields that say which embedding space the vectors are in, and which version the file is (absent in old
+ * dictionaries). v3 keeps the space in `embedding` (inline) or in the embedding profile whose vectors were loaded
+ * (separate vectors); knowledgeVersion falls back to lexicon.version, which the v3 schema keeps equal to it.
+ */
+function readSpaceHeader(payload: any, vectorProfileId?: string): SpaceHeader {
   if (!payload || Array.isArray(payload)) return {};
+  const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+  let space: any = payload;
+  if (isV3SchemaVersion(payload.schemaVersion) && Array.isArray(payload.concepts)) {
+    space = isSeparateVectorsPayload(payload)
+      ? payload.embeddingProfiles.find((p: any) => p?.profileId === vectorProfileId) || {}
+      : payload.embedding || {};
+  }
+  const spaceId = str(space.spaceId);
+  const model = str(space.model);
+  const knowledgeVersion = str(payload.knowledgeVersion) ?? (isV3SchemaVersion(payload.schemaVersion) ? str(payload.lexicon?.version) : undefined);
+  const generatorVersion = str(payload.generatorVersion);
   return {
-    ...(typeof payload.spaceId === 'string' ? { spaceId: payload.spaceId } : {}),
-    ...(typeof payload.model === 'string' ? { model: payload.model } : {}),
-    ...(typeof payload.knowledgeVersion === 'string' ? { knowledgeVersion: payload.knowledgeVersion } : {}),
-    ...(typeof payload.generatorVersion === 'string' ? { generatorVersion: payload.generatorVersion } : {})
+    ...(spaceId !== undefined ? { spaceId } : {}),
+    ...(model !== undefined ? { model } : {}),
+    ...(knowledgeVersion !== undefined ? { knowledgeVersion } : {}),
+    ...(generatorVersion !== undefined ? { generatorVersion } : {})
   };
 }
 
-function logNormalized(slotName: string, payload: any): any[] {
-  const n = normalizeKbPayload(payload);
+/**
+ * The header fields the sidebar shows for one knowledge file. v2 and older files: the top-level fields as before.
+ * v3: version from knowledgeVersion or lexicon.version; dimension and metric from `embedding` (inline) or from the
+ * embedding profile whose vectors were loaded (separate vectors; null when none was). Metric is shown only when the
+ * file states it. Pure.
+ */
+export function readSlotInfoHeader(payload: any, vectorProfileId?: string): Record<string, any> {
+  const pick = (key: string) => (payload && payload[key] !== undefined ? payload[key] : null);
+  const header: Record<string, any> = {
+    domain: pick('domain'),
+    version: pick('version'),
+    dimension: pick('dimension'),
+    metric: pick('metric'),
+    fidelity_score: pick('fidelity_score'),
+    is_sanitized: pick('is_sanitized'),
+    schemaVersion: pick('schemaVersion'),
+  };
+  if (!payload || Array.isArray(payload) || !isV3SchemaVersion(payload.schemaVersion) || !Array.isArray(payload.concepts)) return header;
+  const space = isSeparateVectorsPayload(payload)
+    ? payload.embeddingProfiles.find((p: any) => vectorProfileId !== undefined && p?.profileId === vectorProfileId)
+    : payload.embedding;
+  return {
+    ...header,
+    version: readSpaceHeader(payload).knowledgeVersion ?? null,
+    dimension: Number.isInteger(space?.dimension) ? space.dimension : null,
+    metric: typeof space?.metric === 'string' ? space.metric : null,
+  };
+}
+
+/** The embedding profile whose vectors the last load read for this slot (v3 separate-vectors files only) */
+export function getSlotVectorProfileId(slotId: string): string | undefined {
+  return slotVectorProfile.get(slotId);
+}
+
+function logNormalized(slotName: string, n: NormalizedKb): any[] {
   if (n.format === 'unknown') console.warn(`[App] ${slotName}: unrecognized KB shape, 0 items loaded`);
   if (n.skipped > 0) console.warn(`[App] ${slotName}: ${n.skipped} concept(s) without a usable embedding were skipped`);
   return n.items;
 }
 
 /** One readable slot; innerMismatch is true when its own items do not all have the same vector length */
-type LoadedSlot = { slot: KnowledgeSlotExt; items: any[]; header: { spaceId?: string; model?: string; knowledgeVersion?: string; generatorVersion?: string }; dimension: number; innerMismatch: boolean };
+type LoadedSlot = { slot: KnowledgeSlotExt; items: any[]; header: SpaceHeader; dimension: number; innerMismatch: boolean };
 
 /**
  * Decides, per slot, whether its vectors can enter the one combined index of the selected model, and cuts the ones
@@ -315,9 +484,12 @@ export async function reloadCombinedKnowledgeIndex(): Promise<number> {
     // A slot that cannot be read this time must not keep the state of an earlier load
     delete slot.compat;
     slotItemsCache.delete(slot.id);
+    slotVectorProfile.delete(slot.id);
     try {
       if (fs.existsSync(slot.filePath)) {
         let payload: any;
+        let normalized: NormalizedKb;
+        let vectorProfileId: string | undefined;
 
         if (slot.filePath.endsWith('.venc')) {
           if (!_vault) {
@@ -332,10 +504,13 @@ export async function reloadCombinedKnowledgeIndex(): Promise<number> {
           }
           const rawBuf = await fsPromises.readFile(slot.filePath);
           payload = await _vault.decryptKnowledgeBase(rawBuf, slot.vencPassword);
+          // The separate-vectors shape is not resolved for encrypted files: such a file loads text-only
+          normalized = normalizeKbPayload(payload);
         } else {
-          payload = JSON.parse(await fsPromises.readFile(slot.filePath, 'utf-8'));
+          ({ payload, normalized, vectorProfileId } = await loadKnowledgeJson(slot.filePath));
         }
-        const parsed = logNormalized(slot.name, payload);
+        const parsed = logNormalized(slot.name, normalized);
+        if (vectorProfileId) slotVectorProfile.set(slot.id, vectorProfileId);
 
         slotItemsCache.set(slot.id, parsed.map((it: any) => {
           const { vector, ...rest } = it;
@@ -343,7 +518,7 @@ export async function reloadCombinedKnowledgeIndex(): Promise<number> {
         }));
         const lengths = new Set(parsed.map((it: any) => (Array.isArray(it.vector) ? it.vector.length : 0)));
         const first = parsed[0]?.vector;
-        loaded.push({ slot, items: parsed, header: readSpaceHeader(payload), dimension: Array.isArray(first) ? first.length : 0, innerMismatch: lengths.size > 1 });
+        loaded.push({ slot, items: parsed, header: readSpaceHeader(payload, vectorProfileId), dimension: Array.isArray(first) ? first.length : 0, innerMismatch: lengths.size > 1 });
       } else {
         slot.compat = { state: 'unreadable', reason: 'missing' };
       }
@@ -405,4 +580,5 @@ export function resetActiveProfile() {
 export function clearKnowledgeSlots() {
   knowledgeSlots.length = 0;
   slotItemsCache.clear();
+  slotVectorProfile.clear();
 }

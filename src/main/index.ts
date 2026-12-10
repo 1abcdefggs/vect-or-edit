@@ -31,6 +31,9 @@ import {
   resolveProfilePathForKb,
   readStrippedKnowledgeItems,
   normalizeKbPayload,
+  loadKnowledgeJson,
+  readSlotInfoHeader,
+  getSlotVectorProfileId,
   reloadCombinedKnowledgeIndex,
   getQueryTruncateTo,
   setActiveEmbeddingModel,
@@ -364,20 +367,11 @@ if (!gotTheLock) {
         const payload = isVenc && vault
           ? await vault.decryptKnowledgeBase(raw, slot.vencPassword as string)
           : JSON.parse(raw.toString('utf-8'));
-        const pick = (key: string) => (payload && payload[key] !== undefined ? payload[key] : null);
         return {
           success: true,
           encrypted: isVenc,
           itemCount: slot.itemCount,
-          header: {
-            domain: pick('domain'),
-            version: pick('version'),
-            dimension: pick('dimension'),
-            metric: pick('metric'),
-            fidelity_score: pick('fidelity_score'),
-            is_sanitized: pick('is_sanitized'),
-            schemaVersion: pick('schemaVersion'),
-          },
+          header: readSlotInfoHeader(payload, getSlotVectorProfileId(slot.id)),
         };
       } catch (err: any) {
         return { success: false, error: err?.message || 'Could not read the file' };
@@ -510,8 +504,7 @@ if (!gotTheLock) {
               const rawBuf = await fsPromises.readFile(fp);
               normalized = normalizeKbPayload(await _vault.decryptKnowledgeBase(rawBuf, resolvedPassword));
             } else if (!isVenc) {
-              const raw = await fsPromises.readFile(fp, 'utf-8');
-              normalized = normalizeKbPayload(JSON.parse(raw));
+              normalized = (await loadKnowledgeJson(fp)).normalized;
             }
             if (normalized) {
               arr = normalized.items;
@@ -674,7 +667,7 @@ if (!gotTheLock) {
           if (kind === 'knowledge') {
             let normalized = { items: [] as any[], skipped: 0, textOnly: false };
             try {
-              normalized = normalizeKbPayload(JSON.parse(await fsPromises.readFile(source, 'utf-8')));
+              normalized = (await loadKnowledgeJson(source)).normalized;
             } catch (e) { }
             const problem = checkKnowledgeItems(path.basename(source), normalized.items, normalized.skipped, normalized.textOnly);
             if (problem) return { success: false, ...problem };
@@ -705,7 +698,7 @@ if (!gotTheLock) {
           let count = 0;
           let textOnly = false;
           try {
-            const normalized = normalizeKbPayload(JSON.parse(await fsPromises.readFile(fp, 'utf-8')));
+            const { normalized } = await loadKnowledgeJson(fp);
             count = normalized.items.length;
             textOnly = normalized.textOnly;
           } catch (e) { }

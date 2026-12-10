@@ -1733,6 +1733,8 @@
   "main_import_clash_message": "ワークスペースに同じ名前で内容の違うファイルがあります：{name}",
   "main_import_clash_detail": "既存のファイルは上書きしません。{newName} という名前でコピーするか、元のファイルを参照できます。参照したファイルは移動または名前変更すると読めなくなります。",
   "main_import_clash_rename": "別名で保存",
+  "main_import_vectors_message": "{name} のベクトルはワークスペースにコピーできません",
+  "main_import_vectors_detail": "・理由：ワークスペースでは、{vectors} という名前を別の内容が使っている\n・既存のファイルは上書きしない\n・「元のファイルを参照」：今の場所のまま読む\n・注意：辞書や {vectors} を移動、名前変更すると読めなくなる",
   "main_dialog_import_dict": "ナレッジベース／辞書の JSON を読み込む",
   "main_error_import_encrypted": "暗号化された知識ファイルにはパスワードが必要です。追加から入れてください",
   "error_engine_search_unavailable": "Engine.search が利用できません",
