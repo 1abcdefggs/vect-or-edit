@@ -117,24 +117,19 @@ You can change these choices later in Settings (Ctrl+,).
 
 ## What's New
 
-### v0.3.117 – v0.3.118 (2026-12-04)
+### v0.3.162 (2026-12-11)
 
-- First-run setup is shorter: the file format choice moved into the welcome guide, and the embedding model is offered the first time you use it.
-- The welcome guide is not saved until you save it; close it unsaved to delete it.
-- The startup screen shows where the app, its data and your save folder are.
-- Light tones: the empty-document placeholder works again; setup surfaces and control borders use a grey scale.
+- Window zoom popup with a vertical scale from 50% to 150%, with an optional second column up to 300%. It opens on hover or click, and Escape returns to the value it opened with.
+- Zoom steps are 5% for drag and wheel, and 10% for a click on the scale.
+- Title bar: the settings button no longer flickers on hover, and the window buttons follow the collapsed title bar height.
+- Notifications close with a check mark.
 
-### v0.3.116 (2026-12-01)
+### v0.3.161 (2026-12-10)
 
-- Embedding model list in Settings: the model in use is tinted, not inverted; the model name and the table text are 16px; each model takes one line, with the details toggle at its right end.
-- The language-fit badge is removed from the list. The language-fit sort is kept.
-
-### v0.3.112 – v0.3.115 (2026-11-27 – 2026-12-01)
-
-- Knowledge: Guidelines and Knowledge are tabs in the Collection; a dictionary info panel opens after a dictionary is added.
-- Knowledge: per-dictionary score threshold and result limit, set in the info panel.
-- Knowledge: the sidebar widens when a dictionary is loaded; changing the embedding model asks for confirmation.
-- Selection pill: "Add info" stores a user note for the selected term.
+- AI chat has its own font family and size. The chat opens without an API key, with a note and a Settings button.
+- The title-bar AI chat button opens and closes the chat. The log panel no longer opens by itself on the first start or on an error.
+- Search results below the similarity threshold are hidden.
+- Menus open in front of the settings page, and tooltips are no longer hidden under the window buttons.
 
 See the full release history in [CHANGELOG.md](CHANGELOG.md).
 
