@@ -122,7 +122,7 @@
   transform: translate(-50%, -10px) !important;
 }
 
-/* Close control: a solid round button so it reads as clickable on the toast */
+/* Acknowledge control (check mark): a solid round button so it reads as clickable on the toast */
 .toast-close-btn {
   flex: 0 0 auto;
   width: 28px;

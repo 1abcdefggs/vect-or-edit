@@ -1,6 +1,7 @@
 import { showLogToastStrip } from './logToastStrip.js';
 import { confirmClose } from './closeGuard.js';
 import { t } from '../../core/i18n.js';
+import { icons } from '../../core/icons.js';
 
 export function showToast(message, type = 'info', action = null) {
   // Toasts without action buttons go to the LOGS strip when the panel is open.
@@ -53,8 +54,9 @@ export function showToast(message, type = 'info', action = null) {
 
   const closeEl = document.createElement('button');
   closeEl.className = 'toast-close-btn';
-  closeEl.setAttribute('aria-label', 'Close');
-  closeEl.textContent = '×';
+  // A check, not a cross: pressing it says the message was read (a fixed icon string, safe for innerHTML)
+  closeEl.type = 'button';
+  closeEl.innerHTML = icons.check;
 
   toast.append(iconEl, messageEl, actionsEl, closeEl);
   document.body.appendChild(toast);
@@ -95,7 +97,8 @@ export function showToast(message, type = 'info', action = null) {
 
   const closeBtn = toast.querySelector('.toast-close-btn');
   if (closeBtn) {
-    closeBtn.title = t('tip_close');
+    closeBtn.title = t('tip_toast_ack');
+    closeBtn.setAttribute('aria-label', t('tip_toast_ack'));
     closeBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
       if (await confirmClose('toast')) dismiss();
