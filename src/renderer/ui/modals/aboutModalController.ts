@@ -25,12 +25,12 @@ interface ThemeAttribution {
 /** Fills the rows that name the parts in use: the chosen theme and model, and the versions of the built-in parts. */
 function fillComponentRows(div: HTMLElement): void {
   const set = (id: string, value: string) => {
-    const el = div.querySelector<HTMLElement>(`#${id}`);
+    const el = div.querySelector<HTMLElement>(`[data-about="${id}"]`);
     if (el) el.textContent = value;
   };
   // A row with a source links to it (data-url, opened by the dialog's click handler); a row without one stays plain text
   const setLink = (id: string, value: string, url?: string) => {
-    const el = div.querySelector<HTMLAnchorElement>(`#${id}`);
+    const el = div.querySelector<HTMLAnchorElement>(`[data-about="${id}"]`);
     if (!el) return;
     el.textContent = value;
     if (url) {
@@ -47,7 +47,8 @@ function fillComponentRows(div: HTMLElement): void {
   // The app version is filled once at startup (topBarRenderer), before this dialog exists, so it is read again here
   window.engineAPI?.getAppVersion?.()
     .then((version) => {
-      if (version) set('aboutVersionBadge', `v${version}`);
+      const badge = div.querySelector<HTMLElement>('#aboutVersionBadge');
+      if (version && badge) badge.textContent = `v${version}`;
     })
     .catch(() => {});
 
@@ -65,7 +66,7 @@ function fillComponentRows(div: HTMLElement): void {
   // Every downloaded model is listed; the one in use is marked. Each model links to its Hugging Face page.
   const activeModelId = getActiveModelId();
   const modelIds = [activeModelId, ...[...getDownloadedModelIds()].filter((id) => id !== activeModelId)];
-  const modelsEl = div.querySelector<HTMLElement>('#aboutModelValue');
+  const modelsEl = div.querySelector<HTMLElement>('[data-about="aboutModelValue"]');
   modelsEl?.replaceChildren(...modelIds.map((id) => {
     const license = REGISTRY.models.find((m) => m.id === id)?.license.original;
     const link = document.createElement('a');
@@ -81,6 +82,98 @@ function fillComponentRows(div: HTMLElement): void {
   const cloudProvider = readStorage(STORAGE_KEYS.LLM_PROVIDER) ?? '';
   const cloudName = cloudProvider in CLOUD_PROVIDER_URLS ? llmProviderName(cloudProvider) : '';
   setLink('aboutCloudValue', cloudName ? `${cloudName} (API, provider terms apply)` : 'Not used', CLOUD_PROVIDER_URLS[cloudProvider]);
+}
+
+/** The info box (author, components, in use, licenses, repository), shared by the About dialog and the settings page. */
+function createAboutInfo(): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+        <div style="width: 100%; display: flex; flex-direction: column; gap: 6px; background: var(--bg-primary); border: var(--border-width) solid var(--border-color); border-radius: 8px; padding: 12px 16px; text-align: left; font-size: var(--fs-12); box-sizing: border-box;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: var(--text-muted);">Author</span>
+            <a data-about="btnAboutOpenAuthor" href="#" data-url="${AUTHOR_URL}" style="font-weight: 600; color: var(--accent-text); text-decoration: none;">${GITHUB_MARK}${AUTHOR}</a>
+          </div>
+          ${groupLabel('Components')}
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: var(--text-muted);">Inference Engine</span>
+            <a data-about="aboutEngineValue" href="#" data-url="${ENGINE_URL}" style="color: var(--accent-text); text-decoration: none;">${GITHUB_MARK}vect-or-engine (Rust HNSW Core)</a>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: var(--text-muted);">Editor</span>
+            <span data-about="aboutEditorValue" style="color: var(--text-main);"><a data-about="aboutMonacoLink" href="#" data-url="${MONACO_URL}" style="color: var(--accent-text); text-decoration: none;">${GITHUB_MARK}<span data-about="aboutMonacoValue"></span></a> on <a data-about="aboutElectronLink" href="#" data-url="${ELECTRON_URL}" style="color: var(--accent-text); text-decoration: none;">${GITHUB_MARK}<span data-about="aboutElectronValue"></span></a></span>
+          </div>
+          ${groupLabel('In use')}
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: var(--text-muted);">Theme in use</span>
+            <a data-about="aboutThemeValue" href="#" style="color: var(--text-main); text-decoration: none;"></a>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: var(--text-muted);">Embedding model</span>
+            <span data-about="aboutModelValue" style="color: var(--text-main); text-align: right;"></span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: var(--text-muted);">Cloud AI</span>
+            <a data-about="aboutCloudValue" href="#" style="color: var(--text-main); text-decoration: none;"></a>
+          </div>
+          <div style="border-top: var(--border-width) solid var(--border-color); margin: 4px 0;"></div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: var(--text-muted);">License</span>
+            <a data-about="btnAboutToggleLicense" href="#" style="color: var(--accent-text); text-decoration: none; font-weight: 500;">MIT License ↓</a>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: var(--text-muted);">Third-party licenses</span>
+            <a data-about="btnAboutToggleNotices" href="#" style="color: var(--accent-text); text-decoration: none; font-weight: 500;">Show ↓</a>
+          </div>
+          <pre data-about="aboutNoticesText" hidden style="margin: 4px 0 0; max-height: 220px; overflow: auto; padding: 8px 10px; background: var(--bg-secondary); border: var(--border-width) solid var(--border-color); border-radius: 6px; font-size: var(--fs-11); line-height: 1.5; white-space: pre-wrap; word-break: break-word; user-select: text;"></pre>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: var(--text-muted);">Repository</span>
+            <a data-about="btnAboutOpenRepo" href="#" data-url="${REPOSITORY_URL}" style="color: var(--accent-text); text-decoration: none; font-weight: 500;">${GITHUB_MARK}${REPOSITORY_URL.replace('https://github.com/', '')}</a>
+          </div>
+        </div>
+  `;
+  const info = wrap.firstElementChild as HTMLElement;
+  const noticesToggle = info.querySelector<HTMLAnchorElement>('[data-about="btnAboutToggleNotices"]');
+  const noticesText = info.querySelector<HTMLElement>('[data-about="aboutNoticesText"]');
+  let noticesLoaded = false;
+  // The notices text starts with the full LICENSE, so the License row opens the same panel
+  const toggleNotices = async (e: Event) => {
+    e.preventDefault();
+    if (!noticesText) return;
+    const opening = noticesText.hidden;
+    noticesText.hidden = !opening;
+    if (noticesToggle) noticesToggle.textContent = opening ? 'Hide ↑' : 'Show ↓';
+    if (opening && !noticesLoaded) {
+      noticesLoaded = true;
+      const text = await window.engineAPI?.getThirdPartyNotices?.().catch(() => null);
+      // textContent: the file is plain text and must never be parsed as markup
+      noticesText.textContent = text ?? 'The license list is not bundled with this build. See the LICENSE file in the installation folder.';
+    }
+  };
+  noticesToggle?.addEventListener('click', toggleNotices);
+  info.querySelector('[data-about="btnAboutToggleLicense"]')?.addEventListener('click', toggleNotices);
+  // Every external link of the box opens its source through data-url
+  info.addEventListener('click', (e) => {
+    const link = (e.target as HTMLElement).closest<HTMLElement>('[data-url]');
+    if (!link?.dataset.url) return;
+    e.preventDefault();
+    if (window.engineAPI?.openExternal) {
+      window.engineAPI.openExternal(link.dataset.url);
+    } else {
+      window.open(link.dataset.url, '_blank');
+    }
+  });
+  return info;
+}
+
+/** Puts the info box into the settings page and refills it each time it comes into view. */
+export function mountSettingsAboutInfo(): void {
+  const host = document.querySelector<HTMLElement>('[data-settings-about-info]');
+  if (!host || host.childElementCount) return;
+  const info = createAboutInfo();
+  host.appendChild(info);
+  new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) fillComponentRows(info);
+  }).observe(host);
 }
 
 let modalInstance: HTMLElement | null = null;
@@ -157,48 +250,7 @@ function createAboutModalElement(): HTMLElement {
         <p style="font-size: var(--fs-13); color: var(--text-muted); line-height: 1.6; margin: 0;">
           ${t('about_tagline')}
         </p>
-        <div style="width: 100%; display: flex; flex-direction: column; gap: 6px; background: var(--bg-primary); border: var(--border-width) solid var(--border-color); border-radius: 8px; padding: 12px 16px; text-align: left; font-size: var(--fs-12); box-sizing: border-box;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: var(--text-muted);">Author</span>
-            <a id="btnAboutOpenAuthor" href="#" style="font-weight: 600; color: var(--accent-text); text-decoration: none;">${GITHUB_MARK}${AUTHOR}</a>
-          </div>
-          ${groupLabel('Components')}
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: var(--text-muted);">Inference Engine</span>
-            <a id="aboutEngineValue" href="#" style="color: var(--accent-text); text-decoration: none;">${GITHUB_MARK}vect-or-engine (Rust HNSW Core)</a>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: var(--text-muted);">Editor</span>
-            <span id="aboutEditorValue" style="color: var(--text-main);"><a id="aboutMonacoLink" href="#" style="color: var(--accent-text); text-decoration: none;">${GITHUB_MARK}<span id="aboutMonacoValue"></span></a> on <a id="aboutElectronLink" href="#" style="color: var(--accent-text); text-decoration: none;">${GITHUB_MARK}<span id="aboutElectronValue"></span></a></span>
-          </div>
-          ${groupLabel('In use')}
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: var(--text-muted);">Theme in use</span>
-            <a id="aboutThemeValue" href="#" style="color: var(--text-main); text-decoration: none;"></a>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: var(--text-muted);">Embedding model</span>
-            <span id="aboutModelValue" style="color: var(--text-main); text-align: right;"></span>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: var(--text-muted);">Cloud AI</span>
-            <a id="aboutCloudValue" href="#" style="color: var(--text-main); text-decoration: none;"></a>
-          </div>
-          <div style="border-top: var(--border-width) solid var(--border-color); margin: 4px 0;"></div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: var(--text-muted);">License</span>
-            <a id="btnAboutToggleLicense" href="#" style="color: var(--accent-text); text-decoration: none; font-weight: 500;">MIT License ↓</a>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: var(--text-muted);">Third-party licenses</span>
-            <a id="btnAboutToggleNotices" href="#" style="color: var(--accent-text); text-decoration: none; font-weight: 500;">Show ↓</a>
-          </div>
-          <pre id="aboutNoticesText" hidden style="margin: 4px 0 0; max-height: 220px; overflow: auto; padding: 8px 10px; background: var(--bg-secondary); border: var(--border-width) solid var(--border-color); border-radius: 6px; font-size: var(--fs-11); line-height: 1.5; white-space: pre-wrap; word-break: break-word; user-select: text;"></pre>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: var(--text-muted);">Repository</span>
-            <a id="btnAboutOpenRepo" href="#" style="color: var(--accent-text); text-decoration: none; font-weight: 500;">${GITHUB_MARK}${REPOSITORY_URL.replace('https://github.com/', '')}</a>
-          </div>
-        </div>
+        <div data-about-info-slot style="width: 100%;"></div>
         <div style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: var(--border-width) solid var(--border-color); font-size: var(--fs-12); color: var(--text-muted);">
           <span>© 2026 ${AUTHOR}. MIT License.</span>
           <button id="btnAboutOk" class="toolbar-btn" style="padding: 6px 18px; background: var(--accent-color, #38bdf8); color: var(--text-on-accent, #ffffff); font-weight: 600; border-radius: 6px; font-size: var(--fs-13); cursor: pointer;">OK</button>
@@ -214,74 +266,8 @@ function createAboutModalElement(): HTMLElement {
   div.addEventListener('click', (e) => {
     if (e.target === div) hideAboutModal();
   });
-  const noticesToggle = div.querySelector<HTMLAnchorElement>('#btnAboutToggleNotices');
-  const noticesText = div.querySelector<HTMLElement>('#aboutNoticesText');
-  let noticesLoaded = false;
-  // The notices text starts with the full LICENSE, so the License row opens the same panel
-  const toggleNotices = async (e: Event) => {
-    e.preventDefault();
-    if (!noticesText) return;
-    const opening = noticesText.hidden;
-    noticesText.hidden = !opening;
-    if (noticesToggle) noticesToggle.textContent = opening ? 'Hide ↑' : 'Show ↓';
-    if (opening && !noticesLoaded) {
-      noticesLoaded = true;
-      const text = await window.engineAPI?.getThirdPartyNotices?.().catch(() => null);
-      // textContent: the file is plain text and must never be parsed as markup
-      noticesText.textContent = text ?? 'The license list is not bundled with this build. See the LICENSE file in the installation folder.';
-    }
-  };
-  noticesToggle?.addEventListener('click', toggleNotices);
-  div.querySelector('#btnAboutToggleLicense')?.addEventListener('click', toggleNotices);
-  // Each upstream link opens its own project page; the same helper serves every link in this dialog
-  const openLink = (id: string, url: string) =>
-    div.querySelector(`#${id}`)?.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (window.engineAPI?.openExternal) {
-        window.engineAPI.openExternal(url);
-      } else {
-        window.open(url, '_blank');
-      }
-    });
-  openLink('aboutMonacoLink', MONACO_URL);
-  openLink('aboutElectronLink', ELECTRON_URL);
-  // Rows filled by setLink (theme, model, cloud provider) open their source through data-url
-  div.addEventListener('click', (e) => {
-    const link = (e.target as HTMLElement).closest<HTMLElement>('[data-url]');
-    if (!link?.dataset.url) return;
-    e.preventDefault();
-    if (window.engineAPI?.openExternal) {
-      window.engineAPI.openExternal(link.dataset.url);
-    } else {
-      window.open(link.dataset.url, '_blank');
-    }
-  });
-  div.querySelector('#aboutEngineValue')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    if (window.engineAPI?.openExternal) {
-      window.engineAPI.openExternal(ENGINE_URL);
-    } else {
-      window.open(ENGINE_URL, '_blank');
-    }
-  });
-  div.querySelector('#btnAboutOpenAuthor')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    if (window.engineAPI?.openExternal) {
-      window.engineAPI.openExternal(AUTHOR_URL);
-    } else {
-      window.open(AUTHOR_URL, '_blank');
-    }
-  });
-  div.querySelector('#btnAboutOpenRepo')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    const repoUrl = REPOSITORY_URL;
-    if (window.engineAPI?.openExternal) {
-      window.engineAPI.openExternal(repoUrl);
-    } else {
-      window.open(repoUrl, '_blank');
-    }
-  });
-
+  const info = createAboutInfo();
+  div.querySelector('[data-about-info-slot]')?.appendChild(info);
 
   return div;
 }

@@ -1,7 +1,7 @@
 /**
  * layoutMemory.ts - remembers the size of resizable areas.
  *
- * One switch ("Remember layout", System tab, default ON) decides whether sizes are stored and restored.
+ * One switch ("Remember sidebar width and panel sizes", System tab, default ON) decides whether sizes are stored and restored.
  * Sizes live in localStorage, which the settings dual-sync already copies to .settings.json.
  */
 

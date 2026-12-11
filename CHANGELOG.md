@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.164] - 2026-12-12
+
+### Changed
+
+- The settings Title Bar tab links to the Map tab instead of listing the storage tree, and the Map tab gets its own help area.
+- The model row on the settings page links to the Map tab.
+- The Maintenance card is one table of 5 buttons by 8 items.
+- The three-places table is transposed: rows are off (default) and on, columns are app, settings and documents.
+- Settings page frames wrap description boxes, and the visibility accordion summary is 36px high with a border.
+- "Change folder" and "Go to font settings" are links on their rows.
+- Map row tooltips carry the removal advice on a third line.
+- Card, heading and option wording: "Panel top controls", "Files directly in the save folder", "Remember sidebar width and panel sizes".
+
+### Fixed
+
+- The Appearance tab no longer shows an `undefined` description line, and its options start under the label text.
+
 ## [0.3.163] - 2026-12-11
 
 ### Changed

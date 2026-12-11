@@ -3,7 +3,7 @@
  * The settings page and the document are generated from the same blueprint.
  *
  * - The guide is closed until the Guide button is pressed (the state is remembered with the other layout sizes).
- * - The pane follows the tab: Header, Editor, Sidebar, System.
+ * - The pane follows the tab: Header, Editor, Sidebar, System. The Map tab has a short guide written from the locale keys.
  * - When a control on the left gets focus, its card on the right is marked and scrolled into view.
  * - A click on a card on the right brings the control on the left into view.
  * - The info mark on a setting opens the guide at that setting.
@@ -24,6 +24,17 @@ const TAB_AREA = {
   tabSystem: 'System'
 };
 
+/** The Map tab has no generated area (it has no parts or settings to list): its guide is written from the locale keys */
+const MAP_TAB = 'tabMap';
+
+function mapArea() {
+  const section = (head, body) => `<h3>${t(head)}</h3><p>${t(body)}</p>`;
+  return {
+    title: t('help_map_title'),
+    html: `<p>${t('help_map_intro')}</p>${section('help_map_h_read', 'help_map_read')}${section('help_map_h_change', 'help_map_change')}${section('help_map_h_deco', 'help_map_deco')}`
+  };
+}
+
 const ROW_SELECTOR = 'tr[data-control], tr[data-part]';
 
 let bound = false;
@@ -37,7 +48,8 @@ function activeTabId(modal) {
 
 function render(modal, pane) {
   const guide = guideFor(currentLang);
-  const area = guide.areas[TAB_AREA[activeTabId(modal)]];
+  const tabId = activeTabId(modal);
+  const area = tabId === MAP_TAB ? mapArea() : guide.areas[TAB_AREA[tabId]];
   const visible = Boolean(area);
   // Draw again only when the tab or the language changed, not on every class change inside the settings
   const state = visible ? `${currentLang}:${activeTabId(modal)}` : 'off';

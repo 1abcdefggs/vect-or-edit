@@ -17,7 +17,6 @@ import { getChatPlacement, setChatPlacement } from '../ai/chatPlacement.js';
 import {
   DELAY_PRESETS_MS,
   UNIT_MS,
-  formatClock,
   formatDelayAmount
 } from './autoSaveDelayOptions.js';
 import { isLayoutRemembered, setLayoutRemembered } from '../layout/layoutMemory.js';
@@ -76,13 +75,14 @@ function bindAutoSave() {
   if (!all || !idle || !newline || !delayMin || !delaySec || !chips) return;
 
   // The pause is stored in milliseconds. The chips and the typed value are two ways to set it; both show the same value.
-  const chipLabel = (ms) => (ms < UNIT_MS.min ? formatDelayAmount(ms) : formatClock(ms));
+  const defaultDelayMs = DELAY_PRESETS_MS[0]; // the app default, see autoSaveDelayOptions.js
+  const chipLabel = (ms) => `${formatDelayAmount(ms)}${ms === defaultDelayMs ? t('opt_default_mark') : ''}`;
   const syncChips = () => {
     const current = getAutoSaveDelayMs();
     chips.querySelectorAll('button').forEach((b) => b.classList.toggle('is-lit', Number(b.dataset.ms) === current));
   };
   const buildChips = () => {
-    chips.replaceChildren(...DELAY_PRESETS_MS.map((ms) => {
+    const chipFor = (ms) => {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'delay-chip';
@@ -94,7 +94,18 @@ function bindAutoSave() {
         showDelay(getAutoSaveDelayMs());
       });
       return chip;
-    }));
+    };
+    // Two columns under the typed fields: minutes on the left, seconds on the right
+    const column = (values) => {
+      const box = document.createElement('div');
+      box.className = 'delay-column';
+      box.append(...values.map(chipFor));
+      return box;
+    };
+    chips.replaceChildren(
+      column(DELAY_PRESETS_MS.filter((ms) => ms >= UNIT_MS.min)),
+      column(DELAY_PRESETS_MS.filter((ms) => ms < UNIT_MS.min))
+    );
   };
   // Minutes and seconds are two fields; the stored value is their sum in milliseconds
   const showDelay = (ms) => {
@@ -153,6 +164,8 @@ function bindAutoSave() {
   };
   buildChips();
   refresh();
+  // The default mark is a translated word
+  window.addEventListener('app:languageChanged', () => { buildChips(); refresh(); });
   // The toolbar switch changes the same values
   window.addEventListener('app:autosaveChanged', refresh);
 

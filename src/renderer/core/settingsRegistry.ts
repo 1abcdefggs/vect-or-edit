@@ -25,7 +25,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
       minSimilarityScore: 70,
       maxSuggestionsLimit: 5,
       searchTrigger: 'selection',
-      contextMenuLayout: 'pattern_a',
       linterEnabled: true
     },
     system: {

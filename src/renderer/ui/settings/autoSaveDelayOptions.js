@@ -14,12 +14,3 @@ export function formatDelayAmount(ms) {
   return String(ms >= UNIT_MS.min ? ms / UNIT_MS.min : ms / UNIT_MS.sec);
 }
 
-/** The typed field's text for a stored pause: "10:30" for 10 minutes 30 seconds, "0:01.5" for 1.5 seconds. */
-export function formatClock(ms) {
-  const tenths = Math.round(ms / 100);
-  const minutes = Math.floor(tenths / 600);
-  const seconds = (tenths % 600) / 10;
-  const secondsText = Number.isInteger(seconds) ? String(seconds).padStart(2, '0') : seconds.toFixed(1).padStart(4, '0');
-  return `${minutes}:${secondsText}`;
-}
-

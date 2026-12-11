@@ -439,6 +439,18 @@
 }
 
 .settings-details[open] > summary { margin-bottom: var(--spacing-sm); }
+/* "Parts of the window" list toggle: the same 36px height and border as the card fold button, so it reads as pressable */
+.vis-accordion > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: var(--fs-14);
+  border: var(--border-width) solid var(--border-color);
+  border-radius: 6px;
+}
+.vis-accordion > summary:hover { border-color: var(--accent-color); }
 
 /* Selected provider: filled with a check so it reads without color */
 .provider-card { position: relative; }
@@ -635,7 +647,8 @@
 .delay-part { display: flex; align-items: center; gap: var(--spacing-sm); flex: 1 1 0; min-width: 0; font-size: var(--fs-16); color: var(--text-muted); }
 .delay-part .input-clock { flex: 1 1 auto; min-width: 0; appearance: none; background-image: none; }
 .delay-colon { font-size: var(--fs-18); color: var(--text-muted); }
-.delay-chips { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.delay-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.delay-column { display: flex; flex-direction: column; gap: 8px; }
 .delay-chip { flex: 1 1 auto; min-height: 40px; padding: 6px 14px; border: var(--border-width) solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-main); font-size: var(--fs-16); cursor: pointer; }
 .delay-chip.is-lit { border-color: var(--accent-color); color: var(--accent-text); font-weight: 600; }
 /* The nested body starts at the heading text (the same 2rem as a one-line description), not at the marker */
@@ -770,6 +783,9 @@
   cursor: help;
 }
 .settings-modal-body .vis-state-required .material-symbols-outlined { font-size: var(--fs-15); }
+/* A required part has words instead of the eye: the column grows to hold them on one line */
+.settings-modal-body .has-eye:has(> .vis-toggle-wrapper > .vis-state-required) { grid-template-columns: max-content minmax(0, 1fr); }
+.settings-modal-body .has-eye > .vis-toggle-wrapper:has(> .vis-state-required) { width: auto; white-space: nowrap; }
 
 /* The items under a heading are indented to the heading's text: heading icon (--icon-text-size) + heading gap (4px).
    The heading itself stays at the card edge. */
@@ -891,6 +907,13 @@
 
 /* Settings description box: one tone and one rule for the area sentence under the top tabs and the card section descriptions */
 :root { --settings-note-bg: color-mix(in srgb, var(--text-main) 6%, var(--bg-primary)); }
+
+/* The frame of every description box (tab guide sentence and section descriptions) is one rule */
+.card-section-desc,
+.settings-common-desc { border: var(--border-width) solid var(--border-color); }
+
+/* The box keeps the same space on both sides: its right side matches the indent on its left (heading icon + gap) */
+.settings-modal-body .settings-section-card > .card-section-desc { margin-right: calc(var(--icon-text-size) + 4px); }
 
 /* Card Section Description */
 .card-section-desc {
@@ -1406,6 +1429,10 @@
 /* Map type scale: name 16px bold, path 14px muted, icon 16px (the icon matches the name, not the 18px toolbar icon) */
 /* A link: accent text, underline at all times, an open icon at its end */
 .storage-place__link { font-family: inherit; font-size: var(--fs-16); font-weight: 700; line-height: 1.4; color: var(--accent-text); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; white-space: nowrap; text-decoration: underline; text-underline-offset: 0.2em; display: inline-flex; align-items: center; gap: 0.25em; }
+/* A secondary link after the name (change folder, go to a setting): same link look, regular weight so the name stays the main link */
+.storage-place__link--inline { font-weight: 400; }
+/* "See it on the Map": the same link outside the map (Title Bar, System, Models), set apart from the text above it */
+.settings-map-link { margin-top: var(--spacing-sm); }
 .storage-place__open-icon { font-size: var(--fs-16); line-height: 1; }
 .storage-place__link:hover { text-decoration-thickness: 2px; }
 .storage-place__link:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; border-radius: 2px; }
@@ -1431,7 +1458,8 @@
 
 /* The appearance choice: the unsaved-text option buttons, placed under the description at the heading text start */
 .settings-modal-body [data-setting-row]:has(> .mode-options) { flex-direction: column; align-items: flex-start; }
-.settings-modal-body [data-setting-row]:has(> .mode-options) > .mode-options { padding-left: 2rem; }
+/* The options start under the label text: eye column + column gap (8px) + label border (1px) + label padding (8px) */
+.settings-modal-body [data-setting-row]:has(> .mode-options) > .mode-options { padding-left: calc(var(--vis-switch-w) + 17px); }
 /* Bulk fold buttons above the cards of the active tab */
 .card-bulk-actions { display: flex; justify-content: flex-end; gap: var(--spacing-sm); margin: 0 0 var(--spacing-sm); }
 
@@ -1472,3 +1500,16 @@
   padding-top: var(--spacing-lg, 24px);
   border-top: 3px solid var(--border-color);
 }
+
+/* Workspace card: the three places, with the one-folder switch off and on side by side */
+#settingsModal .storage-compare table,
+#settingsModal .maint-compare table { width: 100%; margin: var(--spacing-sm) 0; border-collapse: collapse; font-size: var(--fs-12); }
+#settingsModal .storage-compare th,
+#settingsModal .storage-compare td,
+#settingsModal .maint-compare th,
+#settingsModal .maint-compare td { padding: 6px 10px; border: var(--border-width) solid var(--border-color); text-align: left; vertical-align: top; }
+#settingsModal .storage-compare tr.is-changed td:nth-child(n+3) { color: var(--accent-text); font-weight: 600; }
+
+/* Maintenance card: what each button keeps (the table style is shared with the three places above) */
+#settingsModal .maint-compare .maint-compare__scroll { overflow-x: auto; }
+#settingsModal .maint-compare td.is-changed { color: var(--accent-text); font-weight: 600; }

@@ -47,7 +47,8 @@ export function settingTextMarkup({ labelKey, labelText, descKey, descText, icon
     ? `<div class="setting-label setting-label--icon"><span class="material-symbols-outlined setting-label-icon" aria-hidden="true">${icon}</span><span data-i18n="${labelKey}">${labelText}</span></div>`
     : `<div class="setting-label" data-i18n="${labelKey}">${labelText}</div>`;
   return label
-    + `<div class="setting-desc" data-i18n="${descKey}">${descText}</div>`
+    // A row without a description key (a label with its controls only) has no description line
+    + (descKey ? `<div class="setting-desc" data-i18n="${descKey}">${descText}</div>` : '')
     + (reason?.id && reason?.key ? settingReasonMarkup(reason) : '')
     + (jump?.key && jump?.tab ? settingJumpMarkup(jump) : '');
 }
