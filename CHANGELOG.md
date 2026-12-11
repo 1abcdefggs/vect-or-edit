@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.165] - 2026-12-12
+
+### Changed
+
+- The generated settings help (Japanese and English) matches the 0.3.164 labels, descriptions and row order.
+
 ## [0.3.164] - 2026-12-12
 
 ### Changed
