@@ -959,7 +959,7 @@
   "assistant_not_configured": "Set up an AI model first (AI MODEL tab).",
   "logs_group_title": "Logs",
   "setting_logs_on_start": "Open log panel at startup",
-  "setting_logs_on_start_desc": "Open the log panel when the app starts. Off keeps it closed until you open it.",
+  "setting_logs_on_start_desc": "Open the log panel when the app starts. Closed keeps it closed until you open it.",
   "opt_logs_open": "Open",
   "setting_log_time_format": "Log time format",
   "setting_log_time_format_desc": "How each log time is shown. Only the display changes; the stored time is always the same. Examples for 16:47:01 UTC: 24 hours: 16:47:01. 12 hours: 04:47:01 PM. Follow OS: the format of your Windows region. ISO 8601: 2026-10-25T16:47:01.123Z (always UTC).",

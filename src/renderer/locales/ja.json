@@ -1083,7 +1083,7 @@
   "assistant_not_configured": "先に AI モデルを設定してください（AI MODEL タブ）",
   "logs_group_title": "ログ",
   "setting_logs_on_start": "起動時にログパネルを開く",
-  "setting_logs_on_start_desc": "アプリの起動時にログパネルを開く。オフの場合は、開くまで閉じたまま",
+  "setting_logs_on_start_desc": "アプリの起動時にログパネルを開く。閉じるを選ぶと、開くまで閉じたまま",
   "opt_logs_open": "開く",
   "setting_log_time_format": "ログの時刻の表示形式",
   "setting_log_time_format_desc": "ログの各行の時刻の表示方法。表示だけが変わり、保存される時刻は同じ。例（UTC 16:47:01 の場合）: 24 時間: 16:47:01。12 時間: 04:47:01 PM。OS に従う: Windows の地域の形式に従う。ISO 8601: 2026-10-25T16:47:01.123Z（常に UTC）",
