@@ -24,7 +24,8 @@ const problems = [];
 const notes = [];
 const partKeys = new Set(parts.map(p => p.key));
 const jumpByKey = new Map();
-const ctrlIds = new Set(settings.map(s => s.control_id).filter(Boolean));
+// A row may name several controls: control_id is the main one, all_control_ids lists every control (space-separated)
+const ctrlIds = new Set(settings.flatMap(s => [s.control_id, ...(s.all_control_ids || '').split(/\s+/)]).filter(Boolean));
 const tabs = new Set(settings.map(s => s.tab).filter(Boolean));
 // Card keys: the heading data-key that scrollSettingsToCard matches (h4[data-key]) in the settings modal
 const MODAL = path.resolve(here, '../src/renderer/components/settingsModal.html');
