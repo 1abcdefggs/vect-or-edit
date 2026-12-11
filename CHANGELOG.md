@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.166] - 2026-12-12
+
+### Added
+
+- The settings Editor tab row "Move settings to another PC" exports the settings to `vect-settings.json` and imports them after a confirmation. API keys, per-PC values, drafts and values that are paths on this PC are left out.
+- A one-line description beside each editor toolbar part, shown only when the toolbar is 1300px wide or more.
+
+### Changed
+
+- The settings page lists the File menu items in 5 groups with headings, split at the separators of the real menu; items that start hidden are left out.
+
 ## [0.3.165] - 2026-12-12
 
 ### Changed

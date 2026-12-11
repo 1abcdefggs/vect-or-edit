@@ -673,6 +673,23 @@ button.btn-phi {
   }
 }
 
+/* One-line description beside each toolbar part, only when the toolbar is wide (owner decision 2026-12-12, E2 option A).
+   Hidden by default so the shrink order above is unchanged; the threshold is provisional, to be checked on a wide window. */
+.toolbar-desc {
+  display: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-11);
+  color: var(--text-muted);
+}
+
+@container editor-toolbar (min-width: 1300px) {
+  .toolbar-desc { display: inline; }
+}
+
 /* Stop the overlap first (owner 20261127): the last steps of the shrink order, icons only.
    Below 620px the Save word goes; below 570px the values of the style group (tone, font, size) go and their icons stay.
    Provisional thresholds: the measured overlap starts near 570px (decision_toolbar_shrink_priority). The full order is still open. */

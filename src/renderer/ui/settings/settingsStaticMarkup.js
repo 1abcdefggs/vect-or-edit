@@ -108,12 +108,28 @@ export function renderStaticSettingsText(root = document) {
  * menu itself uses (menuDefinitions.js), so an item added there shows here too. Separators are left out.
  */
 export function menuItemListMarkup(menu) {
-  const items = (MENU_DROPDOWNS[menu] ?? []).filter((item) => !item.separator);
-  return '<ul class="desc-list menu-item-list">'
-    + items.map((item) => `<li><span data-i18n="${escapeAttr(item.label)}"></span> — <span data-i18n="${escapeAttr(item.tip)}"></span>`
-      + `${item.settingsJump ? ` ${settingJumpMarkup({ key: 'setting_jump_display_language', text: '', ...item.settingsJump })}` : ''}</li>`).join('')
-    + '</ul>';
+  const headings = MENU_GROUP_HEADINGS[menu];
+  const itemMarkup = (item) => `<li><span data-i18n="${escapeAttr(item.label)}"></span> — <span data-i18n="${escapeAttr(item.tip)}"></span>`
+    + `${item.settingsJump ? ` ${settingJumpMarkup({ key: 'setting_jump_display_language', text: '', ...item.settingsJump })}` : ''}</li>`;
+  if (!headings) {
+    const items = (MENU_DROPDOWNS[menu] ?? []).filter((item) => !item.separator && !item.hidden);
+    return `<ul class="desc-list menu-item-list">${items.map(itemMarkup).join('')}</ul>`;
+  }
+  // Split at the separators of the real menu; an item that starts hidden is left out, and a group left empty is dropped
+  const groups = [[]];
+  (MENU_DROPDOWNS[menu] ?? []).forEach((item) => {
+    if (item.separator) groups.push([]);
+    else if (!item.hidden) groups[groups.length - 1].push(item);
+  });
+  return groups.map((group, i) => ({ group, heading: headings[i] })).filter(({ group }) => group.length)
+    .map(({ group, heading }) => `<h5 class="menu-group-heading" data-i18n="${escapeAttr(heading)}"></h5>`
+      + `<ul class="desc-list menu-item-list">${group.map(itemMarkup).join('')}</ul>`).join('');
 }
+
+/** Heading keys for the groups of a menu, in the order the separators split it (File: workspace, create/open, save, close, app). */
+const MENU_GROUP_HEADINGS = {
+  menuDropdownFile: ['menu_group_file_workspace', 'menu_group_file_create_open', 'menu_group_file_save', 'menu_group_file_close', 'menu_group_file_app']
+};
 
 let labelSeq = 0;
 /** The id of a row's label, given one when it has none. Controls point at it with aria-labelledby. */

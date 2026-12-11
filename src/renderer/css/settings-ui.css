@@ -810,6 +810,7 @@
   list-style: disc;
 }
 
+.menu-group-heading { margin: 8px 0 0; font-size: inherit; font-weight: 600; color: var(--text-main); }
 .desc-list li { margin: 1px 0; line-height: 1.45; }
 .desc-list li::marker { color: var(--text-muted); }
 
