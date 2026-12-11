@@ -1,8 +1,12 @@
 /**
  * Low-overhead memoized Native TitleBarOverlay updater (Electron API integration)
  */
-let lastTitleBarColor = null;
-let lastSymbolColor = null;
+let lastSent = null;
+let lastTheme = null;
+
+// The caption buttons must be as high as the header strip (layout.css: --header-height, .app-header--minimized)
+const HEADER_HEIGHT = 38;
+const MINIMIZED_HEADER_HEIGHT = 30;
 
 function sanitizeHexColor(color, defaultHex) {
   if (!color || typeof color !== 'string') return defaultHex;
@@ -35,6 +39,7 @@ function getContrastingSymbolColor(hexColor, isLightTheme) {
 
 export function updateNativeTitleBarOverlay(theme) {
   if (!window.engineAPI?.setTitleBarOverlay || !theme) return;
+  lastTheme = theme;
 
   const defaultHex = theme.base === 'vs' ? '#f6f8fa' : '#171a1d';
   // The caption buttons sit on the app header strip (--header-bg), so they read as part of
@@ -44,20 +49,21 @@ export function updateNativeTitleBarOverlay(theme) {
   const headerColor = sanitizeHexColor(headerBg, defaultHex);
   const symbolColor = getContrastingSymbolColor(headerColor, theme.base === 'vs');
 
-  // Skip IPC dispatch if color values haven't changed (memoization)
-  if (headerColor === lastTitleBarColor && symbolColor === lastSymbolColor) {
-    return;
-  }
+  const height = document.querySelector('.app-header--minimized') ? MINIMIZED_HEADER_HEIGHT : HEADER_HEIGHT;
 
-  // Non-blocking async dispatch. The colors are remembered only once the main process accepted them,
-  // so a failed call (for example right at startup) is retried by the next update instead of being skipped.
-  window.engineAPI.setTitleBarOverlay({
-    color: headerColor,
-    symbolColor: symbolColor,
-    height: 38
-  }).then((res) => {
-    if (res && res.success === false) return;
-    lastTitleBarColor = headerColor;
-    lastSymbolColor = symbolColor;
-  }).catch(() => {});
+  // Skip IPC dispatch if nothing changed (memoization)
+  const key = `${headerColor}|${symbolColor}|${height}`;
+  if (key === lastSent) return;
+
+  // Remembered before the reply, so a quick second change is compared with this one; a failed call
+  // (for example right at startup) is forgotten and retried by the next update.
+  lastSent = key;
+  const forget = () => { if (lastSent === key) lastSent = null; };
+  window.engineAPI.setTitleBarOverlay({ color: headerColor, symbolColor, height })
+    .then((res) => { if (res && res.success === false) forget(); })
+    .catch(forget);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener?.('app:headerHeightChanged', () => updateNativeTitleBarOverlay(lastTheme));
 }

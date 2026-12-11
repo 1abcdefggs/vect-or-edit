@@ -38,6 +38,8 @@
   inset: 0;
   z-index: 100;
   pointer-events: none;
+  /* On the title bar the tint would inherit "drag" and take the gear under it into the window drag area (hover flickers) */
+  -webkit-app-region: initial;
   background: color-mix(in srgb, var(--settings-key-fg) 10%, transparent);
 }
 

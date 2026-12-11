@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.162] - 2026-12-11
+
+### Added
+
+- Window zoom popup with a vertical scale: 50-150%, with an optional second column up to 300%.
+- Escape in the zoom popup returns to the value it opened with.
+
+### Changed
+
+- The zoom popup opens on hover or click, keeps its place and size while the window is zoomed, and has priority over the title bar buttons beside it.
+- Zoom steps are 5% for drag and wheel, and 10% for a click on the scale.
+- The zoom popup is inverted like the tooltips, and the zoom button is wider.
+- The notification close button is a check mark.
+
+### Fixed
+
+- The settings button in the title bar flickered on hover.
+- The window buttons were taller than the collapsed title bar.
+- Ctrl + wheel over the zoom control stepped twice.
+
+### Removed
+
+- The up and down arrow buttons of the zoom hint, and the unused `tip_header_zoom` text.
+
 ## [0.3.161] - 2026-12-10
 
 ### Added

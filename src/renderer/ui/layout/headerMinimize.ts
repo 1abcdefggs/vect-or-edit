@@ -37,6 +37,8 @@ export function initHeaderMinimize(): void {
     button.setAttribute('data-i18n-title', tipKey);
     button.title = t(tipKey);
     button.setAttribute('aria-expanded', String(!minimized));
+    // The native window buttons follow the header's height (nativeTitleBar.js)
+    window.dispatchEvent(new Event('app:headerHeightChanged'));
   };
 
   apply(readMinimized());

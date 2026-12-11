@@ -92,10 +92,11 @@ export function createWindow(preloadPath: string, rendererUrl: string, indexPath
 
   // The caption buttons (minimize, maximize, close) can paint in the system colour for a moment before the first frame.
   // Apply the start colours again right before the window is shown, so a dark app does not flash white there.
+  // No height here: the page may already have lowered it for a minimized header.
   const applyStartupOverlay = () => {
     if (process.platform !== 'win32' || !mainWindowInstance || mainWindowInstance.isDestroyed()) return;
     try {
-      mainWindowInstance.setTitleBarOverlay({ color: startup.overlay, symbolColor: startup.symbol, height: 38 });
+      mainWindowInstance.setTitleBarOverlay({ color: startup.overlay, symbolColor: startup.symbol });
     } catch (err) {
       console.warn('[Window] Could not apply the start colours of the title bar:', err);
     }

@@ -115,7 +115,7 @@
   color: var(--settings-key-fg) !important;
 }
 
-/* Zoom badge: the mouse wheel changes the zoom, a click resets it to 100%.
+/* Zoom badge: hover or click opens the popup, the mouse wheel changes the zoom, a double-click resets it to 100%.
    Its width is fixed, so the controls beside it do not move when the value changes (100% to 150%). */
 .header-zoom-group {
   display: inline-flex;
@@ -123,13 +123,14 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  height: 26px;
-  padding: 0 8px;
+  /* A wide target as high as the gear, so the pointer does not slip off on the way to the popup */
+  height: 28px;
+  padding: 0 16px;
   gap: 4px;
   border: var(--border-width) solid var(--border-color, rgba(148, 163, 184, 0.25));
   border-radius: var(--radius-sm, 4px);
   background: rgba(255, 255, 255, 0.04);
-  cursor: pointer; /* hand: the control is clickable (click resets, the wheel adjusts) */
+  cursor: pointer; /* hand: the control is clickable (click opens, the wheel adjusts) */
   user-select: none;
   transition: background-color 0.15s ease, border-color 0.15s ease;
   -webkit-app-region: no-drag !important;
@@ -142,61 +143,61 @@
 
 .header-zoom-icon { flex: 0 0 auto; font-size: var(--fs-18); color: var(--accent-color, #38bdf8); }
 
-/* The hover hint sits under the badge: up arrow, magnifier with "Zoom", down arrow */
+/* The popup under the badge: title, 300% switch, columns, usage notes */
 .header-zoom-group { position: relative; }
 .header-zoom-hint {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
+  /* Fixed to the window, under the title bar: zoomController.ts sets the two variables from the badge and the header.
+     Not inside the title bar, so the window buttons at its right end are never covered */
+  position: fixed;
+  top: var(--zoom-popup-top, 0px);
+  left: var(--zoom-popup-left, 0px);
   display: none;
   flex-direction: column;
   align-items: center;
   gap: 0;
-  /* Shrink-to-fit inside a left: 50% box would be half the badge wide and wrap the label one letter per line */
+  /* Width follows the content (the label, the scale and the track) */
   width: max-content;
   min-width: 88px;
-  padding: 2px 10px;
+  /* Inner margin of the popup area on all sides */
+  padding: 12px;
   border: var(--border-width) solid var(--border-color);
-  border-radius: var(--radius-sm, 6px);
-  /* A popover surface from variables.css (--bg-popover), not the page surface: the page and --bg-card are the same colour */
-  background: var(--bg-popover);
+  /* The top corners stay square: the popup grows out of the zoom button above it */
+  border-radius: 0 0 var(--radius-md, 8px) var(--radius-md, 8px);
+  /* Inverted surface from variables.css (--zoom-hint-bg). Its children read the popup's own text tokens */
+  background: var(--zoom-hint-bg);
+  --text-main: var(--zoom-hint-fg);
+  --text-muted: var(--zoom-hint-muted);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  color: var(--accent-color, #38bdf8);
+  /* The theme accent pulled towards the popup's text colour, so it stays readable on the inverted surface */
+  --zoom-accent: color-mix(in srgb, var(--accent-color, #38bdf8) 45%, var(--zoom-hint-fg));
+  color: var(--zoom-accent);
   z-index: 60;
   pointer-events: none;
+  cursor: pointer;
 }
-/* Invisible bridge over the gap, so the pointer can move from the badge down to the slider without losing the popup */
+/* Invisible margin around the popup, wider than the popup itself: the pointer may stray this far without closing it.
+   Its top reaches up to the zoom button across the gap (zoomController.ts sets --zoom-bridge to that height) */
 .header-zoom-hint::before {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  top: -6px;
-  height: 6px;
+  z-index: -1;
+  top: calc(-1 * var(--zoom-bridge, 6px));
+  right: -32px;
+  bottom: -32px;
+  left: -32px;
+  cursor: default;
 }
+/* While the pointer is in the zoom area, the area also takes the title bar above the popup: the zoom has priority over
+   the gear and the collapse button. Once the pointer has left, this part is gone and they work as usual */
+.header-zoom-group:hover .header-zoom-hint::before { top: calc(-1 * var(--zoom-popup-top, 6px)); }
 .header-zoom-group:hover .header-zoom-hint,
+.header-zoom-group.is-lingering .header-zoom-hint,
 .header-zoom-group.is-zooming .header-zoom-hint { display: flex; pointer-events: auto; }
+/* Closed with Escape: stays closed until the pointer comes back or the control is used again */
+.header-zoom-group.is-dismissed .header-zoom-hint { display: none; }
 .header-zoom-group.is-zooming {
   background: color-mix(in srgb, var(--accent-color, #38bdf8) 10%, transparent);
   border-color: color-mix(in srgb, var(--accent-color, #38bdf8) 40%, transparent);
-}
-/* 10% step buttons on the hover meter: the arrows are clickable */
-.header-zoom-step {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-  pointer-events: auto;
-  line-height: 0;
-}
-.header-zoom-step:hover { color: var(--text-main); }
-.header-zoom-hint__arrow {
-  font-size: var(--fs-18);
-  font-variation-settings: 'wght' 700;
-  line-height: 1;
 }
 .header-zoom-hint__label {
   display: inline-flex;
@@ -207,9 +208,10 @@
   font-weight: 700;
   color: var(--text-main);
 }
+/* The magnifier takes the popup's text colour, not the accent: the accent blue has low contrast on the inverted light-theme surface */
 .header-zoom-hint__label .material-symbols-outlined {
   font-size: var(--fs-18);
-  color: var(--accent-color, #38bdf8);
+  color: var(--text-main);
 }
 
 .header-zoom-text {
@@ -243,46 +245,170 @@
   background: color-mix(in srgb, var(--accent-color, #38bdf8) 24%, transparent);
 }
 
-/* Zoom slider in the zoom hint: the hint itself ignores the pointer, the slider takes it (drag to set the scale).
-   Vertical, between the up and down arrows: max at the top, so up = bigger on every input of the badge. */
-/* The track holds the slider and the 100% mark; the mark sits where the thumb rests at 100% (one fifth up the thumb travel) */
+/* Columns in the popup: max at the top, so up = bigger on every input of the badge */
+/* One column: 240px high, the bar at 54-62px, the scale on its left (see the design note in docs) */
 .header-zoom-track {
-  --zoom-thumb: 20px;
   position: relative;
-  display: flex;
-  justify-content: center;
+  flex: none;
+  width: 148px;
+  height: 240px;
 }
-.header-zoom-mark {
+/* The columns side by side: 50-150% first, 150-300% after it when the 300% switch is on. One thumb moves over both */
+.header-zoom-tracks {
+  --zoom-thumb: 28px;
+  /* The whole row of a mark takes the click, across the popup's width */
+  align-self: stretch;
+  justify-content: center;
+  --zoom-track: color-mix(in srgb, var(--text-muted, #94a3b8) 30%, transparent);
+  display: flex;
+  gap: 12px;
+  cursor: pointer;
+}
+/* The bar: filled up to the value (--zoom-fill, set by zoomController.ts), its centre at 58px */
+.header-zoom-bar {
   position: absolute;
-  left: calc(100% + 4px);
-  bottom: calc(2px + var(--zoom-thumb) / 2 + (120px - var(--zoom-thumb)) * 0.2);
+  top: 0;
+  bottom: 0;
+  left: 54px;
+  width: 8px;
+  border-radius: 4px;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--zoom-accent) var(--zoom-fill, 0%), var(--zoom-track) var(--zoom-fill, 0%));
+}
+/* The one thumb: a pointer whose tip (left middle) sits on the bar's centre; the value is written in its body */
+.header-zoom-thumb {
+  position: absolute;
+  left: 58px;
+  width: 72px;
+  height: var(--zoom-thumb);
+  background: var(--text-main, #111827);
+  clip-path: polygon(0 50%, 22% 0, 100% 0, 100% 100%, 22% 100%);
+  cursor: pointer;
+  transform-origin: 0 50%;
+  transition: transform 120ms ease-out;
+}
+.header-zoom-thumb:hover,
+.header-zoom-tracks:active .header-zoom-thumb { transform: scale(1.12); }
+/* The value sits in the body (right of the tip, 16px in), centred there; the popup surface colour reads on the thumb in both themes */
+.header-zoom-thumb__value {
+  position: absolute;
+  left: 16px;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--zoom-hint-bg);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.header-zoom-track[hidden] { display: none; }
+/* The 300% switch under the sliders */
+.header-zoom-extend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: var(--fs-12);
+  color: var(--text-main);
+  cursor: pointer;
+}
+/* The popup is inverted against the app, so the native checkbox takes the opposite colour scheme */
+.header-zoom-extend input { accent-color: var(--zoom-accent); color-scheme: light; }
+:root.light-theme .header-zoom-extend input { color-scheme: dark; }
+/* The note after the switch's text, on the same line */
+.header-zoom-extend__note {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.header-zoom-extend__note[hidden] { display: none; }
+/* Short usage notes under the sliders */
+.header-zoom-help {
+  margin: 8px 0 0;
+  padding-left: 16px;
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* Scale on the left of the track: numbers outermost, then the ticks, then the bar and the thumb.
+   The arrow cursor covers the area to the lower right of the thumb, so nothing that is read sits there.
+   The thumb centre is at CENTRE_PX (16px) above the track bottom at 50% and 228px at the top of the column (zoomController.ts) */
+.header-zoom-scale {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 40px;
+  width: 36px;
+}
+.header-zoom-tick {
+  position: absolute;
+  right: calc(50% + 4px);
+  width: 4px;
+  height: 1px;
+  background: var(--text-muted);
+  transform: translateY(50%);
+}
+.header-zoom-tick.is-major {
+  width: 10px;
+  background: var(--text-main);
+}
+.header-zoom-tick-label {
+  position: absolute;
+  right: calc(50% + 20px);
   transform: translateY(50%);
   font-size: var(--fs-12);
   font-family: var(--font-mono, monospace);
   line-height: 1;
   color: var(--text-muted);
-  pointer-events: none;
 }
+.header-zoom-tick-label.is-minor { visibility: hidden; }
+.header-zoom-tick-label.is-active {
+  visibility: visible;
+  color: var(--zoom-accent);
+  font-weight: 700;
+}
+/* Modern look (the settings page slider, #modalZoomSlider): a slim track filled up to the value (--zoom-fill, set by zoomController.ts), a round thumb with a soft shadow */
 .header-zoom-slider {
+  --zoom-thumb: 28px;
+  --zoom-fill: 0%;
+  --zoom-track: color-mix(in srgb, var(--text-muted, #94a3b8) 30%, transparent);
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
   writing-mode: vertical-lr;
   direction: rtl;
   pointer-events: auto;
-  width: 22px;
-  height: 120px;
+  width: 36px;
+  height: 240px;
   margin: 2px 0;
   cursor: pointer;
-  accent-color: var(--accent-color, #38bdf8);
 }
-/* A thicker thumb so the slider reads as a control, not a hairline */
-.header-zoom-slider::-webkit-slider-thumb { width: var(--zoom-thumb); height: var(--zoom-thumb); cursor: pointer; }
-.header-zoom-slider::-moz-range-thumb { width: var(--zoom-thumb); height: var(--zoom-thumb); cursor: pointer; }
-
-/* While a zoom gesture runs, the popup is held at its screen position (zoomController.ts holdHint / placeHint) */
-.header-zoom-hint.is-held {
-  position: fixed;
-  transform-origin: 0 0;
+.header-zoom-slider::-webkit-slider-runnable-track {
+  width: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to top, var(--accent-color, #38bdf8) var(--zoom-fill), var(--zoom-track) var(--zoom-fill));
 }
+/* A pointer thumb: its tip (left middle) marks the value on the track, the body points to the right, away from the scale */
+.header-zoom-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  /* Wide hit area for the mouse (the box is 72px, wide enough for the value in it). The tip is set on the track by margin (measured on the settings
+     slider at 1920 wide: a 18px margin put the tip 15px right of the track, so 3px puts it on the track) */
+  width: 72px;
+  height: var(--zoom-thumb);
+  margin-left: 3px;
+  background: var(--text-main, #111827);
+  clip-path: polygon(0 50%, 22% 0, 100% 0, 100% 100%, 22% 100%);
+  border: 0;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.header-zoom-slider:hover::-webkit-slider-thumb,
+.header-zoom-slider:active::-webkit-slider-thumb { transform: scale(1.12); }
 
-/* Zoom badge cursors: a hand on what is pressed (steps, percentage, slider thumb); the arrow on the rest */
-.header-zoom-hint,
-.header-zoom-step { cursor: pointer; }
+/* From the first zoom change until it closes, the popup is held at its screen position (zoomController.ts holdHint / placeHint) */
+.header-zoom-hint.is-held { transform-origin: 0 0; }
