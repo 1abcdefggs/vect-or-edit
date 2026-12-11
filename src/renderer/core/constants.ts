@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   LEGACY_THEME: 'themeName',
   COLOR_MODE: 'vect_color_mode',
   KEY_TONE: 'vect_key_tone',
+  SINGLE_SETTINGS_BUTTON: 'vect_single_settings_button',
   OVERLAY_COLOR: 'vect_overlay_color',
   TOOLTIP_WIDTH: 'vect_tooltip_width',
   SCROLLBAR_SCALE: 'vect_scrollbar_scale',

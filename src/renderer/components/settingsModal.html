@@ -82,7 +82,11 @@
             <div data-setting-text data-label-key="vis_h_menu_help" data-label-text="Help" data-desc-key="settings_menu_help_desc" data-desc-text="The first-run setup again and the documentation" data-menu-items="menuDropdownHelp"></div>
           </div>
           <div data-setting-row data-vis-target="h_menu_about">
-            <div data-setting-text data-label-key="vis_h_menu_about" data-label-text="About" data-desc-key="tip_menu_about" data-desc-text="Show the version and project details"></div>
+            <div data-setting-text data-label-key="vis_h_menu_about" data-label-text="About" data-desc-key="tip_menu_about" data-desc-text="Show all version information (app and built-in parts), what is in use, and licenses"></div>
+          </div>
+          <div class="settings-about-info">
+            <p class="setting-desc" data-i18n="about_tagline">Next-Generation Vector-Native Semantic Knowledge Editor &amp; Real-Time Linter. Organizes knowledge in a 10-layer DIKWP-based semantic model.</p>
+            <div data-settings-about-info></div>
           </div>
           <div data-setting-row class="setting-row--new-group">
             <div data-setting-text data-label-key="common_language" data-label-text="Display language" data-desc-key="setting_language_desc" data-desc-text="Choose the display language. The screen switches at once."
@@ -118,10 +122,38 @@
               </button>
             </div>
           </div>
+          <div class="storage-compare">
+            <div class="setting-label" data-i18n="storage_compare_label">Three places</div>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="storage_compare_area">One folder</th>
+                  <th scope="col" data-i18n="storage_compare_app">App and install location</th>
+                  <th scope="col" data-i18n="storage_compare_data">Settings and data files</th>
+                  <th scope="col" data-i18n="storage_compare_docs">Saved documents and dictionaries</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" data-i18n="storage_compare_off">Off (default)</th>
+                  <td data-i18n="storage_compare_app_off">Install folder</td>
+                  <td data-i18n="storage_compare_data_off">Default app data folder</td>
+                  <td data-i18n="storage_compare_docs_off">Default folder under Documents</td>
+                </tr>
+                <tr class="is-changed">
+                  <th scope="row" data-i18n="storage_compare_on">On</th>
+                  <td data-i18n="storage_compare_app_off">Install folder</td>
+                  <td data-i18n="storage_compare_data_on">Data folder in the chosen folder</td>
+                  <td data-i18n="storage_compare_docs_on">Workspace folder in the chosen folder</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="setting-desc" data-i18n="storage_compare_note">Coloured cells change. A save location you chose stays as it is. Existing data is not moved.</div>
+          </div>
           <div class="workspace-tree">
             <div class="setting-label" data-i18n="workspace_tree_label">Folder structure</div>
             <div class="setting-desc" data-i18n="workspace_tree_desc">Where documents and app data are kept.</div>
-            <div class="storage-places" data-storage-places="tree"></div>
+            <button type="button" class="storage-place__link storage-place__link--inline settings-map-link" data-open-settings-tab="tabMap" data-i18n-title="tip_map_see_link"><span data-i18n="map_see_link">See it on the Map</span><span class="material-symbols-outlined storage-place__open-icon" aria-hidden="true">open_in_new</span></button>
           </div>
           <div data-setting-row data-data-root-setting>
             <div data-setting-text data-label-key="setup_data_root_label" data-label-text="Keep app data and documents in one folder" data-desc-key="setup_data_root_desc" data-desc-text="Off: app data stays in the default place."></div>
@@ -206,8 +238,15 @@
 
         <div class="settings-section-card">
           <h4 data-card-heading data-icon="zoom_in" data-key="grp_other_display" data-text="Display settings"></h4>
-          <p class="card-section-desc" data-i18n="grp_other_display_desc">Popup colour, tooltips, scrollbars, closing, and the saved layout.</p>
+          <p class="card-section-desc" data-i18n="grp_other_display_desc">Saved layout, popup colour, tooltips, closing, and scrollbars.</p>
           <div data-setting-row>
+            <div data-setting-text data-label-key="setting_remember_layout" data-label-text="Remember sidebar width and panel sizes" data-desc-key="setting_remember_layout_desc" data-desc-text="Remembers the height of the log panel and the chat dock and the width of the sidebar, and restores them at the next start. Turning it off forgets them."></div>
+            <select id="modalRememberLayoutSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_remember_layout">
+              <option value="on" selected data-i18n="opt_toggle_on">On</option>
+              <option value="off" data-i18n="opt_toggle_off">Off</option>
+            </select>
+          </div>
+          <div data-setting-row class="setting-row--new-group">
             <div data-setting-text data-label-key="overlay_color_label" data-label-text="Popup colour" data-desc-key="overlay_color_desc" data-desc-text="Colour of the popups that appear when you select text (copy and paste), the right-click menu, and the tooltip shown when you hover over a button. Invert shows them on a dark surface in light mode and a light surface in dark mode, so they stand out from the window."></div>
             <div id="modalOverlayColorCards" class="settings-theme-cards popup-color-cards" role="group" data-i18n-aria="overlay_color_label"></div>
           </div>
@@ -240,6 +279,13 @@
           </div>
           </div>
           <div data-setting-row>
+            <div data-setting-text data-label-key="setting_confirm_close" data-label-text="Confirm before closing" data-desc-key="setting_confirm_close_desc" data-desc-text="Ask first when you close something with ×, so a stray click cannot close it. Tabs with unsaved changes are always asked about."></div>
+            <select id="modalConfirmCloseSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_confirm_close">
+              <option value="on" selected data-i18n="opt_confirm_close_on">Ask first (recommended)</option>
+              <option value="off" data-i18n="opt_confirm_close_off">Close at once</option>
+            </select>
+          </div>
+          <div data-setting-row class="setting-row--new-group">
             <div data-setting-text data-label-key="scrollbar_scale_label" data-label-text="Scrollbar size" data-desc-key="scrollbar_scale_desc" data-desc-text="Width of the scrollbars. A wide bar shows that content is hidden."></div>
             <select id="modalScrollbarScaleSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_scrollbar_scale">
               <option value="3" data-i18n="scrollbar_scale_3" selected>3x</option>
@@ -255,30 +301,16 @@
               <option value="off" data-i18n="scrollbar_active_off">Off</option>
             </select>
           </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="setting_confirm_close" data-label-text="Confirm before closing" data-desc-key="setting_confirm_close_desc" data-desc-text="Ask first when you close something with ×, so a stray click cannot close it. Tabs with unsaved changes are always asked about."></div>
-            <select id="modalConfirmCloseSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_confirm_close">
-              <option value="on" selected data-i18n="opt_confirm_close_on">Ask first (recommended)</option>
-              <option value="off" data-i18n="opt_confirm_close_off">Close at once</option>
-            </select>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="setting_remember_layout" data-label-text="Remember layout" data-desc-key="setting_remember_layout_desc" data-desc-text="Remembers the height of the log panel and the chat dock and the width of the sidebar, and restores them at the next start. Turning it off forgets them."></div>
-            <select id="modalRememberLayoutSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_remember_layout">
-              <option value="on" selected data-i18n="opt_toggle_on">On</option>
-              <option value="off" data-i18n="opt_toggle_off">Off</option>
-            </select>
-          </div>
         </div>
 
         <div class="settings-section-card">
           <h4 data-card-heading data-icon="visibility_off" data-key="grp_header_collapse" data-text="Collapse button"></h4>
           <p class="card-section-desc" data-i18n="grp_header_collapse_desc">Collapses the title bar to a thin strip.</p>
           <div data-setting-row data-vis-target="h_minimize_btn">
-            <div data-setting-text data-label-key="vis_h_minimize_btn" data-label-text="Collapse button (title bar)" data-desc-key="vis_desc_h_minimize_btn" data-desc-text="Show or hide the button that collapses the title bar."></div>
-            <select id="modalHMinimizeBtnSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_h_minimize_btn">
+            <div data-setting-text data-label-key="setting_header_minimized" data-label-text="Collapse title bar" data-desc-key="setting_header_minimized_desc" data-desc-text="On collapses the title bar to a thin strip. The eye button shows or hides the collapse button."></div>
+            <select id="modalHMinimizeBtnSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_header_minimized">
               <option value="on" data-i18n="opt_toggle_on">On</option>
-              <option value="off" data-i18n="opt_toggle_off">Off</option>
+              <option value="off" selected data-i18n="opt_toggle_off">Off</option>
             </select>
           </div>
         </div>
@@ -295,7 +327,7 @@
 
 
         <div class="settings-section-card">
-          <h4 data-card-heading data-icon="zoom_in" data-key="monaco_group_display" data-text="Display zoom"></h4>
+          <h4 data-card-heading data-icon="zoom_in" data-key="monaco_group_display" data-text="Window zoom"></h4>
           <p class="card-section-desc" data-i18n="monaco_group_display_desc">Adjust display language and overall UI size.</p>
           <div data-setting-row>
             <div data-setting-text data-label-key="setting_ui_scaling" data-label-text="UI Scaling (Zoom)" data-desc-key="setting_ui_scaling_desc" data-desc-text="Adjust the overall size of the application UI."></div>
@@ -309,9 +341,16 @@
 
         <div class="settings-section-card">
           <h4 data-card-heading data-icon="settings" data-key="grp_settings_gear" data-text="Settings button"></h4>
-          <p class="card-section-desc" data-i18n="grp_settings_gear_desc">The gear at the right end of the title bar opens the settings. Its colour is chosen below.</p>
+          <p class="card-section-desc" data-i18n="grp_settings_gear_desc">The gear at the right end of the title bar opens the settings. The gears of the other areas open the settings of that area, and "One settings button" removes them. The gear colour is chosen below.</p>
           <div data-setting-row data-vis-target="h_settings_btn" data-ui-key="hdr:settings-btn">
             <div data-setting-text data-label-key="vis_h_settings_btn" data-label-text="Settings button (header gear)" data-desc-key="vis_desc_h_settings_btn" data-desc-text="Show or hide the gear at the right end of the title bar."></div>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="single_gear_label" data-label-text="One settings button" data-desc-key="single_gear_desc" data-desc-text="On keeps only the title bar gear and removes the gears of the other areas. Right-click still opens the settings of an item."></div>
+            <select id="modalSingleSettingsButtonSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_single_gear">
+              <option value="off" selected data-i18n="opt_toggle_off">Off</option>
+              <option value="on" data-i18n="opt_toggle_on">On</option>
+            </select>
           </div>
           <div data-setting-row>
             <div data-setting-text data-label-key="key_tone_label" data-label-text="Settings icon colour" data-icon="settings" data-desc-key="key_tone_desc" data-desc-text="The colour of the gear icons that open settings. Inverse stands out from the accent colour; Accent uses the accent colour itself."></div>
@@ -368,12 +407,12 @@
           <div data-setting-row>
             <div data-setting-text data-label-key="setting_autosave_delay" data-label-text="Pause before saving" data-desc-key="setting_autosave_delay_desc" data-desc-text="How long to wait after you stop typing." data-reason-id="autoSaveDelayReason" data-reason-key="setting_autosave_delay_off_reason" data-reason-text="Not available while &quot;Save when typing pauses&quot; is off. Turn it on to set the wait."></div>
             <div class="setting-actions delay-field">
-              <div id="modalAutoSaveDelayChips" class="delay-chips"></div>
               <div class="delay-time" data-i18n-title="tip_set_autosave_delay">
                 <label class="delay-part"><input type="text" id="modalAutoSaveDelayMin" class="toolbar-select input-clock" inputmode="numeric" value="0" spellcheck="false" autocomplete="off" data-i18n-title="tip_set_autosave_delay"><span class="delay-unit" data-i18n="autosave_unit_min">min</span></label>
                 <span class="delay-colon" aria-hidden="true">:</span>
                 <label class="delay-part"><input type="text" id="modalAutoSaveDelaySec" class="toolbar-select input-clock" inputmode="decimal" value="1.5" spellcheck="false" autocomplete="off" data-i18n-title="tip_set_autosave_delay"><span class="delay-unit" data-i18n="autosave_unit_sec">sec</span></label>
               </div>
+              <div id="modalAutoSaveDelayChips" class="delay-chips"></div>
               <div class="setting-desc" data-i18n="setting_autosave_delay_format">Examples: 1.5 (seconds), 10:30 (minutes:seconds). From 0.5 seconds to 60:00.</div>
             </div>
           </div>
@@ -415,7 +454,7 @@
             <li data-i18n="editor_tool_legend_settings">Opens the settings page</li>
           </ul>
           <div data-setting-row>
-            <div data-setting-text data-label-key="setting_editor_bg" data-label-text="Editor background" data-desc-key="setting_editor_bg_desc" data-desc-text="Choose the editor background color and text color. The two can be chosen separately."></div>
+            <div data-setting-text data-label-key="setting_editor_bg" data-label-text="Background and foreground" data-desc-key="setting_editor_bg_desc" data-desc-text="Choose the editor background color and text color. The two can be chosen separately."></div>
             <!-- The state holder of the choice: the cards below set it (ui/settings/editorTonePicker.js); the rest of the settings code reads it -->
             <select id="modalEditorBgSelect" class="toolbar-select" hidden data-option-style="tone" data-i18n-title="tip_editor_bg_theme">
               <option value="default" selected data-i18n="opt_bg_default">Theme Match (Default)</option>
@@ -460,13 +499,6 @@
                 <span class="setting-desc">px</span>
               </div>
             </div>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="google_search_label" data-label-text="Google search" data-desc-key="google_search_desc" data-desc-text="Offer Search with Google in the editor right-click menu and on Alt+G. It opens your web browser. Off removes the entry."></div>
-            <select id="modalGoogleSearchSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_google_search">
-              <option value="on" selected data-i18n="opt_toggle_on">On</option>
-              <option value="off" data-i18n="opt_toggle_off">Off</option>
-            </select>
           </div>
           <div class="settings-pointer">
             <div class="setting-desc" data-i18n="setting_text_tools_monaco_desc">Background and font of the editor. Line numbers, wrapping and highlights are in Editor view (Monaco).</div>
@@ -644,7 +676,8 @@
         </div>
 
         <div class="settings-section-card">
-          <h4 data-card-heading data-icon="description" data-key="grp_documents" data-text="New documents"></h4>
+          <h4 data-card-heading data-icon="description" data-key="grp_documents" data-text="New documents and tabs"></h4>
+          <p class="card-section-desc" data-i18n="grp_documents_desc">Save all saves every open tab at once. A workspace session keeps the open documents and tabs together.</p>
           <div data-setting-row>
             <div data-setting-text data-label-key="setting_tab_usage" data-label-text="Using the tabs" data-desc-key="setting_tab_usage_desc" data-desc-text="The X on the left closes the tab. Double-click the tab name to rename the file. The duplicate button on the right copies the document in this tab. + New opens a new tab with a new document."></div>
           </div>
@@ -677,7 +710,7 @@
           <p class="card-section-desc" data-i18n="grp_editor_display_desc">Basic display settings for Monaco, the editor component (the same editor as in VS Code). For finer control, use Editor Options in the right panel.</p>
           <!-- The way to the full Monaco option list (300+) sits at the top of the card, before the basic display rows -->
           <div data-setting-row>
-            <div data-setting-text data-label-key="monaco_reset_row_label" data-label-text="Editor options" data-desc-key="monaco_reset_row_desc" data-desc-text="This editor is built on Monaco, the editor part of Visual Studio Code, and its options can be changed. They are listed in the Editor Options panel on the right."></div>
+            <div data-setting-text data-label-key="monaco_reset_row_label" data-label-text="Editor options (all Monaco options)" data-desc-key="monaco_reset_row_desc" data-desc-text="This editor is built on Monaco, the editor part of Visual Studio Code, and its options can be changed. All of its options are listed in the Editor Options panel on the right, and some are folded or locked."></div>
             <div class="setting-actions">
               <button id="btnOpenEditorOptions" class="settings-btn settings-btn--primary" type="button" data-i18n-title="tip_monaco_open_panel"><span class="material-symbols-outlined" aria-hidden="true">right_panel_open</span><span data-i18n="monaco_open_panel_btn">Open panel</span></button>
               <button id="btnEditorOptionsReset" class="settings-btn" type="button" data-i18n="monaco_reset_row_btn" data-i18n-title="tip_monaco_reset_row">Restore editor defaults</button>
@@ -730,6 +763,18 @@
               <option value="none" selected data-i18n="opt_ws_none">None (Hidden)</option>
               <option value="boundary" data-i18n="opt_ws_boundary">Boundary (Leading/Trailing)</option>
               <option value="all" data-i18n="opt_ws_all">All (Show everywhere)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-section-card">
+          <h4 data-card-heading data-icon="format_list_bulleted" data-key="grp_context_menu" data-text="Right-click menu"></h4>
+          <p class="card-section-desc" data-i18n="grp_context_menu_desc">The menu that opens when you right-click in the editor.</p>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="google_search_label" data-label-text="Google search" data-desc-key="google_search_desc" data-desc-text="Offer Search with Google in the editor right-click menu, the selection popover, and on Alt+G. It opens your web browser. Off removes the entry."></div>
+            <select id="modalGoogleSearchSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_google_search">
+              <option value="on" selected data-i18n="opt_toggle_on">On</option>
+              <option value="off" data-i18n="opt_toggle_off">Off</option>
             </select>
           </div>
         </div>
@@ -801,7 +846,7 @@
                 </div>
                 <div id="modelFolderPath" class="setting-desc setting-path"></div>
                 <div id="modelFolderProblem" class="setting-desc" hidden></div>
-                <div class="storage-places" data-ui="set:storage-places" data-storage-places="models userModels"></div>
+                <button type="button" class="storage-place__link storage-place__link--inline settings-map-link" data-open-settings-tab="tabMap" data-i18n-title="tip_map_see_link"><span data-i18n="map_see_link">See it on the Map</span><span class="material-symbols-outlined storage-place__open-icon" aria-hidden="true">open_in_new</span></button>
                 <div data-setting-row>
                   <div data-setting-text data-label-key="setting_user_placed_models" data-label-text="Use models placed in my folder" data-desc-key="setting_user_placed_models_desc" data-desc-text="On: ONNX models you placed in My folder in the Hugging Face layout (owner/model with config.json and onnx/) are listed as downloaded. Off: only models the app downloaded are listed. Only models in the list above can be used." data-reason-id="userPlacedModelsReason" data-reason-key="setting_user_placed_models_off_reason" data-reason-text="Not available while the model folder is App data. Choose My folder to use it."></div>
                   <select id="modalUserPlacedModelsSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_user_placed_models">
@@ -1129,37 +1174,96 @@
 
 <div class="settings-section-card">
           <h4 data-card-heading data-icon="folder_open" data-key="storage_places_title" data-text="Storage places"></h4>
-          <div class="setting-desc" data-i18n="storage_places_desc">Where the app and your files are kept. Open a place to look at it in the file manager.</div>
-          <div class="storage-places" data-ui="set:storage-places" data-storage-places="all"></div>
+          <div class="setting-desc" data-i18n="storage_places_see_map_desc">The places where the app and your files are kept are shown on the Map tab.</div>
+          <button type="button" class="storage-place__link storage-place__link--inline settings-map-link" data-open-settings-tab="tabMap" data-i18n-title="tip_map_see_link"><span data-i18n="map_see_link">See it on the Map</span><span class="material-symbols-outlined storage-place__open-icon" aria-hidden="true">open_in_new</span></button>
         </div>
 
 <div class="settings-section-card settings-maintenance-card">
           <h4 data-card-heading data-icon="build" data-key="maint_title" data-text="Application Maintenance"></h4>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="maint_reload_label" data-label-text="Reload Editor Window" data-desc-key="maint_reload_desc" data-desc-text="Redraws the editor window only; the app keeps running. Nothing is deleted."></div>
-            <button id="btnReloadEditor" class="settings-btn" type="button" data-i18n="maint_reload_btn" data-i18n-title="tip_reload_editor">Reload</button>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="maint_restart_label" data-label-text="Restart Application" data-desc-key="maint_restart_desc" data-desc-text="Closes the whole app and starts it again, including the engine and background processes."></div>
-            <button id="btnRestartApplication" class="settings-btn" type="button" data-i18n="maint_restart_btn" data-i18n-title="tip_restart_app">Restart</button>
-          </div>
-          <div data-setting-row>
-            <div data-setting-text data-label-key="maint_cache_label" data-label-text="Clear Application Cache" data-desc-key="maint_cache_desc" data-desc-text="Clears Electron session cache and temporary renderer resources. It does not delete documents, Knowledge Slots, settings, downloaded model files, or API keys."></div>
-            <button id="btnClearAppCache" class="settings-btn" type="button" data-i18n="maint_cache_btn" data-i18n-title="tip_clear_cache">Clear Cache</button>
-          </div>
-          <div data-setting-row class="setting-item--danger">
-            <div data-setting-text data-label-key="maint_reset_label" data-label-text="Restore all settings" data-desc-key="maint_reset_desc" data-desc-text="Resets preferences (theme, language, layout, AI provider, search options) to their defaults, then reloads the editor."></div>
-            <button id="btnResetSettings" class="settings-btn settings-btn--danger semantic-btn-clear" type="button" data-i18n="maint_reset_btn" data-i18n-title="tip_reset_settings">Restore all settings…</button>
-          </div>
-          <details class="settings-details danger-zone">
-            <summary data-i18n="maint_dev_group" data-i18n-title="tip_maint_dev_group">Developer reset</summary>
-            <div class="danger-zone__box">
-          <div data-setting-row class="setting-item--danger">
-            <div data-setting-text data-label-key="maint_reset_dev_btn" data-label-text="Dev reset" data-desc-key="maint_reset_dev_desc" data-desc-text="Same as the reset above, but keeps the model files, the API keys, the loaded KNOWLEDGE and guideline, and the save folder. The first-run setup shows again. A confirmation appears first."></div>
-            <button id="btnResetSettingsDev" class="settings-btn settings-btn--danger semantic-btn-clear" type="button" data-i18n="maint_reset_dev_btn" data-i18n-title="tip_reset_settings_dev">Dev reset</button>
-          </div>
+          <div class="maint-compare">
+            <div class="setting-label" data-i18n="maint_cmp_label">What each button keeps</div>
+            <div class="maint-compare__scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="maint_cmp_target">Item</th>
+                  <th scope="col"><button id="btnReloadEditor" class="settings-btn" type="button" data-i18n="maint_reload_btn" data-i18n-title="tip_reload_editor">Reload</button></th>
+                  <th scope="col"><button id="btnRestartApplication" class="settings-btn" type="button" data-i18n="maint_restart_btn" data-i18n-title="tip_restart_app">Restart</button></th>
+                  <th scope="col"><button id="btnClearAppCache" class="settings-btn" type="button" data-i18n="maint_cache_btn" data-i18n-title="tip_clear_cache">Clear Cache</button></th>
+                  <th scope="col"><button id="btnResetSettingsDev" class="settings-btn settings-btn--danger semantic-btn-clear" type="button" data-i18n="maint_reset_dev_btn" data-i18n-title="tip_reset_settings_dev">Dev reset</button></th>
+                  <th scope="col"><button id="btnResetSettings" class="settings-btn settings-btn--danger semantic-btn-clear" type="button" data-i18n="maint_reset_btn" data-i18n-title="tip_reset_settings">Reset the app…</button></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" data-i18n="maint_cmp_row_settings">Display settings (theme, layout)</th>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td class="is-changed" data-i18n="maint_cmp_removed_ai">Removed; AI provider and model choices are kept</td>
+                  <td class="is-changed" data-i18n="maint_cmp_removed">Removed</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="maint_cmp_row_keys">API keys</th>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td class="is-changed" data-i18n="maint_cmp_removed">Removed</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="maint_cmp_row_knowledge">Loaded KNOWLEDGE and guideline</th>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_unchecked">Not checked</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td class="is-changed" data-i18n="maint_cmp_removed">Removed</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="maint_cmp_row_models">Downloaded model files</th>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td class="is-changed" data-i18n="maint_cmp_removed_own">Removed; files in a folder you chose stay</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="maint_cmp_row_folder">Save folder</th>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td class="is-changed" data-i18n="maint_cmp_default_folder">Back to the default folder</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="maint_cmp_row_drafts">Drafts of unsaved documents</th>
+                  <td data-i18n="maint_cmp_unchecked">Not checked</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                  <td data-i18n="maint_cmp_kept">Kept</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="maint_cmp_row_firstrun">First-run setup screen</th>
+                  <td data-i18n="maint_cmp_not_shown">Not shown</td>
+                  <td data-i18n="maint_cmp_not_shown">Not shown</td>
+                  <td data-i18n="maint_cmp_not_shown">Not shown</td>
+                  <td class="is-changed" data-i18n="maint_cmp_shown">Shown again</td>
+                  <td class="is-changed" data-i18n="maint_cmp_shown">Shown again</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="maint_cmp_row_process">App process</th>
+                  <td data-i18n="maint_cmp_running">Keeps running</td>
+                  <td class="is-changed" data-i18n="maint_cmp_restarts">Starts again</td>
+                  <td data-i18n="maint_cmp_running">Keeps running</td>
+                  <td data-i18n="maint_cmp_running">Keeps running</td>
+                  <td data-i18n="maint_cmp_running">Keeps running</td>
+                </tr>
+              </tbody>
+            </table>
             </div>
-          </details>
+            <div class="setting-desc" data-i18n="maint_cmp_note">Coloured cells are removed or changed. Each button asks for confirmation first. The two resets reload the window at the end.</div>
+          </div>
         </div>
 
       </div>

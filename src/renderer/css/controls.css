@@ -644,3 +644,8 @@
   appearance: textfield;
   text-align: center;
 }
+
+/* One settings button: only the title bar gear stays */
+html[data-single-gear="on"] .gear-btn--key:not(#btnSettings) {
+  display: none !important;
+}

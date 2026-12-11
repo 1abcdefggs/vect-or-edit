@@ -107,16 +107,18 @@ export function buildPillMenu({ selectedText, onSelectCallback, onDismiss }) {
   if (addInfoBlocker !== null) btnAddInfo.disabled = true;
   topRow.appendChild(btnAddInfo);
 
-  const btnQuickGoogle = createMenuButton({
-    className: 'pill-action-btn secondary',
-    title: t('action_google_search'),
-    innerHTML: `${icons.google} <span>${t('action_google_search')}</span> <span class="external-action-icon">↗</span>`,
-    onClick: () => {
-      onDismiss();
-      openGoogleSearch(selectedText);
-    }
-  });
-  topRow.appendChild(btnQuickGoogle);
+  if (isGoogleSearchEnabled()) {
+    const btnQuickGoogle = createMenuButton({
+      className: 'pill-action-btn secondary',
+      title: t('action_google_search'),
+      innerHTML: `${icons.google} <span>${t('action_google_search')}</span> <span class="external-action-icon">↗</span>`,
+      onClick: () => {
+        onDismiss();
+        openGoogleSearch(selectedText);
+      }
+    });
+    topRow.appendChild(btnQuickGoogle);
+  }
   menu.appendChild(topRow);
 
   // Quick dictionary matches

@@ -39,6 +39,7 @@ import { renderToggleSwitches } from './ui/components/toggleSwitchMarkup';
 import { enhanceNumberSteppers } from './ui/components/numberStepper';
 import { settingsStore } from './core/settingsStore';
 import { enhanceSettingsModalVisibilityControls } from './ui/settings/settingsModalRenderer';
+import { mountSettingsAboutInfo } from './ui/modals/aboutModalController.js';
 import { initInstantTooltips } from './ui/tooltips/instantTooltip';
 import { applyTooltipWidth } from './ui/tooltips/tooltipWidth.js';
 import { applyScrollbarStyle } from './ui/appearance/scrollbarStyle.js';
@@ -108,6 +109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   await settingsStore.syncWithBackend();
   settingsStore.applyAllDomVisibility();
   enhanceSettingsModalVisibilityControls();
+  mountSettingsAboutInfo();
 
   // 0.8. Global keyboard shortcuts (Ctrl+, rescue to Settings)
   window.addEventListener('keydown', (e: KeyboardEvent) => {

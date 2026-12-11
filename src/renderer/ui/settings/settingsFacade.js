@@ -20,6 +20,7 @@ import { EMBEDDING_MODELS, getActiveModelId, getDownloadedModelIds, getEmbedding
 import { bindEmbeddingModelEvents, renderEmbeddingModelList } from './embeddingModelList.js';
 import { initModelFolderSettings } from './modelFolderSettings.js';
 import { initEmbeddingSourceController } from './embeddingSourceController.js';
+import { isHeaderMinimized, setHeaderMinimized } from '../layout/headerMinimize';
 import settingsLayout from './settings-layout.json';
 import { renderThemeCards } from '../components/themeCards.js';
 import { pickCurrentCard, navScrollTopFor, pageEndDirection } from './settingsNavCurrent.js';
@@ -200,6 +201,20 @@ export function applyKeyTone(tone) {
   document.documentElement.dataset.keyTone = tone;
 }
 
+// One settings button: the stylesheet hides every gear except the title bar one. Off unless stored as 'on'
+export function isSingleSettingsButton() {
+  return readStorage(STORAGE_KEYS.SINGLE_SETTINGS_BUTTON) === 'on';
+}
+
+function paintSingleSettingsButton() {
+  document.documentElement.dataset.singleGear = isSingleSettingsButton() ? 'on' : 'off';
+}
+
+export function applySingleSettingsButton(enabled) {
+  setAndSync(STORAGE_KEYS.SINGLE_SETTINGS_BUTTON, enabled ? 'on' : 'off');
+  paintSingleSettingsButton();
+}
+
 export async function applyColorMode(mode) {
   if (!COLOR_MODES.includes(mode)) return;
   setAndSync(STORAGE_KEYS.COLOR_MODE, mode);
@@ -288,6 +303,13 @@ export function initSettings(updateEditorCb) {
       paintKeyTonePicker();
     });
   });
+
+  const singleGearSelect = document.getElementById('modalSingleSettingsButtonSelect');
+  paintSingleSettingsButton();
+  if (singleGearSelect) {
+    singleGearSelect.value = isSingleSettingsButton() ? 'on' : 'off';
+    singleGearSelect.addEventListener('change', () => applySingleSettingsButton(singleGearSelect.value === 'on'));
+  }
 
   // Format new documents start in (Markdown or Text); documents already open keep theirs
   const documentFormatSelect = document.getElementById('modalDocumentFormatSelect');
@@ -549,13 +571,13 @@ export function initSettings(updateEditorCb) {
     googleSearchSelect.value = isGoogleSearchEnabled() ? 'on' : 'off';
     googleSearchSelect.addEventListener('change', () => setGoogleSearchEnabled(googleSearchSelect.value === 'on'));
   }
-  // The switch and the eye button of the title bar collapse part share one state: each follows the other
-  const minimizeBtnSelect = document.getElementById('modalHMinimizeBtnSelect');
-  if (minimizeBtnSelect) {
-    const syncMinimizeBtnSelect = () => { minimizeBtnSelect.value = settingsStore.isVisible('hdr:minimize') ? 'on' : 'off'; };
-    syncMinimizeBtnSelect();
-    minimizeBtnSelect.addEventListener('change', () => settingsStore.setVisibility('hdr:minimize', minimizeBtnSelect.value === 'on'));
-    settingsStore.onVisibilityChange(syncMinimizeBtnSelect);
+  // On means the title bar is collapsed. Showing the collapse button itself belongs to the eye button of the row
+  const headerMinimizedSelect = document.getElementById('modalHMinimizeBtnSelect');
+  if (headerMinimizedSelect) {
+    const syncHeaderMinimizedSelect = () => { headerMinimizedSelect.value = isHeaderMinimized() ? 'on' : 'off'; };
+    syncHeaderMinimizedSelect();
+    headerMinimizedSelect.addEventListener('change', () => setHeaderMinimized(headerMinimizedSelect.value === 'on'));
+    window.addEventListener('app:headerMinimizedChanged', syncHeaderMinimizedSelect);
   }
   const tooltipOnSelect = document.getElementById('modalTooltipEnabledSelect');
   // The width and the distance only shape our own tooltip, so they are locked while Tooltips is off

@@ -1,6 +1,6 @@
 /**
  * Storage places on the settings page. Each [data-storage-places] element lists the keys it shows
- * ("all": the whole tree with removal advice). Only the key goes back to the main process.
+ * ("tree": the Map tab). Only the key goes back to the main process.
  */
 import { t } from '../../core/i18n';
 import { showToast } from '../notifications/toastManager.js';
@@ -44,7 +44,7 @@ const SETTING_LINKS: Readonly<Record<string, { tab: string; card: string; focus:
 /** Places that exist only by a choice of the user: no row while they have no path */
 const ONLY_WHEN_SET: ReadonlySet<string> = new Set(['userModels']);
 
-/** What is lost when the place is deleted: key to locale key */
+/** What is lost when the place is deleted: key to locale key (shown in the row's tooltip) */
 const LOSS_NOTES: Readonly<Record<string, string>> = {
   drafts: 'storage_removal_drafts_note',
   workspace: 'storage_removal_documents_note',
@@ -70,8 +70,11 @@ function element(tag: string, className: string, text = ''): HTMLElement {
   return el;
 }
 
+/** Map: a link-style control that follows a row's name */
+const INLINE_LINK_CLASS = 'storage-place__link storage-place__link--inline';
+
 function changeSettingsButton(): HTMLElement {
-  const button = element('button', 'settings-btn', t('storage_place_settings_change')) as HTMLButtonElement;
+  const button = element('button', INLINE_LINK_CLASS, t('storage_place_settings_change')) as HTMLButtonElement;
   button.type = 'button';
   button.title = t('tip_storage_place_settings_change');
   button.addEventListener('click', async () => {
@@ -224,9 +227,9 @@ function segmentRow(node: TreeNode<Place>, depth: number, fold: HTMLElement, ope
   return line;
 }
 
-/** A button that opens the settings tab and card of a place's setting */
+/** A control that opens the settings tab and card of a place's setting; a link after the name in the map */
 function settingLinkButton(link: { tab: string; card: string; focus: string; labelKey: string; tipKey: string }): HTMLElement {
-  const button = element('button', 'settings-btn', t(link.labelKey)) as HTMLButtonElement;
+  const button = element('button', INLINE_LINK_CLASS, t(link.labelKey)) as HTMLButtonElement;
   button.type = 'button';
   button.title = t(link.tipKey);
   button.addEventListener('click', () => {
@@ -235,32 +238,26 @@ function settingLinkButton(link: { tab: string; card: string; focus: string; lab
   return button;
 }
 
-function row(place: Place, depth: number, full: boolean, withIcon: boolean, fold: HTMLElement | null = null, open = false): HTMLElement {
+function row(place: Place, depth: number, withIcon: boolean, fold: HTMLElement | null = null, open = false): HTMLElement {
   const line = element('div', 'storage-place');
   line.style.setProperty('--storage-depth', String(depth));
   line.dataset.depth = String(depth);
   const name = t(`storage_place_${place.key}`);
-  // Map: one line per item (icon, label, path, actions); the notes below are for the System list only
+  // Map: one line per item (icon, label, path, actions); the notes below are for the per-feature lists only
   const label = element('div', 'setting-label', name);
   const pathLine = element('div', 'setting-desc storage-place__path', place.path);
   const text = element('div', 'storage-place__text');
   if (!withIcon) text.append(label, pathLine);
-  if (full && place.removal) {
-    const advice = t(`storage_removal_${place.removal}`);
-    const note = LOSS_NOTES[place.key];
-    text.append(element('div', 'setting-desc', note ? `${advice} ${t(note)}` : advice));
-  }
-  // The map shows the missing note after the description; the System list shows it under the path
+  // The map shows the missing note after the description; the per-feature lists show it under the path
   const missingText = t(place.driveMissing ? 'storage_place_drive_missing' : place.isFile ? 'storage_place_file_missing' : 'storage_place_folder_missing');
   const missing = place.exists ? null : withIcon
     ? element('span', 'storage-place__missing', missingText)
     : element('div', 'setting-desc', missingText);
   if (missing && !withIcon) text.append(missing);
-  if (!withIcon && place.key === 'settings') text.append(element('div', 'setting-desc', t('storage_place_settings_hint')));
-  // Map: the name itself is the open link; the System list keeps an Open button
+  // Map: the name itself is the open link; the per-feature lists keep an Open button
   const button = element('button', withIcon ? 'storage-place__link' : 'settings-btn', withIcon ? name : t('storage_place_open')) as HTMLButtonElement;
   button.type = 'button';
-  // Map: aria-disabled keeps hover events, so the row's tooltip still shows on a missing place; the System list disables its button
+  // Map: aria-disabled keeps hover events, so the row's tooltip still shows on a missing place; the per-feature lists disable their button
   if (withIcon) button.setAttribute('aria-disabled', String(!place.exists));
   else {
     button.disabled = !place.exists;
@@ -282,7 +279,7 @@ function row(place: Place, depth: number, full: boolean, withIcon: boolean, fold
     button.append(openIcon);
   }
   const buttons: HTMLElement[] = withIcon ? [] : [button];
-  if (place.key === 'settings') buttons.push(changeSettingsButton());
+  // Map: the change link follows the name (see nameRow)
   if (place.chosenByUser) buttons.push(resetSettingsButton());
   if (withIcon) {
     const actions = element('div', 'storage-place__actions');
@@ -293,14 +290,18 @@ function row(place: Place, depth: number, full: boolean, withIcon: boolean, fold
     // Map row: icon, directory name, then the description (the link); the full path is in the name's tooltip
     const nameRow = element('div', 'storage-place__text');
     nameRow.append(treeDirName(place.path), button);
+    if (place.key === 'settings') nameRow.append(changeSettingsButton());
+    const link = SETTING_LINKS[place.key];
+    if (link) nameRow.append(settingLinkButton(link));
     if (missing) nameRow.append(missing);
     // One tooltip per row: what the place is, then where it is (open advice only while it exists)
     const where = place.exists ? t('storage_place_open_path', { path: place.path }) : place.path;
     const about = t(`storage_place_desc_${place.key}`);
-    nameRow.title = about === `storage_place_desc_${place.key}` ? where : `${about}
-${where}`;
-    const link = SETTING_LINKS[place.key];
-    if (link) actions.append(settingLinkButton(link));
+    // Third line: how to remove the place, and what is lost when it is removed
+    const advice = place.removal ? t(`storage_removal_${place.removal}`) : '';
+    const lossKey = LOSS_NOTES[place.key];
+    const removal = advice ? (lossKey ? `${advice} ${t(lossKey)}` : advice) : '';
+    nameRow.title = [about === `storage_place_desc_${place.key}` ? '' : about, where, removal].filter(Boolean).join('\n');
     line.append(lead, nameRow, actions);
   } else {
     line.append(text, ...buttons);
@@ -320,11 +321,9 @@ function drawStoragePlaces(): void {
   const places = lastPlaces;
   document.querySelectorAll<HTMLElement>('[data-storage-places]').forEach((box) => {
     const wanted = box.dataset.storagePlaces ?? '';
-    const full = wanted === 'all';
-    // 'tree' shows the same layers as 'all', drawn as a tree and without the removal advice
-    const keys: ReadonlyArray<[string, number]> = full || wanted === 'tree' ? TREE : wanted.split(' ').map((key): [string, number] => [key, 0]);
-    // 'tree' is the map tab (folded branches); the other lists stay plain indented rows
+    // 'tree' is the map tab (the layers of TREE, folded branches); the other lists stay plain rows
     const tree = wanted === 'tree';
+    const keys: ReadonlyArray<[string, number]> = tree ? TREE : wanted.split(' ').map((key): [string, number] => [key, 0]);
     box.classList.toggle('storage-places--tree', tree);
     const rows: HTMLElement[] = [];
     if (tree) {
@@ -342,7 +341,7 @@ function drawStoragePlaces(): void {
           const fold = foldControl(node.key, hasChildren);
           // A branch shows an open folder while its rows are listed below it
           const open = hasChildren && !collapsedNodes.has(node.key);
-          const item = node.place ? row(node.place, depth, false, true, fold, open) : segmentRow(node, depth, fold, open);
+          const item = node.place ? row(node.place, depth, true, fold, open) : segmentRow(node, depth, fold, open);
           markTreeItem(item, depth, node.key, hasChildren);
           area.append(item);
           // A folded branch keeps its own rows out of the list; its places are still in the data
@@ -360,7 +359,7 @@ function drawStoragePlaces(): void {
       };
       append(roots, 0);
       for (const place of loose) {
-        const item = row(place, 0, false, true);
+        const item = row(place, 0, true);
         markTreeItem(item, 0, place.key, false);
         area.append(item);
       }
@@ -376,7 +375,7 @@ function drawStoragePlaces(): void {
       for (const [key, depth] of keys) {
         const place = places.find((p) => p.key === key);
         if (!place || (ONLY_WHEN_SET.has(key) && !place.path)) continue;
-        rows.push(row(place, depth, full, false));
+        rows.push(row(place, depth, false));
       }
     }
     box.replaceChildren(...rows);

@@ -48,6 +48,7 @@ export class SettingsStore {
           },
           visibility: { ...DEFAULT_SETTINGS.visibility, ...parsed.visibility }
         };
+        this.showEssentialParts();
       } else {
         this.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
       }
@@ -55,6 +56,13 @@ export class SettingsStore {
       console.warn('[SettingsStore] LocalStorage load failed, using defaults.', e);
       this.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
     }
+  }
+
+  /** A stored value must not hide an essential part. */
+  private showEssentialParts(): void {
+    SETTINGS_REGISTRY.forEach((item) => {
+      if (item.isEssential && item.visibilityKey) this.settings.visibility[item.visibilityKey] = true;
+    });
   }
 
   public async syncWithBackend(): Promise<void> {
@@ -83,6 +91,7 @@ export class SettingsStore {
               },
               visibility: { ...this.settings.visibility, ...s.visibility }
             };
+            this.showEssentialParts();
           }
           this.notifyAll();
         }

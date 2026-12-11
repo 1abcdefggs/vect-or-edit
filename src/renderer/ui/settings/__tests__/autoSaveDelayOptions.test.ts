@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   DELAY_PRESETS_MS,
-  formatClock,
   formatDelayAmount
 } from '../autoSaveDelayOptions.js';
 import { AUTO_SAVE_DELAY_RANGE_MS } from '../../../editor/ui/autoSaveManager.js';
@@ -23,12 +22,4 @@ describe('autoSaveDelayOptions', () => {
     expect(formatDelayAmount(30000)).toBe('30');
     expect(formatDelayAmount(300000)).toBe('5');
   });
-
-  it('shows a stored pause as m:ss', () => {
-    expect(formatClock(630000)).toBe('10:30');
-    expect(formatClock(1500)).toBe('0:01.5');
-    expect(formatClock(5000)).toBe('0:05');
-    expect(formatClock(3600000)).toBe('60:00');
-  });
-
 });

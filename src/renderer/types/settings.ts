@@ -21,7 +21,6 @@ export interface SidebarPreferences {
   minSimilarityScore: number;
   maxSuggestionsLimit: number;
   searchTrigger: 'selection' | 'contextmenu' | 'manual';
-  contextMenuLayout: 'pattern_a' | 'pattern_b';
   linterEnabled: boolean;
 }
 

@@ -22,6 +22,17 @@ function writeMinimized(minimized: boolean): void {
   }
 }
 
+let setMinimized: ((minimized: boolean) => void) | null = null;
+
+export function isHeaderMinimized(): boolean {
+  return readMinimized();
+}
+
+/** The settings switch and the title bar button change the same stored state. */
+export function setHeaderMinimized(minimized: boolean): void {
+  setMinimized?.(minimized);
+}
+
 export function initHeaderMinimize(): void {
   const header = document.querySelector<HTMLElement>(HEADER_SELECTOR);
   const button = document.getElementById(BUTTON_ID);
@@ -44,9 +55,10 @@ export function initHeaderMinimize(): void {
   apply(readMinimized());
   window.addEventListener('app:languageChanged', () => apply(header.classList.contains('app-header--minimized')));
 
-  button.addEventListener('click', () => {
-    const minimized = !header.classList.contains('app-header--minimized');
+  setMinimized = (minimized) => {
     apply(minimized);
     writeMinimized(minimized);
-  });
+    window.dispatchEvent(new Event('app:headerMinimizedChanged'));
+  };
+  button.addEventListener('click', () => setMinimized?.(!header.classList.contains('app-header--minimized')));
 }
