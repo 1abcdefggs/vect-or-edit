@@ -50,6 +50,7 @@ import { addUserFonts, listUserFonts, readUserFont, removeUserFont } from './use
 import { cancelSend } from './ai/sendCancel';
 import { fetchClaudeSemanticSuggest, fetchGeminiSemanticSuggest, fetchOpenAISemanticSuggest, fetchLLMEmbedding, listGeminiModels, listOpenAIModels, listClaudeModels, isApiKeyProvider, saveApiKey, hasStoredApiKey, clearApiKey } from './ai/aiServices';
 import { backupApiKeys, restoreApiKeysCancel, restoreApiKeysCommit, restoreApiKeysPrepare } from './ai/apiKeyBackup';
+import { exportSettings, importSettings } from './settingsTransfer';
 import { createWindow, getMainWindow, saveColorMode } from './windowManager';
 import { readModelCache, writeModelCache, resetModelCache } from './modelCache';
 import { saveFile, exportFile, openFile, openWorkspace, getDefaultWorkspace, chooseDefaultWorkspace, renameDefaultWorkspace, resetDefaultWorkspace, snapshotOpeningWorkspace, restoreDefaultWorkspace, loadSettings, saveSettings, initAppData, getTopFiles, moveTopFilesToFolder, declineTopFilesMove, resolveMovedFiles, isSaveApproved, approveSaveFile, decodeText, keepsPath } from './fileSystem';
@@ -282,6 +283,8 @@ if (!gotTheLock) {
     handleTrusted('app:restoreApiKeysPrepare', (_event, passphrase: unknown) => restoreApiKeysPrepare(passphrase));
     handleTrusted('app:restoreApiKeysCommit', () => restoreApiKeysCommit());
     handleTrusted('app:restoreApiKeysCancel', () => restoreApiKeysCancel());
+    handleTrusted('app:exportSettings', (_event, settings: unknown) => exportSettings(settings));
+    handleTrusted('app:importSettings', () => importSettings());
     handleTrusted('fonts:list', () => listUserFonts());
     handleTrusted('fonts:add', () => addUserFonts());
     handleTrusted('fonts:read', (_event, file: unknown) => readUserFont(file));

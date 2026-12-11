@@ -656,6 +656,18 @@
                 <button type="button" id="btnKeyRestore" class="settings-btn" data-i18n-title="tip_key_restore"><span class="material-symbols-outlined" aria-hidden="true">folder_open</span><span data-i18n="btn_key_restore">Restore keys…</span></button>
               </div>
             </div>
+
+            <!-- Moving the settings to another PC: a plain JSON file without API keys (main: settingsTransfer.ts) -->
+            <div data-setting-row="stack" data-ui="set:settings-transfer">
+              <div class="setting-item-head">
+                <div data-setting-text data-label-key="setting_settings_transfer" data-label-text="Move settings to another PC" data-desc-key="setting_settings_transfer_desc" data-desc-text="Saves the display, editor, search and layout settings to one file. On the other PC, import the file. Folder and file paths of this PC, the API keys and unsaved text are not in the file; move the keys with the key backup above."></div>
+              </div>
+              <div class="key-backup-actions">
+                <span id="settingsTransferReason" class="setting-desc"></span>
+                <button type="button" id="btnSettingsExport" class="settings-btn" data-i18n-title="tip_settings_export"><span class="material-symbols-outlined" aria-hidden="true">save</span><span data-i18n="btn_settings_export">Export settings…</span></button>
+                <button type="button" id="btnSettingsImport" class="settings-btn" data-i18n-title="tip_settings_import"><span class="material-symbols-outlined" aria-hidden="true">folder_open</span><span data-i18n="btn_settings_import">Import settings…</span></button>
+              </div>
+            </div>
           </div>
 
           <div data-setting-row>

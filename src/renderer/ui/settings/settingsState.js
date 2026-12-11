@@ -21,6 +21,44 @@ export function isEmbedConfigured() {
 // The model list lives in config/model-cache.json (core/modelCacheStore.js), not here.
 const LOCAL_ONLY_KEYS = [STORAGE_KEYS.AI_SETUP_COMPLETED, STORAGE_KEYS.DRAFT_MODE, STORAGE_KEYS.CACHED_GEMINI_MODELS];
 
+/** A value that is an absolute path on this PC (Windows drive or leading slash): it means nothing on another PC. */
+const ABSOLUTE_PATH = /^(?:[A-Za-z]:[\\/]|\/)/;
+
+/** True for a localStorage key that settings export and import carry (not keys, drafts or per-installation state). */
+export function isTransferableSettingKey(key) {
+  return !SECRET_STORAGE_KEYS.includes(key) && !LOCAL_ONLY_KEYS.includes(key) && !key.startsWith(DRAFT_PREFIX);
+}
+
+/** The settings as one object for the export file: transferable keys only, without values that are paths on this PC. */
+export function buildExportSnapshot() {
+  const settings = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!isTransferableSettingKey(key)) continue;
+    const value = readStorage(key);
+    if (typeof value !== 'string' || ABSOLUTE_PATH.test(value)) continue;
+    settings[key] = value;
+  }
+  return settings;
+}
+
+/**
+ * Writes an imported snapshot over the current settings. A key the file does not hold keeps its value (paths on this PC
+ * are not in an export, so they must stay). Returns the number written.
+ */
+export function applyImportedSnapshot(snapshot) {
+  let written = 0;
+  Object.keys(snapshot).filter(isTransferableSettingKey).forEach((key) => {
+    try {
+      writeStorage(key, snapshot[key]);
+      written++;
+    } catch (err) {
+      console.warn(`[Settings] Could not import "${key}":`, err);
+    }
+  });
+  return written;
+}
+
 export async function syncSettingsToBackend() {
   if (typeof window === 'undefined' || !window.engineAPI || !window.engineAPI.saveSettings) return;
 

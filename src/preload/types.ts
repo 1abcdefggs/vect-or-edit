@@ -217,6 +217,9 @@ export interface EngineAPI {
   restoreApiKeysPrepare: (passphrase: string) => Promise<{ success: boolean; canceled?: boolean; error?: string; providers?: ApiKeyProvider[]; existing?: ApiKeyProvider[] }>;
   restoreApiKeysCommit: () => Promise<{ success: boolean; error?: string; restored?: ApiKeyProvider[]; failed?: ApiKeyProvider[] }>;
   restoreApiKeysCancel: () => Promise<void>;
+  /** Settings file the user picks (main: settingsTransfer.ts). The snapshot holds no API keys. */
+  exportSettings: (settings: Record<string, string>) => Promise<{ success: boolean; canceled?: boolean; error?: string; filePath?: string }>;
+  importSettings: () => Promise<{ success: boolean; canceled?: boolean; error?: string; settings?: Record<string, string> }>;
   /** Fonts the user added from the PC (stored in userData/fonts; loaded in the page with the FontFace API). */
   listUserFonts: () => Promise<Array<{ file: string; name: string; alias: string }>>;
   addUserFonts: () => Promise<{ success: boolean; canceled?: boolean; added: Array<{ file: string; name: string; alias: string }>; rejected: Array<{ name: string; problem: 'type' | 'empty' | 'size' | 'limit' | 'error' }> }>;

@@ -9,7 +9,9 @@ const html = fs.readFileSync(path.join(RENDERER, 'components', 'settingsModal.ht
 describe('menu items on the settings page', () => {
   it('lists each File menu item with its name and tip, and leaves out separators', () => {
     const markup = menuItemListMarkup('menuDropdownFile');
-    expect(markup.match(/<li>/g)?.length).toBe(11);
+    expect(markup.match(/<li>/g)?.length).toBe(10);
+    expect(markup.match(/<h5 /g)?.length).toBe(5);
+    expect(markup).not.toContain('menu_file_close_all');
     expect(markup).toContain('data-i18n="menu_file_open_workspace"');
     expect(markup).toContain('data-i18n="tip_menu_open_workspace"');
   });

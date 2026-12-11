@@ -36,6 +36,7 @@
           </button>
         </div>
       </div>
+      <span class="toolbar-desc" aria-hidden="true" data-i18n="toolbar_desc_save">Save and AutoSave state</span>
       
       <span style="display: inline-block; width: 1px; height: 16px; background: var(--border-color); opacity: 0.7; margin: 0 4px;"></span>
 
@@ -56,6 +57,7 @@
         <input type="color" id="quickCustomFgPicker" value="#cdd6f4" data-i18n-title="label_text"
           style="width: 22px; height: 22px; padding: 0; border: var(--border-width) solid var(--border-color); border-radius: 4px; cursor: pointer; background: transparent;">
       </div>
+        <span class="toolbar-desc" aria-hidden="true" data-i18n="toolbar_desc_tone">Background and text colours</span>
 
         <span style="display: inline-block; width: 1px; height: 16px; background: var(--border-color); opacity: 0.6; margin: 0 4px;"></span>
 
@@ -73,6 +75,7 @@
               Code Pro</option>
           </select>
         </div>
+        <span class="toolbar-desc" aria-hidden="true" data-i18n="toolbar_desc_font">Typeface</span>
 
         <span style="display: inline-block; width: 1px; height: 16px; background: var(--border-color); opacity: 0.6; margin: 0 4px;"></span>
 
@@ -85,6 +88,7 @@
             <option value="16" selected>16px</option>
           </select>
         </div>
+        <span class="toolbar-desc" aria-hidden="true" data-i18n="toolbar_desc_size">Text size</span>
 
         <span style="display: inline-block; width: 1px; height: 16px; background: var(--border-color); opacity: 0.6; margin: 0 4px;"></span>
 
@@ -96,12 +100,14 @@
           <span class="style-label editor-opt-label editor-opt-label--short" style="font-size: var(--fs-12); color: var(--text-main);" data-i18n="monaco_opts_short">Editor opt</span>
           <span class="style-label editor-opt-label editor-opt-label--min" style="font-size: var(--fs-12); color: var(--text-main);" data-i18n="monaco_opts_min">opt</span>
         </button>
+        <span class="toolbar-desc" aria-hidden="true" data-i18n="toolbar_desc_options">Detailed Monaco settings</span>
       </div>
     </div>
 
     <!-- Right: Editor Header Actions (LLM Toggle on the right, Sidebar Toggle & Quick Settings) -->
     <div class="editor-header-right" style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
       <!-- Far Right: LLM Toggle Chip Button -->
+      <span class="toolbar-desc" aria-hidden="true" data-i18n="toolbar_desc_ai">Open or close the cloud AI chat</span>
       <button id="btnEditorAiToggle" class="ai-chip-pill ai-switch-pill" data-ui="edt:ai-toggle"
         aria-pressed="false" data-i18n-title="tip_editor_ai_toggle">
         <span class="material-symbols-outlined" style="font-size: var(--icon-text-size); color: var(--accent-color, #38bdf8); flex-shrink: 0;">smart_toy</span>
@@ -112,6 +118,7 @@
 
       <span style="display: inline-block; width: 1px; height: 16px; background: var(--border-color); opacity: 0.6; margin: 0 2px;"></span>
 
+      <span class="toolbar-desc" aria-hidden="true" data-i18n="toolbar_desc_settings">Open the settings page</span>
       <button id="btnEditorQuickSettings" class="gear-btn gear-btn--lg gear-btn--key" data-ui="edt:quick-settings" data-tab-target="tabEditor" data-i18n-title="tip_goto_settings_editor">
         <span class="material-symbols-outlined">settings</span>
       </button>

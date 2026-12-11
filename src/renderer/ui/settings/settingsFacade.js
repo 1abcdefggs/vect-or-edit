@@ -33,6 +33,7 @@ import { FONT_SIZE_MAX, FONT_SIZE_MIN, renderFontSizeChoices, showFontSize } fro
 import { normalizeTone } from '../../editor/core/editorTonePairs.js';
 import { clearApiKeyFor, isApiKeyConfigured, refreshApiKeyStatus, saveApiKey } from '../../core/apiKeyStore.js';
 import { initApiKeyBackup } from './apiKeyBackup.js';
+import { initSettingsTransfer } from './settingsTransfer.js';
 import { bindSaveLocationControls } from './saveLocation.js';
 import { bindDataRootChoice } from '../ai/dataRootChoice.js';
 import { getDefaultDocumentFormat, getDefaultNameTokens } from '../../editor/tabs/tabState.js';
@@ -1051,6 +1052,7 @@ export function initSettings(updateEditorCb) {
       window.dispatchEvent(new Event('app:settingsChanged'));
     }
   });
+  initSettingsTransfer();
   // The reason text is written by script, so it has to be written again in the new language
   window.addEventListener('app:languageChanged', showKeyState);
   refreshApiKeyStatus().then(() => {
