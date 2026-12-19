@@ -108,6 +108,10 @@ export interface KnowledgeSlot {
   compat?: KnowledgeSlotCompat;
   /** The version the file's header states; absent when the file has none (old dictionaries) */
   version?: { knowledgeVersion?: string; generatorVersion?: string };
+  /** The lexicon @id the file states (v3 `lexicon["@id"]`); the stable key of per-dictionary weights. Absent in older files */
+  lexiconId?: string;
+  /** Names of the file's sources by id (v3 `sources[]`), so a result's provenance.sourceId can be shown as a name */
+  sourceNames?: Record<string, string>;
 }
 
 export interface SemanticState {

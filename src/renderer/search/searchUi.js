@@ -1,4 +1,5 @@
-import { applySlotFilters } from './slotFilters.js';
+import { applySlotFilters, slotIdOf } from './slotFilters.js';
+import { rankWithWeights, WEIGHTS_CHANGED_EVENT } from './dictionaryWeights.js';
 import { icons } from '../core/icons.js';
 import { readStorage } from '../core/storage.js';
 import { i18n, t } from '../core/i18n.js';
@@ -33,6 +34,9 @@ function emptyStateKey() {
 
 let currentResults = [];
 let lastRawResults = [];
+// What the search showed when no dictionary result passed the threshold (text matches, AI suggestion), kept with the
+// candidates so that a re-filter (threshold, limit or weight change) that leaves no dictionary result can show it again
+let lastFallbackResults = [];
 
 export function getResultsListEl() {
   return typeof document !== 'undefined' ? document.getElementById('vectorResultsList') : null;
@@ -81,6 +85,7 @@ export function getCurrentResults() {
 export function resetVectorSearchResultsUi(debounceTimer, backendTimer) {
   currentResults = [];
   lastRawResults = [];
+  lastFallbackResults = [];
   setVectorIconActive(false);
   if (debounceTimer) {
     clearTimeout(debounceTimer);
@@ -108,7 +113,10 @@ const selectedMetaFields = new Set((() => {
 
 export function reRenderWithCurrentResults() {
   if (lastRawResults && lastRawResults.length > 0) {
-    renderResults(applySlotFilters(lastRawResults, getMinScore()), false, lastRawResults);
+    const ranked = rankWithWeights(applySlotFilters(lastRawResults, getMinScore(), getSearchLimit()));
+    // No dictionary result left: show the text matches and the AI suggestion again, as the search itself does
+    const shown = ranked.some((r) => slotIdOf(r) != null) || lastFallbackResults.length === 0 ? ranked : lastFallbackResults;
+    renderResults(shown, false, lastRawResults, lastFallbackResults);
   }
 }
 
@@ -140,6 +148,8 @@ export function initSearchUi() {
 
   window.addEventListener('app:resultDescLinesChanged', reRenderWithCurrentResults);
   window.addEventListener('app:resultTitleLinesChanged', reRenderWithCurrentResults);
+  // A dictionary weight changed in its Info panel: rank the same candidates again
+  window.addEventListener(WEIGHTS_CHANGED_EVENT, reRenderWithCurrentResults);
 
   // Both switches (settings page and sidebar) are wired in settingsFacade.js; the cards follow the stored value
   window.addEventListener(FULL_METADATA_EVENT, (e) => {
@@ -164,7 +174,7 @@ function copyCardJson(btn, item) {
   }
 }
 
-const RESERVED_KEYS = new Set(['id', 'code', 'key', '@id', 'name', 'title', 'label', 'prefLabel', 'term', 'text', 'score', 'vector', 'description', 'comment', 'summary', 'definition', 'metadata']);
+const RESERVED_KEYS = new Set(['id', 'code', 'key', '@id', 'name', 'title', 'label', 'prefLabel', 'term', 'text', 'score', 'vector', 'description', 'comment', 'summary', 'definition', 'metadata', 'breakdown']);
 // Fields the user does not read on a card: engine bookkeeping
 const HIDDEN_FIELDS = new Set(['inEditor', 'idx', 'layer', 'layerName']);
 
@@ -232,6 +242,22 @@ function getResultTitleLines() {
   } catch { return '2'; }
 }
 
+// The score breakdown of a dictionary result (04-04 L10-2), one line under the card body. Only results ranked by
+// rankWithWeights carry it; text matches and AI suggestions have no similarity, so they get none.
+function renderBreakdown(b) {
+  const pct = (v) => (v * 100).toFixed(1);
+  const parts = [
+    t('breakdown_raw', { value: pct(b.raw) }),
+    t('breakdown_weight', { weight: b.weight.toFixed(1), share: Math.round(b.share * 100) }),
+    t('breakdown_score', { value: pct(b.score) }),
+    t('breakdown_rank', { before: b.rankBefore, after: b.rankAfter }),
+  ];
+  if (typeof b.margin === 'number') parts.push(t('breakdown_margin', { value: pct(b.margin) }));
+  if (b.dictionary) parts.push(t('breakdown_dictionary', { name: b.dictionary }));
+  parts.push(t('breakdown_source', { name: b.source || t('breakdown_source_none') }));
+  return `<div class="result-card__breakdown" title="${escapeHtml(t('breakdown_tip'))}">${parts.map((p) => `<span>${escapeHtml(p)}</span>`).join(`<span aria-hidden="true">${escapeHtml(t('breakdown_separator'))}</span>`)}</div>`;
+}
+
 function renderSingleCard(r, index, isPreliminary = false) {
   const title = resolveItemTitle(r);
   const code = resolveItemCode(r);
@@ -281,15 +307,22 @@ function renderSingleCard(r, index, isPreliminary = false) {
       <div class="result-card__body">
         ${desc ? `<div class="item-desc result-card__desc" data-lines="${getResultDescLines()}" title="${escapeHtml(desc)}">${escapeHtml(desc)}</div>` : ''}
         ${metadataHtml}
+        ${r.breakdown && !isPreliminary ? renderBreakdown(r.breakdown) : ''}
       </div>
       ${metaRowHtml}
     </div>`;
 }
 
-/** candidates: the unfiltered list, kept so that lowering the threshold can bring items back */
-export function renderResults(results, isPreliminary = false, candidates = results) {
+/**
+ * candidates: the unfiltered list, kept so that lowering the threshold can bring items back.
+ * fallback: what to show when a re-filter leaves no dictionary result (text matches, AI suggestion).
+ */
+export function renderResults(results, isPreliminary = false, candidates = results, fallback = []) {
   currentResults = results || [];
-  if (!isPreliminary) lastRawResults = candidates || [];
+  if (!isPreliminary) {
+    lastRawResults = candidates || [];
+    lastFallbackResults = fallback || [];
+  }
   renderMetaFieldChecks(currentResults);
 
   const resultsList = getResultsListEl();

@@ -355,3 +355,33 @@ describe('loading knowledge files from disk', () => {
     expect(items[0]).toEqual(expectedC1);
   });
 });
+
+describe('readSlotIdentity', () => {
+  it('reads the lexicon @id and the source names of a v3 file', () => {
+    const p: any = v3Inline();
+    p.lexicon = { ...(p.lexicon || {}), '@id': 'fruit-ja' };
+    p.sources = [{ id: 'src-a', role: 'material', name: 'Source A' }, { id: 'src-b', role: 'reference' }, null];
+    expect(km.readSlotIdentity(p)).toEqual({ lexiconId: 'fruit-ja', sourceNames: { 'src-a': 'Source A' } });
+  });
+
+  it('gives nothing for files that state neither (v2 and older, arrays)', () => {
+    expect(km.readSlotIdentity({ domain: 'd', entities: [] })).toEqual({});
+    expect(km.readSlotIdentity([{ id: 'a' }])).toEqual({});
+    expect(km.readSlotIdentity(null)).toEqual({});
+  });
+});
+
+describe('provenance of a v3 item (the source shown with a result)', () => {
+  it('takes the pref label provenance, else the concept one, else the chosen definition one', () => {
+    const p: any = v3Inline();
+    const c = p.concepts[0];
+    for (const l of c.labels || []) delete l.provenance;
+    c.provenance = { sourceId: 'concept-src' };
+    c.definition = [{ gloss: 'g', provenance: { sourceId: 'def-src' } }];
+    expect(km.normalizeKbPayload(p).items[0].provenance).toEqual({ sourceId: 'concept-src' });
+    delete c.provenance;
+    expect(km.normalizeKbPayload(p).items[0].provenance).toEqual({ sourceId: 'def-src' });
+    for (const l of c.labels) l.provenance = { sourceId: 'label-src' };
+    expect(km.normalizeKbPayload(p).items[0].provenance).toEqual({ sourceId: 'label-src' });
+  });
+});
