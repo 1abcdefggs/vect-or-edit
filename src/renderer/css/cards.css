@@ -406,6 +406,17 @@
   -webkit-line-clamp: 1;
 }
 
+/* Score breakdown of a dictionary result (04-04 L10-2): one quiet line under the body; it wraps instead of being cut */
+.result-card__breakdown {
+  position: relative;
+  z-index: 1;
+  margin-top: 4px;
+  font-size: var(--fs-11);
+  line-height: 1.5;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
 .result-card__meta {
   position: relative;
   z-index: 1;
