@@ -67,6 +67,10 @@
   /* Accent colour for text: mixed with the main text colour so it stays readable (4.5:1) on dark and on tinted light backgrounds */
   --accent-text: color-mix(in srgb, var(--accent-color) 62%, var(--text-main));
   --app-backdrop: #080c16;
+  /* Startup splash: the page ground of the default theme (GitHub, #1f2428, measured after startup), so the window, the
+     splash and the first screen keep one tone. Same value as STARTUP_COLORS.dark.background in windowManager.ts and the
+     fallback in index.html */
+  --startup-bg: #1f2428;
 
   /* System log console */
   --log-bg: #111111;
@@ -130,6 +134,8 @@
   --control-border: #64748b;
   --border-primary: var(--border-color);
   --app-backdrop: #d6dde6;
+  /* Startup splash: the light ground (same as STARTUP_COLORS.light.background in windowManager.ts) */
+  --startup-bg: #ffffff;
   /* Tab bar buttons (close, duplicate): one token set for every theme */
   --tab-btn-bg: transparent;
   --tab-btn-border: var(--control-border);

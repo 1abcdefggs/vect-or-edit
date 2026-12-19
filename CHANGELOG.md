@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.168] - 2026-12-19
+
+### Fixed
+- The startup window and splash use the page ground of the default theme (#1f2428 dark, #ffffff light); the dark start went from #080c16 to the old navy #101a2a and then to the grey editor, three tones in a row
 ## [0.3.167] - 2026-12-19
 
 ### Added

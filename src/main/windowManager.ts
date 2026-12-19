@@ -21,7 +21,8 @@ export function getMainWindow(): BrowserWindow | null {
 // Colours shown before the renderer paints. They follow the appearance mode the user chose (startup-appearance.json),
 // or the OS when that mode is 'system'. After startup the renderer updates the title bar from the active theme.
 const STARTUP_COLORS = {
-  dark: { background: '#080c16', overlay: '#09131d', symbol: '#94a3b8' },
+  // background: the page ground of the default theme, the same as --startup-bg (variables.css), so the splash keeps one tone
+  dark: { background: '#1f2428', overlay: '#09131d', symbol: '#94a3b8' },
   light: { background: '#ffffff', overlay: '#f6f8fa', symbol: '#334155' }
 } as const;
 
