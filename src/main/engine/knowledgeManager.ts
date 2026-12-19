@@ -229,7 +229,7 @@ export function normalizeKbPayload(payload: any, vectors: KbVectorTable | null =
         category: c.category || '',
         facet: c.facet || 'F.concept',
         embeddingFacet: facet,
-        ...(pref && pref.provenance ? { provenance: pref.provenance } : {}),
+        ...(provenanceOf(pref, c) ? { provenance: provenanceOf(pref, c) } : {}),
         ...(emb ? { vector: emb.vector } : {})
       });
     }
@@ -237,6 +237,12 @@ export function normalizeKbPayload(payload: any, vectors: KbVectorTable | null =
   }
   if (payload && Array.isArray(payload.entities)) return { items: payload.entities, format: 'entities', skipped: 0, textOnly: false };
   return { items: [], format: 'unknown', skipped: 0, textOnly: false };
+}
+
+/** The first provenance object among the given owners (pref label, concept, chosen definition; v3 I6 allows all three) */
+function provenanceOf(...owners: any[]): any {
+  for (const o of owners) if (o && o.provenance && typeof o.provenance === 'object' && !Array.isArray(o.provenance)) return o.provenance;
+  return undefined;
 }
 
 function codeOf(c: any): string {
@@ -333,7 +339,8 @@ function normalizeV3(payload: any, vectors: KbVectorTable | null): NormalizedKb 
       category: c.category || '',
       facet: c.facet || 'F.concept',
       embeddingFacet: facet,
-      ...(pref && pref.provenance ? { provenance: pref.provenance } : {}),
+      // The source shown with a result (04-04 L10-2): the pref label's, else the concept's, else the chosen definition's
+      ...(provenanceOf(pref, c, def) ? { provenance: provenanceOf(pref, c, def) } : {}),
       ...(vector ? { vector } : {})
     });
   }
@@ -365,6 +372,24 @@ export async function readStrippedKnowledgeItems(targetPath: string): Promise<an
 }
 
 type SpaceHeader = { spaceId?: string; model?: string; knowledgeVersion?: string; generatorVersion?: string };
+
+/**
+ * Who the dictionary is: the lexicon @id it states (the stable key of the per-dictionary weight, 04-04 Q1 / M-1: weights
+ * are per lexicon) and the names of its sources by id (v3 `sources[]`, so a result's provenance.sourceId can be shown as a
+ * name, 04-04 L10-2). Both are absent when the file does not state them (v2 and older). Pure.
+ */
+export function readSlotIdentity(payload: any): { lexiconId?: string; sourceNames?: Record<string, string> } {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return {};
+  const lexiconId = typeof payload.lexicon?.['@id'] === 'string' && payload.lexicon['@id'] ? payload.lexicon['@id'] : undefined;
+  const sourceNames: Record<string, string> = {};
+  for (const s of Array.isArray(payload.sources) ? payload.sources : []) {
+    if (s && typeof s.id === 'string' && s.id && typeof s.name === 'string' && s.name) sourceNames[s.id] = s.name;
+  }
+  return {
+    ...(lexiconId !== undefined ? { lexiconId } : {}),
+    ...(Object.keys(sourceNames).length > 0 ? { sourceNames } : {})
+  };
+}
 
 /**
  * The header fields that say which embedding space the vectors are in, and which version the file is (absent in old
@@ -483,6 +508,8 @@ export async function reloadCombinedKnowledgeIndex(): Promise<number> {
   for (const slot of knowledgeSlots) {
     // A slot that cannot be read this time must not keep the state of an earlier load
     delete slot.compat;
+    delete slot.lexiconId;
+    delete slot.sourceNames;
     slotItemsCache.delete(slot.id);
     slotVectorProfile.delete(slot.id);
     try {
@@ -511,6 +538,7 @@ export async function reloadCombinedKnowledgeIndex(): Promise<number> {
         }
         const parsed = logNormalized(slot.name, normalized);
         if (vectorProfileId) slotVectorProfile.set(slot.id, vectorProfileId);
+        Object.assign(slot, readSlotIdentity(payload));
 
         slotItemsCache.set(slot.id, parsed.map((it: any) => {
           const { vector, ...rest } = it;

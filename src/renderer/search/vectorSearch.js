@@ -2,6 +2,7 @@ import { removeContextMenu } from '../editor/ui/contextMenuManager.js';
 import { readStorage } from '../core/storage.js';
 import { getQuickMatches } from './dictionary.js';
 import { applySlotFilters } from './slotFilters.js';
+import { rankWithWeights } from './dictionaryWeights.js';
 import { STORAGE_KEYS, TIMINGS, DEFAULTS } from '../core/constants.js';
 
 import { 
@@ -95,8 +96,9 @@ export function triggerSearchAndRender(query) {
           const queryLimit = Math.max(limit, 8);
           const response = await window.engineAPI.searchVector(vector, queryLimit);
           if (response?.success && Array.isArray(response.data) && response.data.length > 0) {
-            const filtered = applySlotFilters(response.data, minScore);
-            renderResults(filtered.length > 0 ? filtered : quickResults, false, response.data);
+            // Thresholds and the limit on the raw similarity first, then the weights reorder what is left (04-04 L10-1)
+            const filtered = rankWithWeights(applySlotFilters(response.data, minScore, limit));
+            renderResults(filtered.length > 0 ? filtered : quickResults, false, response.data, quickResults);
             return;
           }
         } catch (err) {
@@ -123,11 +125,12 @@ export function triggerSearchAndRender(query) {
         const queryLimit = Math.max(limit, 8);
         const response = await window.engineAPI.searchVector(vector, queryLimit);
         if (response?.success && Array.isArray(response.data) && response.data.length > 0) {
-          const filtered = applySlotFilters(response.data, minScore);
+          // Thresholds and the limit on the raw similarity first, then the weights reorder what is left (04-04 L10-1)
+          const filtered = rankWithWeights(applySlotFilters(response.data, minScore, limit));
           // Nothing at or above the threshold: show the text matches only, never weaker vector results
           const shown = filtered.length > 0 ? filtered : quickResults;
           const withSuggestion = (list) => (suggestion ? [suggestion, ...list] : list);
-          renderResults(withSuggestion(shown), false, withSuggestion(response.data));
+          renderResults(withSuggestion(shown), false, withSuggestion(response.data), withSuggestion(quickResults));
           return;
         }
       }

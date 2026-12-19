@@ -35,23 +35,43 @@ export function setSlotFilter(slotId, patch) {
 }
 
 /**
- * Apply the per-dictionary overrides to a result list (items carry slotId from the main process).
- * Results from a dictionary without overrides keep the global minScore (0-1); the limit is per dictionary.
+ * The dictionary a result came from. The main process tags each item with slotId before the engine loads it; the engine
+ * returns the item fields under `metadata` ({ idx, score, id, metadata }), so a vector hit carries it there, while other
+ * lists may carry it at the top level. Null when the result has no dictionary (text matches, AI suggestions).
  */
-export function applySlotFilters(results, globalMinScore) {
+export function slotIdOf(r) {
+  const id = r?.slotId ?? r?.metadata?.slotId;
+  return id == null ? null : id;
+}
+
+/**
+ * Apply the thresholds and the result limits to a result list (04-04 L10-1: both act on the raw similarity, before any
+ * weight). Results from a dictionary without overrides keep the global minScore (0-1); the per-dictionary limit counts
+ * per dictionary. globalLimit (optional) keeps the first N dictionary results by raw similarity; results without a
+ * dictionary are not counted and keep their place.
+ */
+export function applySlotFilters(results, globalMinScore, globalLimit) {
   const all = readAll();
   const shownPerSlot = new Map();
   const kept = [];
   for (const r of results) {
-    const f = r.slotId != null ? all[r.slotId] || {} : {};
+    const slotId = slotIdOf(r);
+    const f = slotId != null ? all[slotId] || {} : {};
     const minScore = typeof f.minScore === 'number' ? f.minScore : globalMinScore;
     if ((r.score || 0) < minScore) continue;
-    if (r.slotId != null && typeof f.limit === 'number') {
-      const shown = shownPerSlot.get(r.slotId) || 0;
+    if (slotId != null && typeof f.limit === 'number') {
+      const shown = shownPerSlot.get(slotId) || 0;
       if (shown >= f.limit) continue;
-      shownPerSlot.set(r.slotId, shown + 1);
+      shownPerSlot.set(slotId, shown + 1);
     }
     kept.push(r);
   }
-  return kept;
+  if (typeof globalLimit !== 'number' || !(globalLimit > 0)) return kept;
+  // The top N by raw similarity, whatever order the list came in; ties keep the list order
+  const ranked = kept
+    .map((r, i) => ({ r, i }))
+    .filter(({ r }) => slotIdOf(r) != null)
+    .sort((a, b) => (b.r.score || 0) - (a.r.score || 0) || a.i - b.i);
+  const inLimit = new Set(ranked.slice(0, Math.floor(globalLimit)).map(({ r }) => r));
+  return kept.filter((r) => slotIdOf(r) == null || inLimit.has(r));
 }

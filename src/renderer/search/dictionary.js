@@ -6,6 +6,7 @@ import { confirmClose } from '../ui/notifications/closeGuard.js';
 import { setLoadedSlotCount } from './searchUi.js';
 import { getActiveModelId, getEmbeddingModel } from './embeddingModels.js';
 import { getSlotFilter, setSlotFilter } from './slotFilters.js';
+import { WEIGHT_DEFAULT, WEIGHT_MAX, WEIGHT_MIN, getDictionaryWeight, hasDictionaryWeight, setDictionaryWeight, setWeightSlots } from './dictionaryWeights.js';
 import { widenSidebarForDictionary } from '../ui/layout/sidebarResizer.js';
 import { showToast } from '../ui/notifications/toastManager.js';
 import { setSettingRowLocked, setDictionaryCount } from '../ui/settings/settingsLocks.js';
@@ -212,6 +213,16 @@ const pendingInfoSlotIds = new Set();
 const knownSlotIds = new Set();
 let slotIdsSeeded = false;
 
+/**
+ * While an Info panel is open the dictionary list shows it whole: the list's own height cap (inline in the HTML) is lifted,
+ * and it comes back when every panel is closed. Read from the DOM, so a panel of a removed dictionary never counts.
+ */
+function fitSlotListToOpenInfo(listEl) {
+  if (!listEl) return;
+  if (listEl.dataset.baseMaxHeight === undefined) listEl.dataset.baseMaxHeight = listEl.style.maxHeight;
+  listEl.style.maxHeight = listEl.querySelector('[data-slot-info]:not([hidden])') ? 'none' : listEl.dataset.baseMaxHeight;
+}
+
 function trackAddedSlots(slots) {
   const ids = new Set(slots.map((s) => s.id));
   // The first render only records what is loaded at start; later new ids were added in this session
@@ -360,6 +371,7 @@ export async function updateSemanticStateDisplay() {
     const hasSlots = (state?.slots && state.slots.length > 0);
     const slots = state?.slots || [];
     setLoadedSlotCount(slots.length, slots.filter((s) => s.compat?.state !== 'excluded').length);
+    setWeightSlots(slots);
 
     // "Unload All" only makes sense with two or more files; with one file the row's X is the way
     if (btnClearAllSlots) {
@@ -458,12 +470,14 @@ export async function updateSemanticStateDisplay() {
           // The info panel: opens by itself right after the file is added, stays open across re-renders, closes with its own button
           const detailsEl = document.createElement('div');
           detailsEl.style.cssText = 'padding: 6px 8px 8px 26px; font-size: var(--fs-11); color: var(--text-main);';
+          detailsEl.dataset.slotInfo = '';
           const bodyEl = document.createElement('div');
           const showInfo = (open) => {
             detailsEl.hidden = !open;
             btnInfo.setAttribute('aria-expanded', String(open));
             if (open) openInfoSlotIds.add(slot.id); else openInfoSlotIds.delete(slot.id);
             if (open) renderSlotInfo(bodyEl, slot);
+            fitSlotListToOpenInfo(slotsListEl);
           };
           const btnCloseInfo = document.createElement('button');
           btnCloseInfo.type = 'button';
@@ -510,7 +524,39 @@ export async function updateSemanticStateDisplay() {
           limitSelect.addEventListener('change', () => {
             setSlotFilter(slot.id, { limit: limitSelect.value === '' ? null : Number(limitSelect.value) });
           });
-          filterRow.append(minLabel, minInput, limitLabel, limitSelect);
+          // Per-dictionary weight (04-04 L10-1): orders the results only; empty means the default 1.0
+          const weightLabel = document.createElement('span');
+          weightLabel.textContent = t('kb_slot_weight');
+          const weightInput = document.createElement('input');
+          weightInput.type = 'number';
+          weightInput.min = String(WEIGHT_MIN);
+          weightInput.max = String(WEIGHT_MAX);
+          weightInput.step = '0.1';
+          weightInput.placeholder = WEIGHT_DEFAULT.toFixed(1);
+          weightInput.value = hasDictionaryWeight(slot) ? String(getDictionaryWeight(slot)) : '';
+          weightInput.title = t('kb_slot_weight_tip');
+          weightInput.style.cssText = 'width: 52px; font-size: var(--fs-11);';
+          weightLabel.title = weightInput.title;
+          // A value outside 0.1-10 is not kept; the range is said in text next to the field
+          const weightRange = document.createElement('span');
+          weightRange.style.cssText = 'color: var(--text-muted); font-size: var(--fs-11);';
+          weightRange.textContent = t('kb_slot_weight_range');
+          weightRange.hidden = true;
+          weightInput.addEventListener('change', () => {
+            const typed = weightInput.value.trim();
+            setDictionaryWeight(slot, typed);
+            weightRange.hidden = typed === '' || hasDictionaryWeight(slot);
+            weightInput.value = hasDictionaryWeight(slot) ? String(getDictionaryWeight(slot)) : '';
+          });
+          filterRow.append(minLabel, minInput, limitLabel, limitSelect, weightLabel, weightInput, weightRange);
+          // A file that cannot be read has no lexicon id yet, so a weight set now would land on another key once it opens
+          if (slot.compat?.state === 'unreadable') {
+            weightInput.disabled = true;
+            const weightReason = document.createElement('span');
+            weightReason.style.cssText = 'color: var(--text-muted); font-size: var(--fs-11);';
+            weightReason.textContent = t('kb_slot_weight_unreadable');
+            filterRow.append(weightReason);
+          }
           detailsEl.appendChild(filterRow);
           detailsEl.appendChild(bodyEl);
           btnInfo.addEventListener('click', (e) => {
@@ -534,8 +580,8 @@ export async function updateSemanticStateDisplay() {
           wrapEl.appendChild(detailsEl);
           slotsListEl.appendChild(wrapEl);
         });
-      } else {
       }
+      fitSlotListToOpenInfo(slotsListEl);
     }
   } catch (err) {
     console.warn("Failed to get semantic state:", err);

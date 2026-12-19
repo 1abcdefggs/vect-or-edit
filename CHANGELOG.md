@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.167] - 2026-12-19
+
+### Added
+- Per-dictionary weight in the Info panel of each dictionary row (0.1 to 10, empty means 1.0), kept per lexicon id or file path (disabled with a reason while the file cannot be read); it reorders vector results only, with the provisional score raw similarity times the weight normalized over the dictionaries in use
+- Score breakdown under each vector result card: raw similarity, weight and share, score, rank before and after the weight, margin to the second on the first card, dictionary and source name
+- Result items take their source from the concept or the chosen definition when the preferred label states none
+
+### Fixed
+- Per-dictionary threshold and limit now apply to vector results; they read the dictionary id from the engine result metadata
+- The result limit now cuts vector results to the chosen count by raw similarity before the weights; up to 8 were shown before
+- An open Info panel in the dictionary list is shown whole; the list height cap of 140px hid its lower rows, and it returns when every panel is closed
+
 ## [0.3.166] - 2026-12-12
 
 ### Added
