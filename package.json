@@ -1,7 +1,7 @@
 {
   "type": "module",
   "name": "vect-or-edit",
-  "version": "0.3.172",
+  "version": "0.3.173",
   "description": "Next-Generation Vector-Native Semantic Knowledge Editor & Real-Time Linter. Organizes knowledge in a 10-layer DIKWP-based semantic model.",
   "keywords": [
     "electron",
@@ -154,8 +154,12 @@
         "dir-compare": {
           "minimatch": "3.1.5"
         }
-      }
+      },
+      "semver": "7.8.6"
     },
-    "tar": "^8.0.2"
+    "tar": "^8.0.2",
+    "electron-updater": {
+      "semver": "7.8.6"
+    }
   }
 }

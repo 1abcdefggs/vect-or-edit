@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.173] - 2026-12-20
+
+### Security
+- Raise every semver 7.x copy to 7.8.6 (Dependabot alert #146, ReDoS in range parsing); app-builder-lib and electron-updater are pinned to 7.8.6 through `overrides` because their own range (~7.7.3) would keep 7.7.4
+
 ## [0.3.172] - 2026-12-20
 
 ### Fixed
