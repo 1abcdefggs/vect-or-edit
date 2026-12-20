@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.172] - 2026-12-20
+
+### Fixed
+- Knowledge slot replies to the renderer no longer include the vencPassword of encrypted dictionaries
+
 ## [0.3.171] - 2026-12-20
 
 ### Security
