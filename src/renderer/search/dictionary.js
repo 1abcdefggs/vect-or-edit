@@ -490,7 +490,7 @@ export async function updateSemanticStateDisplay() {
           // Per-dictionary overrides: empty means the global Min and Limit apply to this dictionary
           const filterRow = document.createElement('div');
           filterRow.style.cssText = 'display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 4px 0;';
-          const current = getSlotFilter(slot.id);
+          const current = getSlotFilter(slot);
           const minLabel = document.createElement('span');
           minLabel.textContent = slotText('kb_slot_min', 'Min %');
           const minInput = document.createElement('input');
@@ -504,10 +504,10 @@ export async function updateSemanticStateDisplay() {
             const raw = minInput.value.trim();
             const pct = Number(raw);
             if (raw === '' || !Number.isFinite(pct) || pct < 50 || pct > 99) {
-              setSlotFilter(slot.id, { minScore: null });
+              setSlotFilter(slot, { minScore: null });
               minInput.value = '';
             } else {
-              setSlotFilter(slot.id, { minScore: pct / 100 });
+              setSlotFilter(slot, { minScore: pct / 100 });
             }
           });
           const limitLabel = document.createElement('span');
@@ -522,7 +522,7 @@ export async function updateSemanticStateDisplay() {
           });
           limitSelect.value = typeof current.limit === 'number' ? String(current.limit) : '';
           limitSelect.addEventListener('change', () => {
-            setSlotFilter(slot.id, { limit: limitSelect.value === '' ? null : Number(limitSelect.value) });
+            setSlotFilter(slot, { limit: limitSelect.value === '' ? null : Number(limitSelect.value) });
           });
           // Per-dictionary weight (04-04 L10-1): orders the results only; empty means the default 1.0
           const weightLabel = document.createElement('span');
