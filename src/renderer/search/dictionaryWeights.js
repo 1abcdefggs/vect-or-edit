@@ -14,7 +14,8 @@
 // user has switched on (G-1); that switch does not exist yet, so D_on is read as the dictionaries in the vector index
 // now (compat neither excluded nor unreadable). Revisit both when the formula is decided and when G-1 is built.
 
-import { slotIdOf } from './slotFilters.js';
+import { setFilterSlots, slotIdOf } from './slotFilters.js';
+import { dictionaryKey } from './dictionaryKey.js';
 
 const STORAGE_KEY = 'vect.dictWeights';
 export const WEIGHT_MIN = 0.1;
@@ -28,18 +29,11 @@ let slotsById = new Map();
 /** Keep the loaded dictionaries (the slots of the semantic state) for the next ranking */
 export function setWeightSlots(slots) {
   slotsById = new Map((Array.isArray(slots) ? slots : []).filter((s) => s && s.id != null).map((s) => [s.id, s]));
+  // The thresholds and limits follow the same dictionaries (and move their old slot-id keys to the stable key)
+  setFilterSlots(slots);
 }
 
-/**
- * The stable key of a dictionary's weight: lex:<lexicon @id>, else path:<full file path> (lower case, forward slashes, so
- * files of the same name in other folders keep their own weight), else file:<file name>; null when none is known
- */
-export function dictionaryKey(slot) {
-  if (slot?.lexiconId) return `lex:${slot.lexiconId}`;
-  if (slot?.filePath) return `path:${String(slot.filePath).replace(/\\/g, '/').toLowerCase()}`;
-  if (slot?.name) return `file:${slot.name}`;
-  return null;
-}
+export { dictionaryKey };
 
 function readAll() {
   try {

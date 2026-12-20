@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.169] - 2026-12-20
+
+### Fixed
+- Per-dictionary threshold and result limit are stored under the stable dictionary key (lexicon @id, else file path) instead of the slot id, so they survive removing and re-adding a dictionary and no longer pass to a new slot; old slot-id values are moved once
+
 ## [0.3.168] - 2026-12-19
 
 ### Fixed

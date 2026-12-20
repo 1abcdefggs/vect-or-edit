@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { applySlotFilters, slotIdOf } from '../slotFilters.js';
+import { applySlotFilters, getSlotFilter, setSlotFilter, slotIdOf } from '../slotFilters.js';
 import {
   dictionaryKey, getDictionaryWeight, hasDictionaryWeight, rankWithWeights, setDictionaryWeight, setWeightSlots, WEIGHT_DEFAULT,
 } from '../dictionaryWeights.js';
@@ -29,9 +29,43 @@ describe('slotIdOf and applySlotFilters (thresholds and limits on the raw simila
   });
 
   it('applies a per-dictionary threshold to vector hits', () => {
-    localStorage.setItem('vect.slotFilters', JSON.stringify({ s1: { minScore: 0.85 } }));
+    setSlotFilter(slotA, { minScore: 0.85 });
     const kept = applySlotFilters([hit('a1', 0.9, 's1'), hit('a2', 0.8, 's1'), hit('b1', 0.8, 's2')], 0.7);
     expect(kept.map((r: any) => r.id)).toEqual(['a1', 'b1']);
+  });
+
+  it('keys thresholds by the stable dictionary key, so a re-added dictionary keeps them and a new slot does not inherit', () => {
+    setSlotFilter(slotA, { minScore: 0.85, limit: 3 });
+    expect(JSON.parse(localStorage.getItem('vect.slotFilters') as string)).toEqual({ 'lex:lex-a': { minScore: 0.85, limit: 3 } });
+    // Removed and added again: a new slot id, the same lexicon
+    const again = { ...slotA, id: 's9' };
+    setWeightSlots([again, slotB]);
+    expect(getSlotFilter(again)).toEqual({ minScore: 0.85, limit: 3 });
+    expect(applySlotFilters([hit('a', 0.8, 's9'), hit('b', 0.8, 's2')], 0.7).map((r: any) => r.id)).toEqual(['b']);
+    // A different dictionary in a new slot does not inherit
+    expect(getSlotFilter({ id: 's10', name: 'kb_new.json', lexiconId: 'lex-new' })).toEqual({});
+  });
+
+  it('moves old slot-id values to the stable key once and drops the old key', () => {
+    localStorage.setItem('vect.slotFilters', JSON.stringify({ s1: { minScore: 0.9 }, s2: { limit: 2 }, gone: { limit: 1 } }));
+    setWeightSlots([slotA, slotB]);
+    const stored = JSON.parse(localStorage.getItem('vect.slotFilters') as string);
+    expect(stored['lex:lex-a']).toEqual({ minScore: 0.9 });
+    expect(stored['path:c:/dicts/kb_b.json']).toEqual({ limit: 2 });
+    expect('s1' in stored).toBe(false);
+    expect('s2' in stored).toBe(false);
+    // An id of a dictionary not loaded now is left alone
+    expect(stored.gone).toEqual({ limit: 1 });
+    // A second run changes nothing
+    setWeightSlots([slotA, slotB]);
+    expect(JSON.parse(localStorage.getItem('vect.slotFilters') as string)).toEqual(stored);
+  });
+
+  it('keeps a value already stored under the stable key when migrating', () => {
+    localStorage.setItem('vect.slotFilters', JSON.stringify({ s1: { minScore: 0.9 }, 'lex:lex-a': { minScore: 0.6 } }));
+    setWeightSlots([slotA]);
+    expect(getSlotFilter(slotA)).toEqual({ minScore: 0.6 });
+    expect('s1' in JSON.parse(localStorage.getItem('vect.slotFilters') as string)).toBe(false);
   });
 
   it('keeps only the first N dictionary results by raw similarity and leaves other results in place', () => {
