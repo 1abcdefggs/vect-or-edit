@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.171] - 2026-12-20
+
+### Security
+- Raise the Vite dev dependency to ^6.4.6 to fix Dependabot alert #147 (Vite below 6.4.6)
+
 ## [0.3.169] - 2026-12-20
 
 ### Fixed
