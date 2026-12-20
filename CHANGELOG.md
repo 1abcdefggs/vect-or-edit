@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 - Raise the Vite dev dependency to ^6.4.6 to fix Dependabot alert #147 (Vite below 6.4.6)
+## [0.3.170] - 2026-12-20
+
+### Fixed
+- The in-editor search widget now goes through the same filter and rank path as the sidebar (`filterAndRank`): per-dictionary threshold and count, the global minimum and limit, and the w_d ordering; text matches in the widget use the same thresholds. Before, it showed raw engine hits
 
 ## [0.3.169] - 2026-12-20
 

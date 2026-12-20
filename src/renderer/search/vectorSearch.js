@@ -2,7 +2,7 @@ import { removeContextMenu } from '../editor/ui/contextMenuManager.js';
 import { readStorage } from '../core/storage.js';
 import { getQuickMatches } from './dictionary.js';
 import { applySlotFilters } from './slotFilters.js';
-import { rankWithWeights } from './dictionaryWeights.js';
+import { filterAndRank } from './dictionaryWeights.js';
 import { STORAGE_KEYS, TIMINGS, DEFAULTS } from '../core/constants.js';
 
 import { 
@@ -97,7 +97,7 @@ export function triggerSearchAndRender(query) {
           const response = await window.engineAPI.searchVector(vector, queryLimit);
           if (response?.success && Array.isArray(response.data) && response.data.length > 0) {
             // Thresholds and the limit on the raw similarity first, then the weights reorder what is left (04-04 L10-1)
-            const filtered = rankWithWeights(applySlotFilters(response.data, minScore, limit));
+            const filtered = filterAndRank(response.data, minScore, limit);
             renderResults(filtered.length > 0 ? filtered : quickResults, false, response.data, quickResults);
             return;
           }
@@ -126,7 +126,7 @@ export function triggerSearchAndRender(query) {
         const response = await window.engineAPI.searchVector(vector, queryLimit);
         if (response?.success && Array.isArray(response.data) && response.data.length > 0) {
           // Thresholds and the limit on the raw similarity first, then the weights reorder what is left (04-04 L10-1)
-          const filtered = rankWithWeights(applySlotFilters(response.data, minScore, limit));
+          const filtered = filterAndRank(response.data, minScore, limit);
           // Nothing at or above the threshold: show the text matches only, never weaker vector results
           const shown = filtered.length > 0 ? filtered : quickResults;
           const withSuggestion = (list) => (suggestion ? [suggestion, ...list] : list);
@@ -146,7 +146,8 @@ export function triggerSearchAndRender(query) {
 export function triggerMonacoVectorSearch(query, selectionRange, targetEditor, monacoInstance) {
   triggerSearchAndRender(query);
 
-  const quickResults = getQuickMatches(query, 5);
+  // Same thresholds as the sidebar's text matches (WHY: the widget must not show what the sidebar hides)
+  const quickResults = applySlotFilters(getQuickMatches(query, 5), getMinScore());
   if (quickResults && quickResults.length > 0) {
     showMonacoWidget(quickResults, selectionRange, targetEditor, monacoInstance);
   }
@@ -165,9 +166,13 @@ export function triggerMonacoVectorSearch(query, selectionRange, targetEditor, m
       if (adapterRegistry.getActiveVectorizerId() === 'local' && window.engineAPI && window.engineAPI.searchVector && isLocalAiReadyState()) {
         const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 1500));
         const vector = await Promise.race([getVectorFromWorker(query), timeoutPromise]);
-        const response = await window.engineAPI.searchVector(vector);
+        // Ask for as many candidates as the sidebar does, so the filters have something to cut from
+        const limit = getSearchLimit();
+        const response = await window.engineAPI.searchVector(vector, Math.max(limit, 8));
         if (response.success && response.data.length > 0) {
-          showMonacoWidget(response.data, selectionRange, targetEditor, monacoInstance);
+          const filtered = filterAndRank(response.data, getMinScore(), limit);
+          // Nothing passes the filters: keep the text matches already shown, never weaker vector hits
+          if (filtered.length > 0) showMonacoWidget(filtered, selectionRange, targetEditor, monacoInstance);
         }
       }
 
