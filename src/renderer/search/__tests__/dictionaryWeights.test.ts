@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { applySlotFilters, getSlotFilter, setSlotFilter, slotIdOf } from '../slotFilters.js';
 import {
-  dictionaryKey, getDictionaryWeight, hasDictionaryWeight, rankWithWeights, setDictionaryWeight, setWeightSlots, WEIGHT_DEFAULT,
+  filterAndRank, dictionaryKey, getDictionaryWeight, hasDictionaryWeight, rankWithWeights, setDictionaryWeight, setWeightSlots, WEIGHT_DEFAULT,
 } from '../dictionaryWeights.js';
 
 // The engine returns { idx, score, id, metadata }; the main process put slotId among the item fields, so it is in metadata
@@ -132,5 +132,23 @@ describe('dictionary weights', () => {
     expect(out.map((r: any) => r.id ?? 'ai')).toEqual(['ai', 'b', 'a']);
     expect(out[2].breakdown.source).toBe('Wikidata');
     expect(out[1].breakdown.source).toBeNull();
+  });
+});
+
+describe('filterAndRank (the one path shared by the sidebar and the in-editor widget)', () => {
+  it('equals applySlotFilters then rankWithWeights', () => {
+    setSlotFilter(slotA, { minScore: 0.85 });
+    setDictionaryWeight(slotB, 3);
+    const list = [hit('a1', 0.9, 's1'), hit('a2', 0.8, 's1'), hit('b1', 0.8, 's2'), { score: 0.99, insertText: 'ai' }];
+    const shared = filterAndRank(list, 0.7, 5);
+    expect(shared).toEqual(rankWithWeights(applySlotFilters(list, 0.7, 5)));
+    // the per-dictionary threshold dropped a2
+    expect(shared.some((r: any) => r.id === 'a2')).toBe(false);
+  });
+
+  it('applies the per-dictionary limit and the global limit before the weights', () => {
+    setSlotFilter(slotA, { limit: 1 });
+    const out = filterAndRank([hit('a1', 0.9, 's1'), hit('a2', 0.8, 's1'), hit('b1', 0.7, 's2')], 0.5, 5);
+    expect(out.map((r: any) => r.id).sort()).toEqual(['a1', 'b1']);
   });
 });
