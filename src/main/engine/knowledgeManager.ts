@@ -20,6 +20,12 @@ export interface KnowledgeSlotExt extends KnowledgeSlot {
 }
 
 export const knowledgeSlots: KnowledgeSlotExt[] = [];
+
+// WHY: the renderer is not trusted with secrets. Main keeps vencPassword so a reload can decrypt; every reply to the renderer gets this copy without it.
+export function slotsForRenderer(): KnowledgeSlot[] {
+  return knowledgeSlots.map(({ vencPassword, ...rest }) => rest);
+}
+
 export const slotItemsCache: Map<string, any[]> = new Map();
 // Per slot, the embedding profile whose vectors the last load read (v3 separate-vectors files only)
 const slotVectorProfile: Map<string, string> = new Map();

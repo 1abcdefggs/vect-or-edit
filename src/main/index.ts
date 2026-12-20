@@ -20,6 +20,7 @@ import { appendToCurrentSession, saveSnapshot, listSessions, readSession, pruneO
 import { initRustEngine, getEngine, getVault, isRustBinaryLoaded } from './engine/rustEngine';
 import {
   knowledgeSlots,
+  slotsForRenderer,
   slotItemsCache,
   getActiveProfile,
   isRustEngineReady,
@@ -319,7 +320,7 @@ if (!gotTheLock) {
     handleTrusted('engine:setEmbeddingModel', async (_event, modelId: string, allowTruncation?: boolean) => {
       if (typeof modelId !== 'string' || !modelId) return { success: false };
       if (setActiveEmbeddingModel(modelId, allowTruncation !== false) && knowledgeSlots.length > 0) await reloadCombinedKnowledgeIndex();
-      return { success: true, slots: knowledgeSlots };
+      return { success: true, slots: slotsForRenderer() };
     });
 
     handleTrusted('semantics:query', async (_event, queryText: string, contextText?: string) => {
@@ -384,7 +385,7 @@ if (!gotTheLock) {
     handleTrusted('engine:getSemanticState', () => {
       return {
         activeGoal: getActiveProfile(),
-        slots: knowledgeSlots,
+        slots: slotsForRenderer(),
         totalItems: getRustEngineItemCount()
       };
     });
@@ -556,7 +557,7 @@ if (!gotTheLock) {
         const allStripped: any[] = [];
         for (const items of slotItemsCache.values()) allStripped.push(...items);
 
-        return { success: true, slots: knowledgeSlots, totalCount, data: allStripped, activeGoal: getActiveProfile(), importMode, copyFailure };
+        return { success: true, slots: slotsForRenderer(), totalCount, data: allStripped, activeGoal: getActiveProfile(), importMode, copyFailure };
       } catch (err: any) {
         console.error('[App] Failed to add knowledge slot:', err);
         return { success: false, error: err.message };
@@ -576,7 +577,7 @@ if (!gotTheLock) {
         });
         const allStripped: any[] = [];
         for (const items of slotItemsCache.values()) allStripped.push(...items);
-        return { success: true, slots: knowledgeSlots, totalCount, data: allStripped, noteCount: saved.count };
+        return { success: true, slots: slotsForRenderer(), totalCount, data: allStripped, noteCount: saved.count };
       } catch (err: any) {
         console.error('[App] Failed to save user note:', err);
         return { success: false, error: err.message };
@@ -592,7 +593,7 @@ if (!gotTheLock) {
         const totalCount = await reloadCombinedKnowledgeIndex();
         const allStripped: any[] = [];
         for (const items of slotItemsCache.values()) allStripped.push(...items);
-        return { success: true, slots: knowledgeSlots, totalCount, data: allStripped };
+        return { success: true, slots: slotsForRenderer(), totalCount, data: allStripped };
       }
       return { success: false, error: 'Slot not found' };
     });
@@ -739,7 +740,7 @@ if (!gotTheLock) {
           profileName: getActiveProfile()?.domain_name || null,
           count: totalCount,
           data: allStripped,
-          slots: knowledgeSlots
+          slots: slotsForRenderer()
         };
       } catch (err: any) {
         console.error('[App] Failed to import knowledge base:', err);

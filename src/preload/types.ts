@@ -104,7 +104,6 @@ export interface KnowledgeSlot {
   itemCount: number;
   /** True when the file has text only (no vectors): it serves text search and stays out of the vector index */
   textOnly?: boolean;
-  vencPassword?: string;
   compat?: KnowledgeSlotCompat;
   /** The version the file's header states; absent when the file has none (old dictionaries) */
   version?: { knowledgeVersion?: string; generatorVersion?: string };
