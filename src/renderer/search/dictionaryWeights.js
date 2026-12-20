@@ -14,7 +14,7 @@
 // user has switched on (G-1); that switch does not exist yet, so D_on is read as the dictionaries in the vector index
 // now (compat neither excluded nor unreadable). Revisit both when the formula is decided and when G-1 is built.
 
-import { setFilterSlots, slotIdOf } from './slotFilters.js';
+import { setFilterSlots, slotIdOf, applySlotFilters } from './slotFilters.js';
 import { dictionaryKey } from './dictionaryKey.js';
 
 const STORAGE_KEY = 'vect.dictWeights';
@@ -104,6 +104,13 @@ function sourceNameOf(r, slot) {
  * - rankBefore / rankAfter: 1-based ranks by raw similarity and by score
  * - margin: on the first result only, its score minus the second one's (null otherwise or with one result)
  */
+// The one path from engine hits to what the user sees: thresholds and limits on the raw similarity, then the weights.
+// WHY one function: the sidebar and the in-editor widget must show the same set in the same order; two copies drifted
+// apart before (the widget showed raw engine hits, unfiltered and unranked).
+export function filterAndRank(results, globalMinScore, globalLimit) {
+  return rankWithWeights(applySlotFilters(results, globalMinScore, globalLimit));
+}
+
 export function rankWithWeights(results) {
   const list = Array.isArray(results) ? results : [];
   const places = [];

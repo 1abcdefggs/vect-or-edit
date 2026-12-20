@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.170] - 2026-12-20
+
+### Fixed
+- The in-editor search widget now goes through the same filter and rank path as the sidebar (`filterAndRank`): per-dictionary threshold and count, the global minimum and limit, and the w_d ordering; text matches in the widget use the same thresholds. Before, it showed raw engine hits
+
 ## [0.3.169] - 2026-12-20
 
 ### Fixed
