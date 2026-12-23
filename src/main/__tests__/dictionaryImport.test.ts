@@ -10,7 +10,7 @@ vi.mock('electron', () => ({
 }));
 vi.mock('../engine/rustEngine', () => ({ getEngine: () => null, getVault: () => null }));
 
-import { askImportMode, checkKnowledgeItems, placeImportedFile, placeImportedFiles } from '../engine/dictionaryImport';
+import { askImportMode, checkKnowledgeItems, lockedFields, placeImportedFile, placeImportedFiles } from '../engine/dictionaryImport';
 import { resolveProfilePathForKb } from '../engine/knowledgeManager';
 import { guidelinesDir, knowledgeDir } from '../storageRoots';
 
@@ -235,5 +235,20 @@ describe('guideline lookup order', () => {
     expect(resolveProfilePathForKb(renamed, [guidelinesDir(ws)], kb)).toBe(inCollection);
     const beside = write(path.join(root, 'src', 'profile.json'), '{}');
     expect(resolveProfilePathForKb(kb, [guidelinesDir(ws)])).toBe(beside);
+  });
+});
+
+describe('lockedFields', () => {
+  it('adds nothing when no file waits', () => {
+    expect(lockedFields([], 'copy')).toEqual({});
+  });
+
+  it('lists every waiting file and keeps the first in the single-file fields', () => {
+    expect(lockedFields(['a.venc', 'b.venc'], 'copy')).toEqual({
+      requiresPassword: true,
+      filePath: 'a.venc',
+      importMode: 'copy',
+      locked: [{ filePath: 'a.venc', importMode: 'copy' }, { filePath: 'b.venc', importMode: 'copy' }]
+    });
   });
 });

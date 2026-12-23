@@ -1,4 +1,4 @@
-import { resetVectorSearchResults } from './vectorSearch.js';
+import { resendLastSearch } from './vectorSearch.js';
 import { refreshLinter } from '../editor/editorManager.js';
 import { icons } from '../core/icons.js';
 import { i18n, t } from '../core/i18n.js';
@@ -11,6 +11,7 @@ import { widenSidebarForDictionary } from '../ui/layout/sidebarResizer.js';
 import { showToast } from '../ui/notifications/toastManager.js';
 import { setSettingRowLocked, setDictionaryCount } from '../ui/settings/settingsLocks.js';
 import { versionConflicts, decideSlots } from '../../shared/slotCompat';
+import { setNamedSlots, slotDomainCache } from './dictionaryNames.js';
 
 /** The version line of one slot row; a second loaded version of the same name is said in text, not by colour */
 function slotVersionNote(slot, conflictingNames) {
@@ -20,8 +21,29 @@ function slotVersionNote(slot, conflictingNames) {
   return parts.join(' · ');
 }
 
-export const allKnowledgeItems = [];
-export const allDictEntries = [];
+// Dictionaries in the list, from the last state read
+let loadedDictionaryCount = 0;
+// True from start until the dictionaries are in the search process: a slot has no item count yet
+let knowledgeLoading = false;
+let slotSignature = '';
+
+/** True while the Knowledge holds at least one dictionary. */
+export function hasKnowledgeDictionary() {
+  return loadedDictionaryCount > 0;
+}
+
+/** Takes an engine:status (or getEngineStatus) reply and draws the dictionary list again */
+export function setKnowledgeStatus(status) {
+  knowledgeLoading = !status?.kbReady && !status?.kbFailed;
+  return updateSemanticStateDisplay();
+}
+
+/** The item count of a slot as text; "loading" while the dictionaries are still being read */
+function slotCountText(slot) {
+  const count = slot.itemCount ?? 0;
+  if (count === 0 && knowledgeLoading && !slot.compat?.errorCode && slot.compat?.state !== 'unreadable') return t('dictionary_loading');
+  return count.toLocaleString();
+}
 
 // A translation, or the English fallback when the key is missing (t() returns the key itself then)
 function slotText(key, fallback) {
@@ -33,6 +55,8 @@ function slotText(key, fallback) {
 function slotCompatNote(slot) {
   const c = slot?.compat;
   if (!c) return '';
+  // A refused package names its own reason
+  if (c.errorCode) return t(c.errorCode, c.errorParams || {});
   if (c.state === 'excluded') {
     const key = c.reason === 'space-mismatch' ? 'slot_compat_space' : c.reason === 'dim-mismatch-mixed' ? 'slot_compat_mixed' : c.reason === 'dim-inconsistent' ? 'slot_compat_inner' : c.reason === 'no-vectors' ? 'slot_compat_empty' : c.reason === 'truncation-off' ? 'slot_compat_trunc_off' : 'slot_compat_dim';
     return slotText(key, 'Left out of vector search');
@@ -46,14 +70,11 @@ function slotCompatNote(slot) {
   return '';
 }
 
-// The domain of each loaded dictionary, read once from its header and kept by slot id ('' when unknown)
-const slotDomainCache = new Map();
-
 function slotDomain(slot) {
   return slotDomainCache.get(slot.id) || '';
 }
 
-async function loadSlotDomain(slot) {
+export async function loadSlotDomain(slot) {
   if (slotDomainCache.has(slot.id)) return slotDomainCache.get(slot.id);
   let domain = '';
   try {
@@ -63,6 +84,8 @@ async function loadSlotDomain(slot) {
     domain = '';
   }
   slotDomainCache.set(slot.id, domain);
+  // WHY: result cards drawn before the name arrived still show the file name
+  if (domain) window.dispatchEvent(new CustomEvent('app:dictionaryNamesChanged'));
   return domain;
 }
 
@@ -80,7 +103,7 @@ async function renderSlotInfo(container, slot) {
     res = { success: false, error: String(err) };
   }
   if (!res?.success) {
-    note.textContent = res?.error || slotText('kb_info_failed', 'Could not read this dictionary.');
+    note.textContent = res?.errorCode ? t(res.errorCode, res.errorParams || {}) : (res?.error || slotText('kb_info_failed', 'Could not read this dictionary.'));
     return;
   }
   if (res.encrypted) {
@@ -102,18 +125,31 @@ async function renderSlotInfo(container, slot) {
   ] : [
     ...Object.keys(h).map((key) => [key, fmtValue(h[key])]),
     [slotText('kb_info_items', 'Items'), res.itemCount],
+    // A v4 package names its sources; the fields that attribution licences ask for get their own rows
+    ...(res.sources || []).flatMap((s) => [
+      [slotText('kb_info_source', 'Source'), [s.label || s.id, s.license, s.url].filter(Boolean).join(' · ')],
+      ...[
+        [slotText('kb_info_citation', 'Citation'), s.citation],
+        [slotText('kb_info_publisher', 'Publisher'), s.publisher],
+        [slotText('kb_info_creator', 'Creator'), s.creator],
+      ].filter(([, value]) => value),
+    ]),
+    // The third field keeps the line breaks of the notice
+    ...(res.notice ? [[slotText('kb_info_notice', 'Notice'), res.notice, true]] : []),
   ];
 
   const table = document.createElement('table');
   table.style.cssText = 'width: 100%; border-collapse: collapse;';
-  rows.forEach(([label, value]) => {
+  rows.forEach(([label, value, keepLines]) => {
     const tr = document.createElement('tr');
     const th = document.createElement('td');
     th.style.cssText = 'color: var(--text-muted); padding: 2px 8px 2px 0; white-space: nowrap; vertical-align: top;';
     th.textContent = label;
     const td = document.createElement('td');
     td.style.cssText = 'padding: 2px 0; word-break: break-word;';
+    // WHY textContent only: the text comes from a file of the dictionary and must never be read as HTML
     td.textContent = value === null || value === undefined || value === '' ? '—' : String(value);
+    if (keepLines) td.style.whiteSpace = 'pre-wrap';
     tr.appendChild(th);
     tr.appendChild(td);
     table.appendChild(tr);
@@ -141,44 +177,6 @@ async function renderSlotInfo(container, slot) {
       tr.appendChild(td);
       table.appendChild(tr);
     });
-  }
-}
-
-function katakanaToHiragana(src) {
-  return typeof src === 'string' ? src.replace(/[\u30a1-\u30f6]/g, m => String.fromCharCode(m.charCodeAt(0) - 0x60)) : '';
-}
-function hiraganaToKatakana(src) {
-  return typeof src === 'string' ? src.replace(/[\u3041-\u3096]/g, m => String.fromCharCode(m.charCodeAt(0) + 0x60)) : '';
-}
-
-export function setKnowledgeItems(kbItems) {
-  allKnowledgeItems.length = 0;
-  allDictEntries.length = 0;
-
-  if (Array.isArray(kbItems)) {
-    allKnowledgeItems.push(...kbItems);
-    for (const item of kbItems) {
-      const title = item.title || item.name || item.label || item.prefLabel || item.term || item.text || item.id || '';
-      const code = item.code || item.id || item.key || item['@id'] || '';
-      const desc = item.description || item.comment || item.summary || item.definition || '';
-      const kana = item.name_kana || item.metadata?.name_kana || '';
-      const hira = katakanaToHiragana(kana || title);
-      const kata = hiraganaToKatakana(kana || title);
-
-      allDictEntries.push({
-        item: {
-          id: code || title,
-          title: title,
-          subtitle: desc || code,
-          code: code,
-          kana: kana,
-          hira: hira,
-          kata: kata
-        },
-        note: desc,
-        isQuick: true
-      });
-    }
   }
 }
 
@@ -276,7 +274,7 @@ function renderSettingsCollectionStatus(state) {
     inUseEl.replaceChildren(...(state?.slots || []).map((slot) => {
       const li = document.createElement('li');
       const note = slotCompatNote(slot);
-      li.textContent = `${slot.name} (${(slot.itemCount ?? 0).toLocaleString()})${note ? ` · ${note}` : ''}`;
+      li.textContent = `${slot.name} (${slotCountText(slot)})${note ? ` · ${note}` : ''}`;
       return li;
     }));
   }
@@ -372,6 +370,14 @@ export async function updateSemanticStateDisplay() {
     const slots = state?.slots || [];
     setLoadedSlotCount(slots.length, slots.filter((s) => s.compat?.state !== 'excluded').length);
     setWeightSlots(slots);
+    setNamedSlots(slots);
+    loadedDictionaryCount = slots.length;
+    // The last search is sent again when what it searches in changed
+    const signature = JSON.stringify([slots.map((s) => [s.id, s.itemCount, s.compat?.state]), state?.activeGoal?.domain_name, state?.activeGoal?.rules?.length]);
+    if (signature !== slotSignature) {
+      slotSignature = signature;
+      resendLastSearch();
+    }
 
     // "Unload All" only makes sense with two or more files; with one file the row's X is the way
     if (btnClearAllSlots) {
@@ -407,7 +413,7 @@ export async function updateSemanticStateDisplay() {
           infoSpan.style.cssText = 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--success-color, #10b981);  font-size: var(--fs-12);';
           // The title is the dictionary's domain (from its header) when known, otherwise the file name
           infoSpan.textContent = slotDomain(slot) || slot.name;
-          infoSpan.title = t('tip_slot_info', { n: idx + 1, path: slot.filePath, items: slot.itemCount.toLocaleString() });
+          infoSpan.title = t('tip_slot_info', { n: idx + 1, path: slot.filePath, items: slotCountText(slot) });
           if (!slotDomainCache.has(slot.id)) {
             loadSlotDomain(slot).then((domain) => {
               if (domain && infoSpan.isConnected) infoSpan.textContent = domain;
@@ -421,7 +427,7 @@ export async function updateSemanticStateDisplay() {
           detailLine.style.cssText = 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-muted); font-size: var(--fs-10);';
           const itemLabel = slotText('label_items', 'items');
           const fileName = (slot.filePath || '').split(/[\\/]/).pop();
-          detailLine.textContent = `${fileName} · ${slot.itemCount.toLocaleString()} ${itemLabel}`;
+          detailLine.textContent = `${fileName} · ${slotCountText(slot)} ${itemLabel}`;
           const compatNote = slotCompatNote(slot);
           if (compatNote) {
             detailLine.textContent += ` · ${compatNote}`;
@@ -495,7 +501,7 @@ export async function updateSemanticStateDisplay() {
           minLabel.textContent = slotText('kb_slot_min', 'Min %');
           const minInput = document.createElement('input');
           minInput.type = 'number';
-          minInput.min = '50';
+          minInput.min = '1';
           minInput.max = '99';
           minInput.placeholder = slotText('kb_slot_global', 'all');
           minInput.value = typeof current.minScore === 'number' ? String(Math.round(current.minScore * 100)) : '';
@@ -503,7 +509,7 @@ export async function updateSemanticStateDisplay() {
           minInput.addEventListener('change', () => {
             const raw = minInput.value.trim();
             const pct = Number(raw);
-            if (raw === '' || !Number.isFinite(pct) || pct < 50 || pct > 99) {
+            if (raw === '' || !Number.isFinite(pct) || pct < 1 || pct > 99) {
               setSlotFilter(slot, { minScore: null });
               minInput.value = '';
             } else {
@@ -660,40 +666,63 @@ function widenForDictionaryLoad() {
   void widenSidebarForDictionary();
 }
 
+/** One message for all refused files. WHY one: a dialog per file would have to be closed one by one */
+function refusedText(refused) {
+  return refused.map((r) => t(r.errorCode, r.errorParams || {})).join('\n\n');
+}
+
+/** Shows the outcome of one add call; true when it added something */
+async function reportAddResult(res) {
+  if (res?.success) {
+    await updateSemanticStateDisplay();
+    foldSidebarForDictionaries();
+    widenForDictionaryLoad();
+    // A file that was left out the moment it was added: say so now, with the reason
+    const added = Array.isArray(res.slots) ? res.slots[res.slots.length - 1] : null;
+    const addedNote = added && (added.compat?.state === 'excluded' || added.compat?.state === 'unreadable') ? slotCompatNote(added) : '';
+    if (addedNote) showToast(`${added.name}: ${addedNote}`, 'warning');
+    // The file type, shown on every add so the owner knows what kind of file it is
+    if (res.copyFailure) showToast(t(res.copyFailure.errorCode, res.copyFailure.errorParams), 'warning');
+    // The rest of the selection was added: name every refused file, with the message it has when it is the only one
+    if (res.refused?.length) alert(refusedText(res.refused));
+    if (added) showToast(`${added.name}: ${t(added.textOnly ? 'slot_type_text_only' : 'slot_type_vector', { n: (added.itemCount ?? 0).toLocaleString() })}`, 'info');
+    refreshLinter();
+    return true;
+  }
+  if (res?.requiresPassword || res?.canceled) {
+    // WHY here: the retry with a password knows only its own file, and a cancel shows nothing
+    if (res.copyFailure) showToast(t(res.copyFailure.errorCode, res.copyFailure.errorParams), 'warning');
+    if (res.refused?.length) alert(refusedText(res.refused));
+  } else if (res) {
+    const errorMsg = res.refused?.length ? refusedText(res.refused) : res.errorCode ? t(res.errorCode, res.errorParams || {}) : (res.error || t('error_slot_add', { message: t('ep_unknown') }));
+    alert(errorMsg);
+  }
+  return false;
+}
+
 export async function addKnowledgeSlot(customPath, importMode) {
   if (window.engineAPI && window.engineAPI.addKnowledgeSlot) {
     try {
-      let res = await window.engineAPI.addKnowledgeSlot(customPath, undefined, importMode);
-      if (res && res.requiresPassword) {
-        const pwd = await promptForPassword(res.filePath);
-        if (pwd) {
-          res = await window.engineAPI.addKnowledgeSlot(res.filePath, pwd, res.importMode ?? importMode);
-        } else {
-          return null;
+      const res = await window.engineAPI.addKnowledgeSlot(customPath, undefined, importMode);
+      // The last reply that added something: it describes the state the caller reports
+      let done = (await reportAddResult(res)) ? res : null;
+      // A canceled reply, returned when nothing was added so that a drop of several files stops asking
+      let canceled = res?.canceled ? res : null;
+      let mode = res?.importMode ?? importMode;
+      // WHY one after the other: each prompt names its file and takes its own password
+      for (const file of res?.locked ?? []) {
+        const pwd = await promptForPassword(file.filePath);
+        if (!pwd) continue;
+        const retry = await window.engineAPI.addKnowledgeSlot(file.filePath, pwd, file.importMode ?? mode);
+        mode = retry?.importMode ?? mode;
+        if (await reportAddResult(retry)) done = retry;
+        else if (retry?.canceled) {
+          canceled = retry;
+          // WHY stop: no importMode means "copy or link" was canceled, which ends the whole import
+          if (!retry.importMode) break;
         }
       }
-      if (res && res.success) {
-        if (res.data) setKnowledgeItems(res.data);
-        await updateSemanticStateDisplay();
-        foldSidebarForDictionaries();
-        widenForDictionaryLoad();
-        // A file that was left out the moment it was added: say so now, with the reason
-        const added = Array.isArray(res.slots) ? res.slots[res.slots.length - 1] : null;
-        const addedNote = added && (added.compat?.state === 'excluded' || added.compat?.state === 'unreadable') ? slotCompatNote(added) : '';
-        if (addedNote) showToast(`${added.name}: ${addedNote}`, 'warning');
-        // The file type, shown on every add so the owner knows what kind of file it is
-        if (res.copyFailure) showToast(t(res.copyFailure.errorCode, res.copyFailure.errorParams), 'warning');
-        if (added) showToast(`${added.name}: ${t(added.textOnly ? 'slot_type_text_only' : 'slot_type_vector', { n: (added.itemCount ?? 0).toLocaleString() })}`, 'info');
-        resetVectorSearchResults();
-        refreshLinter();
-        return res;
-      } else if (res?.canceled) {
-        // Returned so that a drop of several files stops asking
-        return res;
-      } else if (res && !res.success) {
-        const errorMsg = res.errorCode ? t(res.errorCode, res.errorParams || {}) : (res.error || t('error_slot_add', { message: t('ep_unknown') }));
-        alert(errorMsg);
-      }
+      return done ?? canceled;
     } catch (err) {
       console.error("Failed to add knowledge slot:", err);
       alert(t('error_slot_add', { message: err.message }));
@@ -707,9 +736,7 @@ export async function removeKnowledgeSlot(slotId) {
     try {
       const res = await window.engineAPI.removeKnowledgeSlot(slotId);
       if (res && res.success) {
-        if (res.data) setKnowledgeItems(res.data);
         await updateSemanticStateDisplay();
-        resetVectorSearchResults();
         refreshLinter();
         return res;
       }
@@ -753,9 +780,7 @@ export async function clearAllKnowledgeSlots() {
     try {
       const res = await window.engineAPI.clearAllKnowledgeSlots();
       if (res && res.success) {
-        setKnowledgeItems([]);
         await updateSemanticStateDisplay();
-        resetVectorSearchResults();
         refreshLinter();
         return res;
       }
@@ -786,11 +811,10 @@ export async function importDictionary(customPaths) {
     try {
       const res = await window.engineAPI.importKnowledgeBase(customPaths);
       if (res && res.success) {
-        setKnowledgeItems(res.data);
         await updateSemanticStateDisplay();
         foldSidebarForDictionaries();
         widenForDictionaryLoad();
-        resetVectorSearchResults();
+        resendLastSearch();
         refreshLinter();
         return res;
       }
@@ -802,108 +826,6 @@ export async function importDictionary(customPaths) {
     }
   }
   return null;
-}
-
-export async function initQuickDictionary() {
-  try {
-    await updateSemanticStateDisplay();
-
-    if (window.engineAPI && window.engineAPI.getKnowledgeBase) {
-      const kbItems = await window.engineAPI.getKnowledgeBase();
-      if (Array.isArray(kbItems) && kbItems.length > 0) {
-        setKnowledgeItems(kbItems);
-        return;
-      }
-    }
-    
-    if (window.engineAPI && window.engineAPI.loadImeDict) {
-      const rawText = await window.engineAPI.loadImeDict();
-      if (rawText) {
-        allDictEntries.length = 0;
-        const lines = rawText.split('\n');
-        for (const line of lines) {
-          const parts = line.split('\t');
-          if (parts.length >= 2) {
-            const subtitle = parts[0].trim();
-            const title = parts[1] ? parts[1].trim() : subtitle;
-            const note = parts[3] || '';
-            const entry = {
-              item: { id: title, title: title, subtitle: subtitle, code: 'UNKNOWN' },
-              note: note,
-              isQuick: true
-            };
-            allDictEntries.push(entry);
-          }
-        }
-      }
-    }
-  } catch (err) {
-    console.error("Failed to load quick dictionary:", err);
-  }
-}
-
-/** True while the Knowledge holds at least one dictionary entry. */
-export function hasKnowledgeDictionary() {
-  return allKnowledgeItems.length > 0 || allDictEntries.length > 0;
-}
-
-export function getQuickMatches(query, limit = 5) {
-  if (!allKnowledgeItems || allKnowledgeItems.length === 0) {
-    if (allDictEntries && allDictEntries.length > 0) {
-      return allDictEntries.slice(0, limit).map(e => ({
-        id: e.item.id,
-        name: e.item.title,
-        score: 0.95,
-        ...e.item
-      }));
-    }
-    return [];
-  }
-
-  const q = (query || '').trim().toLowerCase();
-  if (!q) {
-    return allKnowledgeItems.slice(0, limit).map(item => ({ ...item, score: 1.0 }));
-  }
-
-  const matches = [];
-
-  for (const item of allKnowledgeItems) {
-    let combinedText = '';
-    for (const v of Object.values(item)) {
-      if (typeof v === 'string' || typeof v === 'number') {
-        combinedText += ` ${v}`;
-      } else if (typeof v === 'object' && v !== null) {
-        for (const subV of Object.values(v)) {
-          if (typeof subV === 'string' || typeof subV === 'number') {
-            combinedText += ` ${subV}`;
-          }
-        }
-      }
-    }
-    combinedText = combinedText.toLowerCase();
-
-    if (combinedText.includes(q)) {
-      let score = 0.90;
-      const title = (item.name || item.title || item.label || '').toLowerCase();
-      const code = (item.id || item.code || '').toLowerCase();
-      if (title && title === q) {
-        score = 1.0;
-      } else if (title && title.startsWith(q)) {
-        score = 0.98;
-      } else if (code && code.startsWith(q)) {
-        score = 0.95;
-      }
-      matches.push({ ...item, score });
-    }
-  }
-
-  matches.sort((a, b) => b.score - a.score);
-
-  if (matches.length > 0) {
-    return matches.slice(0, limit);
-  }
-
-  return [];
 }
 
 // The selected embedding model changed what can be compared: draw the dictionary list again

@@ -35,7 +35,7 @@ export function registerMonacoSuggestAction(editor, monacoRef) {
       }
 
       if (text.length > 0) {
-        triggerMonacoVectorSearch(text, selection, ed, monacoRef);
+        void triggerMonacoVectorSearch(text, selection, ed, monacoRef);
       }
     }
   });

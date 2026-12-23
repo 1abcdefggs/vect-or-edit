@@ -18,7 +18,7 @@ export interface EditorPreferences {
 
 export interface SidebarPreferences {
   embeddingSource: 'local' | 'gemini' | 'claude' | 'openai';
-  minSimilarityScore: number;
+  minSimilarityScore: number | null;
   maxSuggestionsLimit: number;
   searchTrigger: 'selection' | 'contextmenu' | 'manual';
   linterEnabled: boolean;

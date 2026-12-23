@@ -22,6 +22,8 @@ let cursorSize = DEFAULT_CURSOR_SIZE;
 let tip: HTMLDivElement | null = null;
 let activeTarget: HTMLElement | null = null;
 let activeText = '';
+// Set by a mouse press: no box again until the pointer reaches another target
+let muted = false;
 let restoreTitle: (() => void) | null = null;
 let pointer: { x: number; y: number } | null = null;
 let placeFrame = 0;
@@ -102,6 +104,7 @@ function hide(): void {
   releaseTitle();
   activeTarget = null;
   activeText = '';
+  muted = false;
   if (tip) tip.style.display = 'none';
 }
 
@@ -216,6 +219,14 @@ export function initInstantTooltips(): void {
       releaseTitle();
       activeTarget = target;
       activeText = adoptTitle(target);
+      muted = false;
+    } else if (muted) {
+      // WHY moved away again: the click may have given the control a new title, which would show as a native tooltip
+      if (target.hasAttribute('title')) {
+        releaseTitle();
+        activeText = adoptTitle(target);
+      }
+      return;
     } else if (target.dataset.instantTooltip) {
       // Read again on each move so text updated during hover is shown.
       activeText = target.dataset.instantTooltip;
@@ -248,6 +259,17 @@ export function initInstantTooltips(): void {
       });
     }
   }, { passive: true });
+
+  // WHY: a click often moves or replaces its control, and the box would stay until the next mouse move. The title
+  // stays moved away while the pointer is on the control, so neither tooltip comes back over it
+  document.addEventListener('mousedown', () => {
+    muted = true;
+    if (tip) tip.style.display = 'none';
+  }, true);
+  // WHY watched: a control can be removed without any mouse event (a menu closed from the keyboard, a redrawn list)
+  new MutationObserver(() => {
+    if (activeTarget && !activeTarget.isConnected) hide();
+  }).observe(document.body, { childList: true, subtree: true });
 
   document.documentElement.addEventListener('mouseleave', hide);
   window.addEventListener('blur', hide);

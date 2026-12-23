@@ -21,32 +21,37 @@ import { initRustEngine, getEngine, getVault, isRustBinaryLoaded } from './engin
 import {
   knowledgeSlots,
   slotsForRenderer,
-  slotItemsCache,
   getActiveProfile,
-  isRustEngineReady,
-  isRustEngineLoadFailed,
+  isKnowledgeReady,
+  isKnowledgeLoadFailed,
   getSlotUseCounts,
-  getRustEngineItemCount,
+  getKnowledgeCount,
   loadProfileFile,
   detectFileKind,
   resolveProfilePathForKb,
-  readStrippedKnowledgeItems,
+  checkPackage,
+  dropCheckedPackages,
+  applyEmbeddingModel,
+  reloadAfterRestart,
   normalizeKbPayload,
   loadKnowledgeJson,
   readSlotInfoHeader,
   getSlotVectorProfileId,
   reloadCombinedKnowledgeIndex,
-  getQueryTruncateTo,
   setActiveEmbeddingModel,
   setActiveProfile,
   resetActiveProfile,
   clearKnowledgeSlots,
   removeCombinedKbTempFile
 } from './engine/knowledgeManager';
-import { askImportMode, checkKnowledgeItems, isImportMode, placeImportedFile, placeImportedFiles, type ImportFile, type ImportMode } from './engine/dictionaryImport';
+import { isPackagePath, packageDirOf, readV4Info, V4PackageError } from './engine/v4Package';
+import { askImportMode, checkKnowledgeItems, isImportMode, lockedFields, placeImportedFile, placeImportedFiles, type ImportFile, type ImportMode } from './engine/dictionaryImport';
 import { saveUserNote, restoreUserNotesSlot } from './engine/userNotes';
-import { handleSearchVector, handleValidateDocument } from './ipcHandlers';
-import { truncateAndNormalize } from '../shared/embeddingSpace';
+import { handleValidateDocument } from './ipcHandlers';
+import { searchHost } from './search/searchHost';
+import { checkSearchRequest, guidelineAlerts } from './engine/searchRequest';
+import { restoreDictionaryList, saveDictionaryList } from './engine/dictionaryList';
+import { checkUserNote } from '../shared/userNote';
 import { addUserFonts, listUserFonts, readUserFont, removeUserFont } from './userFonts';
 import { cancelSend } from './ai/sendCancel';
 import { fetchClaudeSemanticSuggest, fetchGeminiSemanticSuggest, fetchOpenAISemanticSuggest, fetchLLMEmbedding, listGeminiModels, listOpenAIModels, listClaudeModels, isApiKeyProvider, saveApiKey, hasStoredApiKey, clearApiKey } from './ai/aiServices';
@@ -65,16 +70,14 @@ import {
 import { getCursorBaseSize } from './cursorSize';
 import { installEgressPolicy } from './net/egressPolicy';
 
-let currentKbPath: string = ""; // Default empty
-
 /** Sends engine:status to the main window when it is alive. The only place that builds this payload. */
 function sendEngineStatus(fields: { count: number; fileName: string; profileName: string | null; kbReady?: boolean }): void {
   const win = getMainWindow();
   if (!win || win.isDestroyed()) return;
   win.webContents.send('engine:status', {
     binReady: isRustBinaryLoaded(),
-    kbReady: fields.kbReady ?? isRustEngineReady(),
-    kbFailed: isRustEngineLoadFailed(),
+    kbReady: fields.kbReady ?? isKnowledgeReady(),
+    kbFailed: isKnowledgeLoadFailed(),
     kbSlotsUsed: getSlotUseCounts().used,
     kbSlotsOut: getSlotUseCounts().out,
     count: fields.count,
@@ -125,6 +128,17 @@ if (!gotTheLock) {
     await initRustEngine();
     await removeCombinedKbTempFile();
     await restoreUserNotesSlot();
+    await restoreDictionaryList();
+    const sendKnowledgeStatus = () => sendEngineStatus({
+      count: getKnowledgeCount(),
+      fileName: knowledgeSlots.map(s => s.name).join(', ') || 'No Knowledge Base',
+      profileName: getActiveProfile()?.domain_name || null
+    });
+    searchHost.onRestart(() => void reloadAfterRestart().then(sendKnowledgeStatus));
+    searchHost.onFailed(sendKnowledgeStatus);
+    app.on('will-quit', () => searchHost.stop());
+    // WHY not awaited: a large dictionary takes seconds, and the window must not wait for it
+    if (knowledgeSlots.length > 0) void reloadCombinedKnowledgeIndex().then(sendKnowledgeStatus);
     installPermissionPolicy();
 
     handleTrusted('app:getVersion', () => app.getVersion());
@@ -304,54 +318,22 @@ if (!gotTheLock) {
     );
 
     // --- Engine IPC ---
-    handleTrusted('engine:searchVector', async (_event, vector: number[], limit = 5) => {
-      if (!isRustEngineReady()) {
-        // Name the cause when a file was left out for its model: which model made it and which one is selected
-        const cause = knowledgeSlots.map((s: any) => s.compat).find((c: any) => c?.state === 'excluded' && c.reason === 'space-mismatch');
-        return { success: false, error: cause ? `Knowledge base not ready: a file was made with ${cause.kbModel ?? 'another model'}, the selected model is ${cause.modelId ?? 'unknown'}` : 'Knowledge base not ready' };
+    handleTrusted('engine:search', async (_event, input: unknown) => {
+      try {
+        const request = checkSearchRequest(input);
+        const answer = await searchHost.request('search', { request });
+        return { success: true, ...answer, alerts: guidelineAlerts(getActiveProfile(), request.text) };
+      } catch (err: any) {
+        return { success: false, error: err?.message || String(err) };
       }
-      // The index holds shorter vectors than the model makes (same space): cut the query the same way
-      const cutTo = getQueryTruncateTo();
-      const query = cutTo && vector.length > cutTo ? truncateAndNormalize(vector, cutTo) : vector;
-      return handleSearchVector({ vector: query, topK: limit });
     });
 
-    // The renderer announces the selected embedding model; the index is rebuilt when the choice changes what can be compared
+    // The renderer announces the selected embedding model: it is loaded into the search process, and the vectors follow it
     handleTrusted('engine:setEmbeddingModel', async (_event, modelId: string, allowTruncation?: boolean) => {
       if (typeof modelId !== 'string' || !modelId) return { success: false };
-      if (setActiveEmbeddingModel(modelId, allowTruncation !== false) && knowledgeSlots.length > 0) await reloadCombinedKnowledgeIndex();
-      return { success: true, slots: slotsForRenderer() };
-    });
-
-    handleTrusted('semantics:query', async (_event, queryText: string, contextText?: string) => {
-      try {
-        const activeProf = getActiveProfile();
-        const rules = activeProf?.rules || [];
-        const alerts: any[] = [];
-        if (Array.isArray(rules)) {
-          for (const r of rules) {
-            if (r.pattern && typeof r.pattern === 'string' && queryText.includes(r.pattern)) {
-              alerts.push({
-                severity: r.severity || 'Warning',
-                message: r.message || `Matched rule pattern: ${r.pattern}`
-              });
-            }
-          }
-        }
-        const matches: any[] = [];
-        const stripped: any[] = [];
-        for (const items of slotItemsCache.values()) stripped.push(...items);
-        for (const item of stripped) {
-          const name = item.name || item.id || '';
-          if (name && typeof name === 'string' && name.toLowerCase().includes(queryText.toLowerCase())) {
-            matches.push(item);
-            if (matches.length >= 10) break;
-          }
-        }
-        return { success: true, data: { alerts, matches } };
-      } catch (err: any) {
-        return { success: false, error: err.message };
-      }
+      setActiveEmbeddingModel(modelId, allowTruncation !== false);
+      const result = await applyEmbeddingModel();
+      return { success: true, slots: slotsForRenderer(), ...result };
     });
 
 
@@ -366,6 +348,9 @@ if (!gotTheLock) {
         return { success: true, encrypted: true, itemCount: slot.itemCount };
       }
       try {
+        if (isPackagePath(slot.filePath)) {
+          return { success: true, encrypted: false, itemCount: slot.itemCount, ...(await readV4Info(slot.filePath)) };
+        }
         const raw = await fsPromises.readFile(slot.filePath);
         const vault = getVault();
         const payload = isVenc && vault
@@ -378,6 +363,7 @@ if (!gotTheLock) {
           header: readSlotInfoHeader(payload, getSlotVectorProfileId(slot.id)),
         };
       } catch (err: any) {
+        if (err instanceof V4PackageError) return { success: false, errorCode: err.errorCode, errorParams: err.errorParams, error: err.message };
         return { success: false, error: err?.message || 'Could not read the file' };
       }
     });
@@ -386,7 +372,7 @@ if (!gotTheLock) {
       return {
         activeGoal: getActiveProfile(),
         slots: slotsForRenderer(),
-        totalItems: getRustEngineItemCount()
+        totalItems: getKnowledgeCount()
       };
     });
 
@@ -411,7 +397,7 @@ if (!gotTheLock) {
         setActiveProfile(loaded);
 
         sendEngineStatus({
-          count: getRustEngineItemCount(),
+          count: getKnowledgeCount(),
           fileName: knowledgeSlots.map(s => s.name).join(', ') || 'No Knowledge Base',
           profileName: getActiveProfile()?.domain_name || getActiveProfile()?.profile_id || null
         });
@@ -482,10 +468,19 @@ if (!gotTheLock) {
           }
         };
 
-        for (const fp of filePathsToProcess) {
+        // WHY collected, not returned at once: one refused file must not keep the other chosen files out
+        const refused: { errorCode: string; errorParams: Record<string, string>; error: string }[] = [];
+        // Source folder by the folder a package was copied to: it is not parsed twice
+        const copiedFrom = new Map<string, string>();
+        // WHY collected too: an encrypted file without a password must not end the walk over the files after it
+        const locked: string[] = [];
+
+        for (const chosen of filePathsToProcess) {
+          // A package is chosen by its manifest.json; the slot and the copy are the whole folder
+          const fp = packageDirOf(chosen);
           if (!getActiveProfile() && (await detectFileKind(fp)) === 'profile') {
             const placed = await place(fp, 'profile');
-            if (placed === 'cancel') return { success: false, canceled: true };
+            if (placed === 'cancel') return { success: false, canceled: true, refused };
             if (!placed) continue;
             const profile = await loadProfileFile(placed);
             setActiveProfile(profile);
@@ -498,38 +493,64 @@ if (!gotTheLock) {
 
           let resolvedPassword = vencPassword;
           if (isVenc && !resolvedPassword) {
-            return { success: false, requiresPassword: true, filePath: fp, importMode, error: 'Password required for encrypted file' };
+            locked.push(fp);
+            continue;
           }
 
           let count = 0;
-          let arr: any[] = [];
-          let skippedNoVector = 0;
           let textOnly = false;
-          try {
-            let normalized: { items: any[]; skipped: number; textOnly: boolean } | null = null;
-            if (isVenc && _vault && resolvedPassword) {
-              console.log(`[App] Decrypting ${fp} with password length: ${resolvedPassword.length}`);
-              const rawBuf = await fsPromises.readFile(fp);
-              normalized = normalizeKbPayload(await _vault.decryptKnowledgeBase(rawBuf, resolvedPassword));
-            } else if (!isVenc) {
-              normalized = (await loadKnowledgeJson(fp)).normalized;
+          if (isPackagePath(fp)) {
+            try {
+              ({ count } = await checkPackage(fp));
+            } catch (e: any) {
+              if (e instanceof V4PackageError) {
+                refused.push({ errorCode: e.errorCode, errorParams: e.errorParams, error: e.message });
+                continue;
+              }
+              refused.push({ errorCode: 'error_slot_add', errorParams: { message: e?.message || String(e) }, error: e?.message || String(e) });
+              continue;
             }
-            if (normalized) {
-              arr = normalized.items;
-              skippedNoVector = normalized.skipped;
-              textOnly = normalized.textOnly;
+            const problem = count ? null : checkKnowledgeItems(base, [], 0, false);
+            if (problem) {
+              refused.push(problem);
+              continue;
             }
-          } catch (e) {
-            arr = [];
+          } else {
+            let arr: any[] = [];
+            let skippedNoVector = 0;
+            try {
+              let normalized: { items: any[]; skipped: number; textOnly: boolean } | null = null;
+              if (isVenc && _vault && resolvedPassword) {
+                console.log(`[App] Decrypting ${fp} with password length: ${resolvedPassword.length}`);
+                const rawBuf = await fsPromises.readFile(fp);
+                normalized = normalizeKbPayload(await _vault.decryptKnowledgeBase(rawBuf, resolvedPassword));
+              } else if (!isVenc) {
+                normalized = (await loadKnowledgeJson(fp)).normalized;
+              }
+              if (normalized) {
+                arr = normalized.items;
+                skippedNoVector = normalized.skipped;
+                textOnly = normalized.textOnly;
+              }
+            } catch (e) {
+              arr = [];
+            }
+
+            const problem = checkKnowledgeItems(base, arr, skippedNoVector, textOnly);
+            if (problem) {
+              refused.push(problem);
+              continue;
+            }
+            count = arr.length;
           }
 
-          const problem = checkKnowledgeItems(base, arr, skippedNoVector, textOnly);
-          if (problem) return { success: false, ...problem };
-          count = arr.length;
-
           const placed = await place(fp, 'knowledge');
-          if (placed === 'cancel') return { success: false, canceled: true };
+          if (placed === 'cancel') return { success: false, canceled: true, refused };
           if (!placed) continue;
+          copiedFrom.set(placed, fp);
+          // WHY removed first: a row that could not be read (missing, or waiting for its password) is replaced
+          const stale = knowledgeSlots.findIndex((s) => s.filePath === placed && s.compat?.state === 'unreadable');
+          if (stale !== -1) knowledgeSlots.splice(stale, 1);
 
           knowledgeSlots.push({
             id: slotId,
@@ -542,11 +563,16 @@ if (!gotTheLock) {
         }
 
         const copyFailure = copyError ? { errorCode: 'error_slot_add', errorParams: { message: copyError }, error: copyError } : null;
+        // WHY before the failure replies: the other results travel along, and the passwords are still asked
+        if (added === 0 && locked.length > 0) return { success: false, ...lockedFields(locked, importMode), error: 'Password required for encrypted file', copyFailure, refused };
+        if (added === 0 && refused.length > 0) return { success: false, ...refused[0], refused: copyFailure ? [...refused, copyFailure] : refused };
         if (added === 0 && leftOut > 0) {
-          return copyFailure ? { success: false, ...copyFailure } : { success: false, canceled: true };
+          // WHY importMode here: it tells a canceled file apart from a canceled "copy or link" question, which ends the import
+          return copyFailure ? { success: false, ...copyFailure } : { success: false, canceled: true, importMode };
         }
 
-        const totalCount = await reloadCombinedKnowledgeIndex();
+        await saveDictionaryList();
+        const totalCount = await reloadCombinedKnowledgeIndex(copiedFrom);
 
         sendEngineStatus({
           count: totalCount,
@@ -554,20 +580,26 @@ if (!gotTheLock) {
           profileName: getActiveProfile()?.domain_name || null
         });
 
-        const allStripped: any[] = [];
-        for (const items of slotItemsCache.values()) allStripped.push(...items);
-
-        return { success: true, slots: slotsForRenderer(), totalCount, data: allStripped, activeGoal: getActiveProfile(), importMode, copyFailure };
+        return { success: true, slots: slotsForRenderer(), totalCount, activeGoal: getActiveProfile(), importMode, copyFailure, refused, ...lockedFields(locked, importMode) };
       } catch (err: any) {
         console.error('[App] Failed to add knowledge slot:', err);
         return { success: false, error: err.message };
+      } finally {
+        dropCheckedPackages();
       }
     });
 
-    // One note from a selection in the editor: the renderer sends the text and its vector, the main process stores it in the user notes slot
-    handleTrusted('engine:addUserNote', async (_event, note: { name: string; definition: string; vector: number[]; modelId?: string }) => {
+    // One note from a selection in the editor: the search process makes its vector, the main process stores it in the user notes slot
+    handleTrusted('engine:addUserNote', async (_event, note: { name: string; definition: string }) => {
       try {
-        const saved = await saveUserNote(note);
+        const checked = checkUserNote({ name: note?.name, definition: note?.definition });
+        // WHY this one passes: there is no vector yet
+        if (!checked.ok && checked.errorCode !== 'error_user_note_no_vector') return { success: false, errorCode: checked.errorCode };
+        const name = note.name.trim();
+        const definition = note.definition.trim();
+        const embedded = await searchHost.request('embed', { text: `${name}: ${definition}` }).catch(() => null);
+        if (!embedded) return { success: false, errorCode: 'error_user_note_embed' };
+        const saved = await saveUserNote({ name, definition, vector: embedded.vector, modelId: embedded.modelId });
         if (!saved.ok) return { success: false, errorCode: saved.errorCode };
         const totalCount = await reloadCombinedKnowledgeIndex();
         sendEngineStatus({
@@ -575,9 +607,7 @@ if (!gotTheLock) {
           fileName: knowledgeSlots.map(s => s.name).join(', '),
           profileName: getActiveProfile()?.domain_name || null
         });
-        const allStripped: any[] = [];
-        for (const items of slotItemsCache.values()) allStripped.push(...items);
-        return { success: true, slots: slotsForRenderer(), totalCount, data: allStripped, noteCount: saved.count };
+        return { success: true, slots: slotsForRenderer(), totalCount, noteCount: saved.count };
       } catch (err: any) {
         console.error('[App] Failed to save user note:', err);
         return { success: false, error: err.message };
@@ -588,31 +618,30 @@ if (!gotTheLock) {
       const idx = knowledgeSlots.findIndex(s => s.id === slotId);
       if (idx !== -1) {
         const removed = knowledgeSlots.splice(idx, 1)[0];
-        slotItemsCache.delete(slotId);
         console.log(`[App] Removed knowledge slot: ${removed.name}`);
+        await saveDictionaryList();
         const totalCount = await reloadCombinedKnowledgeIndex();
-        const allStripped: any[] = [];
-        for (const items of slotItemsCache.values()) allStripped.push(...items);
-        return { success: true, slots: slotsForRenderer(), totalCount, data: allStripped };
+        return { success: true, slots: slotsForRenderer(), totalCount };
       }
       return { success: false, error: 'Slot not found' };
     });
 
     handleTrusted('engine:clearAllKnowledgeSlots', async () => {
       clearKnowledgeSlots();
+      await saveDictionaryList();
       const totalCount = await reloadCombinedKnowledgeIndex();
       sendEngineStatus({
         count: totalCount,
         fileName: 'No Knowledge Base',
         profileName: getActiveProfile()?.domain_name || null
       });
-      return { success: true, slots: [], totalCount: 0, data: [] };
+      return { success: true, slots: [], totalCount: 0 };
     });
 
     handleTrusted('engine:resetGoalProfile', () => {
       resetActiveProfile();
       sendEngineStatus({
-        count: getRustEngineItemCount(),
+        count: getKnowledgeCount(),
         fileName: knowledgeSlots.map(s => s.name).join(', ') || 'No Knowledge Base',
         profileName: null
       });
@@ -620,23 +649,10 @@ if (!gotTheLock) {
     });
 
     handleTrusted('engine:getActiveDictName', () => {
-      if (knowledgeSlots.length === 0) return path.basename(currentKbPath);
       return knowledgeSlots.map(s => s.name).join(', ');
     });
 
     handleTrusted('engine:getActiveProfile', () => getActiveProfile());
-
-    handleTrusted('engine:getKnowledgeBase', async () => {
-      const allStripped: any[] = [];
-      for (const items of slotItemsCache.values()) allStripped.push(...items);
-      if (allStripped.length > 0) return allStripped;
-      try {
-        return await readStrippedKnowledgeItems(currentKbPath);
-      } catch (err: any) {
-        console.error("Failed to load knowledge base for dictionary:", err);
-        return [];
-      }
-    });
 
     handleTrusted('engine:importKnowledgeBase', async (_event, customPaths?: string[]) => {
       const mainWindow = getMainWindow();
@@ -670,14 +686,26 @@ if (!gotTheLock) {
 
         // Every file is checked before anything is asked or copied
         const files: ImportFile[] = [];
-        for (const source of filePaths) {
+        const copiedFrom = new Map<string, string>();
+        for (const chosen of filePaths) {
+          const source = packageDirOf(chosen);
           const kind = await detectFileKind(source);
           if (kind === 'knowledge') {
-            let normalized = { items: [] as any[], skipped: 0, textOnly: false };
+            let normalized: { items: any[]; skipped: number; textOnly: boolean } = { items: [], skipped: 0, textOnly: false };
+            let problem = null;
             try {
-              normalized = (await loadKnowledgeJson(source)).normalized;
-            } catch (e) { }
-            const problem = checkKnowledgeItems(path.basename(source), normalized.items, normalized.skipped, normalized.textOnly);
+              if (isPackagePath(source)) {
+                const { count } = await checkPackage(source);
+                if (!count) problem = checkKnowledgeItems(path.basename(source), [], 0, false);
+              } else {
+                normalized = (await loadKnowledgeJson(source)).normalized;
+                problem = checkKnowledgeItems(path.basename(source), normalized.items, normalized.skipped, normalized.textOnly);
+              }
+            } catch (e: any) {
+              if (e instanceof V4PackageError) return { success: false, errorCode: e.errorCode, errorParams: e.errorParams, error: e.message };
+              if (isPackagePath(source)) return { success: false, error: e?.message || String(e) };
+              problem = checkKnowledgeItems(path.basename(source), [], 0, false);
+            }
             if (problem) return { success: false, ...problem };
           }
           files.push({ source, kind });
@@ -694,6 +722,7 @@ if (!gotTheLock) {
         if (!placedFiles) return { success: false, canceled: true };
 
         clearKnowledgeSlots();
+        for (const { source, target } of placedFiles) copiedFrom.set(target, source);
 
         for (const { source, target: fp, kind } of placedFiles) {
           if (kind === 'profile') {
@@ -706,14 +735,18 @@ if (!gotTheLock) {
           let count = 0;
           let textOnly = false;
           try {
-            const { normalized } = await loadKnowledgeJson(fp);
-            count = normalized.items.length;
-            textOnly = normalized.textOnly;
+            // A package gets its count when it is loaded
+            if (!isPackagePath(fp)) {
+              const { normalized } = await loadKnowledgeJson(fp);
+              count = normalized.items.length;
+              textOnly = normalized.textOnly;
+            }
           } catch (e) { }
 
           knowledgeSlots.push({ id: slotId, name: base, filePath: fp, itemCount: count, textOnly });
 
-          if (!getActiveProfile()) {
+          // A package folder has no companion guideline by name
+          if (!getActiveProfile() && !isPackagePath(fp)) {
             // After a copy the guideline may still lie next to the original only
             const guidelineDirs = workspace ? [guidelinesDir(workspace)] : [];
             const companionProf = resolveProfilePathForKb(fp, guidelineDirs, source) ?? resolveProfilePathForKb(source);
@@ -724,9 +757,8 @@ if (!gotTheLock) {
           }
         }
 
-        const totalCount = await reloadCombinedKnowledgeIndex();
-        const allStripped: any[] = [];
-        for (const items of slotItemsCache.values()) allStripped.push(...items);
+        await saveDictionaryList();
+        const totalCount = await reloadCombinedKnowledgeIndex(copiedFrom);
 
         sendEngineStatus({
           count: totalCount,
@@ -739,25 +771,13 @@ if (!gotTheLock) {
           fileName: knowledgeSlots.map(s => s.name).join(', '),
           profileName: getActiveProfile()?.domain_name || null,
           count: totalCount,
-          data: allStripped,
           slots: slotsForRenderer()
         };
       } catch (err: any) {
         console.error('[App] Failed to import knowledge base:', err);
         return { success: false, error: err.message };
-      }
-    });
-
-    handleTrusted('app:loadImeDict', async () => {
-      try {
-        const dictPath = app.isPackaged
-          ? path.join(process.resourcesPath, 'custom-ime-dict.txt')
-          : path.join(__dirname, '../../public/custom-ime-dict.txt');
-        if (fs.existsSync(dictPath)) return await fsPromises.readFile(dictPath, 'utf-8');
-        return "";
-      } catch (err: any) {
-        console.warn("IME dict file not present:", err);
-        return "";
+      } finally {
+        dropCheckedPackages();
       }
     });
 
@@ -823,11 +843,11 @@ if (!gotTheLock) {
     handleTrusted('engine:getEngineStatus', async () => {
       return {
         binReady: isRustBinaryLoaded(),
-        kbReady: isRustEngineReady(),
-        kbFailed: isRustEngineLoadFailed(),
+        kbReady: isKnowledgeReady(),
+        kbFailed: isKnowledgeLoadFailed(),
         kbSlotsUsed: getSlotUseCounts().used,
         kbSlotsOut: getSlotUseCounts().out,
-        count: getRustEngineItemCount(),
+        count: getKnowledgeCount(),
         fileName: knowledgeSlots.map(s => s.name).join(', ') || 'No Knowledge Base',
         profileName: getActiveProfile()?.domain_name || null
       }

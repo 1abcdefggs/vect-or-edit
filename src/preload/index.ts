@@ -12,7 +12,7 @@ import type {
 } from './types';
 
 const engineAPI: EngineAPI = {
-  searchVector: (vector: number[], limit?: number) => ipcRenderer.invoke('engine:searchVector', vector, limit),
+  search: (request) => ipcRenderer.invoke('engine:search', request),
   setEmbeddingModel: (modelId: string, allowTruncation?: boolean) => ipcRenderer.invoke('engine:setEmbeddingModel', modelId, allowTruncation),
   saveFile: (content: string, defaultName?: string, forceDialog?: boolean, openElsewhere?: string[], overwriteHeld?: boolean) => ipcRenderer.invoke('app:saveFile', content, defaultName, forceDialog, openElsewhere, overwriteHeld),
   exportFile: (content: string, defaultName?: string) => ipcRenderer.invoke('app:exportFile', content, defaultName),
@@ -48,8 +48,6 @@ const engineAPI: EngineAPI = {
   loadSettings: () => ipcRenderer.invoke('app:loadSettings'),
   saveSettings: (settings: any) => ipcRenderer.invoke('app:saveSettings', settings),
   validateDocument: (text: string) => ipcRenderer.invoke('app:validateDocument', text),
-  loadImeDict: () => ipcRenderer.invoke('app:loadImeDict'),
-  getKnowledgeBase: () => ipcRenderer.invoke('engine:getKnowledgeBase'),
   getActiveDictName: () => ipcRenderer.invoke('engine:getActiveDictName'),
   getActiveProfile: () => ipcRenderer.invoke('engine:getActiveProfile'),
   getEngineStatus: () => ipcRenderer.invoke('engine:getEngineStatus'),
@@ -117,7 +115,7 @@ const engineAPI: EngineAPI = {
   setGoalProfile: (customPath?: string) => ipcRenderer.invoke('engine:setGoalProfile', customPath),
   resetGoalProfile: () => ipcRenderer.invoke('engine:resetGoalProfile'),
   addKnowledgeSlot: (customPath?: string, vencPassword?: string, importMode?: 'copy' | 'reference') => ipcRenderer.invoke('engine:addKnowledgeSlot', customPath, vencPassword, importMode),
-  addUserNote: (note: { name: string; definition: string; vector: number[]; modelId?: string }) => ipcRenderer.invoke('engine:addUserNote', note),
+  addUserNote: (note: { name: string; definition: string }) => ipcRenderer.invoke('engine:addUserNote', note),
   removeKnowledgeSlot: (slotId: string) => ipcRenderer.invoke('engine:removeKnowledgeSlot', slotId),
   clearAllKnowledgeSlots: () => ipcRenderer.invoke('engine:clearAllKnowledgeSlots'),
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
@@ -143,7 +141,6 @@ const engineAPI: EngineAPI = {
       console.warn('[Updater] installUpdate error:', e);
     }
   },
-  querySemantics: (query: string, context?: string) => ipcRenderer.invoke('semantics:query', query, context),
   getAppVersion: () => ipcRenderer.invoke('app:getVersion'),
   getStartupStatus: () => ipcRenderer.invoke('app:getStartupStatus'),
   listStoragePlaces: () => ipcRenderer.invoke('storage:listPlaces'),

@@ -1,0 +1,23 @@
+{
+  "space": "e5@384",
+  "model": {
+    "id": "intfloat/multilingual-e5-small",
+    "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78"
+  },
+  "dimensions": 384,
+  "storageDtype": "float32",
+  "metric": "cosine",
+  "modality": "text",
+  "textTemplate": {
+    "id": "nameLabelDefinition",
+    "version": "1"
+  },
+  "rows": [
+    {
+      "ref": "ex-n1",
+      "field": "combined",
+      "index": 0,
+      "textSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

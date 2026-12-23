@@ -2,13 +2,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fake as host } from './fakeSearchHost';
 
 // Every knowledge file shape the Editor reads becomes the same flat items: arrays, entities, v2 concepts and v3
 // (inline vectors, or vectors in kb_<domain>.safetensors next to the JSON).
 let userData = '';
-const engine = { loadKnowledgeBaseFromString: vi.fn(), buildIndex: vi.fn() };
 vi.mock('electron', () => ({ app: { getPath: () => userData } }));
-vi.mock('../engine/rustEngine', () => ({ getEngine: () => engine, getVault: () => null }));
+vi.mock('../engine/rustEngine', () => ({ getEngine: () => null, getVault: () => null }));
+vi.mock('../search/searchHost', async () => (await import('./fakeSearchHost')).module);
+vi.mock('../embeddingModelStore', () => ({ getModelFolderState: () => ({ path: 'models' }) }));
 
 const km = await import('../engine/knowledgeManager');
 const { readSafetensorsMatrix } = await import('../engine/kbSeparateVectors');
@@ -252,13 +254,13 @@ describe('loading knowledge files from disk', () => {
     return p;
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vect-kb-v3-'));
     userData = dir;
     warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    engine.loadKnowledgeBaseFromString.mockReset();
-    engine.buildIndex.mockReset();
     km.clearKnowledgeSlots();
+    await km.reloadCombinedKnowledgeIndex();
+    host.reset();
   });
   afterEach(() => {
     warn.mockRestore();
@@ -317,42 +319,33 @@ describe('loading knowledge files from disk', () => {
     const json = writeJson('kb_fruit.json', v3Separate([0, 1]));
     fs.writeFileSync(path.join(dir, 'kb_fruit.safetensors'), safetensors({ embeddings: { rows: [[1, 0], [0, 1]] } }));
     km.knowledgeSlots.push({ id: 's1', name: 'kb_fruit.json', filePath: json, itemCount: 2 });
-    let received = '';
-    engine.loadKnowledgeBaseFromString.mockImplementation(async (s: string) => { received = s; return 2; });
     expect(await km.reloadCombinedKnowledgeIndex()).toBe(2);
-    expect(JSON.parse(received).map((i: any) => [i.id, i.vector, i.slotId])).toEqual([['test:c1', [1, 0], 's1'], ['test:c2', [0, 1], 's1']]);
+    const [sent] = host.sent('load-items');
+    expect(sent.vectors.refs).toEqual(['test:c1', 'test:c2']);
+    expect(Array.from(sent.vectors.data)).toEqual([1, 0, 0, 1]);
     const slot = km.knowledgeSlots[0];
     expect(slot.compat).toMatchObject({ state: 'unchecked', kbModel: 'Xenova/multilingual-e5-small', kbDimension: 2 });
     expect(slot.version).toEqual({ knowledgeVersion: '1.2.0', generatorVersion: undefined });
     expect(km.getSlotVectorProfileId('s1')).toBe('e5');
-    // The text search cache never holds vectors
-    expect(km.slotItemsCache.get('s1')?.every((i: any) => !('vector' in i))).toBe(true);
+    // The items travel without their vectors
+    expect(sent.items.every((i: any) => !('vector' in i))).toBe(true);
   });
 
   it('keeps a v3 separate dictionary without its matrix out of the vector index and in the text search', async () => {
     const json = writeJson('kb_fruit.json', v3Separate());
     km.knowledgeSlots.push({ id: 's1', name: 'kb_fruit.json', filePath: json, itemCount: 2 });
-    expect(await km.reloadCombinedKnowledgeIndex()).toBe(0);
-    expect(engine.loadKnowledgeBaseFromString).not.toHaveBeenCalled();
+    expect(await km.reloadCombinedKnowledgeIndex()).toBe(2);
     expect(km.knowledgeSlots[0].compat).toMatchObject({ state: 'excluded', reason: 'no-vectors' });
     expect(km.getSlotVectorProfileId('s1')).toBeUndefined();
-    expect(km.slotItemsCache.get('s1')).toHaveLength(2);
+    expect(host.sent('load-items')[0]).toMatchObject({ vectors: null, items: { length: 2 } });
   });
 
   it('takes the space of a v3 inline file from its embedding header', async () => {
     const json = writeJson('kb_fruit.json', v3Inline());
     km.knowledgeSlots.push({ id: 's1', name: 'kb_fruit.json', filePath: json, itemCount: 2 });
-    engine.loadKnowledgeBaseFromString.mockResolvedValue(2);
     expect(await km.reloadCombinedKnowledgeIndex()).toBe(2);
     expect(km.knowledgeSlots[0].compat).toMatchObject({ kbModel: 'Xenova/multilingual-e5-small', kbDimension: 2 });
     expect(km.knowledgeSlots[0].version).toEqual({ knowledgeVersion: '1.2.0', generatorVersion: '0.3.17' });
-  });
-
-  it('readStrippedKnowledgeItems reads v3 without vectors', async () => {
-    const json = writeJson('kb_fruit.json', v3Inline());
-    const items = await km.readStrippedKnowledgeItems(json);
-    expect(items).toHaveLength(2);
-    expect(items[0]).toEqual(expectedC1);
   });
 });
 

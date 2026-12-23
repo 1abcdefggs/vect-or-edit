@@ -22,7 +22,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
     },
     sidebar: {
       embeddingSource: 'local',
-      minSimilarityScore: 70,
+      // null: automatic (the search decides); the stored value is what the user typed
+      minSimilarityScore: null,
       maxSuggestionsLimit: 5,
       searchTrigger: 'selection',
       linterEnabled: true

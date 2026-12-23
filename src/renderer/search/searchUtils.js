@@ -1,4 +1,4 @@
-// Schema-Agnostic Title & Description Resolvers (International Standard)
+// Schema-Agnostic Title & Code Resolvers (International Standard)
 export function resolveItemTitle(r) {
   let title = r.title || r.name || r.label || r.prefLabel || r.term || r.text;
   if (!title && r.metadata) title = r.metadata.title || r.metadata.name || r.metadata.label || r.metadata.prefLabel;
@@ -19,36 +19,20 @@ export function resolveItemCode(r) {
   return r.code || r.id || r.key || r['@id'] || r.metadata?.code || r.metadata?.id || '';
 }
 
-export function resolveItemDescription(r) {
-  let desc = r.description || r.comment || r.summary || r.definition;
-  if (!desc && r.metadata) desc = r.metadata.description || r.metadata.comment || r.metadata.summary || r.metadata.definition;
-  
-  if (!desc) {
-    let longestStr = '';
-    const title = resolveItemTitle(r);
-    const code = resolveItemCode(r);
-    for (const [k, v] of Object.entries(r)) {
-      if (typeof v === 'string' && v !== title && v !== code && v.length > longestStr.length) {
-        longestStr = v;
-      }
-    }
-    desc = longestStr;
-  }
-  
-  if (!desc || typeof desc !== 'string') return '';
+/** The number a search result shows, 0-1: the probability of a sense, the similarity of a similar word; else none */
+export function shownScore(r) {
+  const value = r.kind === 'sense' ? r.probability : r.kind === 'similar' ? r.score : null;
+  return typeof value === 'number' ? value : null;
+}
 
-  const code = resolveItemCode(r);
-  const title = resolveItemTitle(r);
-
-  // Schema-Agnostic Generic Prefix Trimmer
-  let trimmed = desc;
-  if (code) {
-    const codeRegex = new RegExp(`^([^:]+:\\s*)?${code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\s:\\-–—]+`, 'i');
-    trimmed = trimmed.replace(codeRegex, '').trim();
-  }
-  if (title && trimmed.toLowerCase().startsWith(title.toLowerCase())) {
-    trimmed = trimmed.substring(title.length).replace(/^[\s:\\-–—]+/, '').trim();
-  }
-
-  return trimmed || desc;
+/**
+ * A 0-1 score as a percentage with the given decimals.
+ * WHY "<": a score above zero must not read as zero, which looks like an error
+ */
+export function percentText(score, digits = 0) {
+  const smallest = 10 ** -digits;
+  const percent = score * 100;
+  // Whole percents say "<1%" for everything under 1%; with decimals only what would round to zero needs it
+  const belowSmallest = score > 0 && (digits === 0 ? percent < smallest : Number(percent.toFixed(digits)) === 0);
+  return belowSmallest ? `<${smallest.toFixed(digits)}%` : `${percent.toFixed(digits)}%`;
 }

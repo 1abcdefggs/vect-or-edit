@@ -1,4 +1,4 @@
-import { initAiSetup, showAiSetupModal, markSetupEditorReady } from '../ui/ai/aiSetupController.js';
+import { initAiSetup, showAiSetupModal, markSetupEditorReady, listenForModelInstall } from '../ui/ai/aiSetupController.js';
 import { STORAGE_KEYS } from './constants';
 import { readStorage } from './storage.js';
 import { renderStartupTree } from './startupTree';
@@ -28,6 +28,7 @@ export function initStartupFlow(): void {
   void renderStartupTree();
   if (isSetupShown) return;
   isSetupShown = true;
+  listenForModelInstall();
 
   // The key keeps its historic name; it now marks the whole first-run setup as done.
   if (readStorage(STORAGE_KEYS.AI_SETUP_COMPLETED) === 'true') return;

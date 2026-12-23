@@ -49,9 +49,41 @@ const canonicalWindowsIds = {
   }
 };
 
+// The search process takes only the tokenizer of transformers.js (src/main/search/embedder.ts). WHY not the package's
+// Node build: it needs sharp, which the installer leaves out. Its ONNX imports are replaced by an empty stub
+const ONNX_STUB = '\0onnx-stub';
+const tokenizerOnly = {
+  name: 'tokenizer-only',
+  enforce: 'pre' as const,
+  resolveId(source: string) {
+    if (source === 'vect-tokenizer') return '\0vect-tokenizer';
+    // WHY no importer check: only transformers.js imports them in the main build, the app loads ONNX at run time
+    return /^onnxruntime-(node|web|common)$/.test(source) ? ONNX_STUB : null;
+  },
+  load(id: string) {
+    if (id === ONNX_STUB) {
+      return 'export class Tensor { constructor(type, data, dims) { this.type = type; this.data = data; this.dims = dims; } }\n' +
+        'export const InferenceSession = {};\nexport const env = { wasm: {} };\nexport default { Tensor, InferenceSession, env };';
+    }
+    if (id === '\0vect-tokenizer') {
+      const src = normalizePath(resolve(__dirname, 'node_modules/@huggingface/transformers/src'));
+      return `export { AutoTokenizer } from '${src}/tokenizers.js';\nexport { env } from '${src}/env.js';`;
+    }
+    return null;
+  }
+};
+
 export default defineConfig(({ mode }) => ({
   main: {
-    plugins: [externalizeDepsPlugin(), canonicalWindowsIds],
+    plugins: [tokenizerOnly, externalizeDepsPlugin(), canonicalWindowsIds],
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve(__dirname, 'src/main/index.ts'),
+          searchProcess: resolve(__dirname, 'src/main/search/searchProcess.ts')
+        }
+      }
+    },
     define: {
       // core/vault/index.js reads it; a packaged app has no .env. Read from .env or the build environment
       'process.env.VECTOR_SHARED_APP_SECRET': JSON.stringify(loadEnv(mode, __dirname, 'VECTOR_SHARED_APP_SECRET').VECTOR_SHARED_APP_SECRET ?? '')

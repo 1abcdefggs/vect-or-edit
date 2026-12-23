@@ -13,6 +13,7 @@ import { EDITOR_DEFAULTS } from '../../editor/options/editorDefaults.js';
 import { importDictionary, countDictionariesForModel } from '../../search/dictionary.js';
 import { applyEditorCanvasTone, exportWorkspaceBundle, importWorkspaceBundle, hasUnsavedTabs, refreshLinter, updateAutoSaveUI } from '../../editor/editorManager.js';
 import { syncSettingsToBackend } from './settingsState.js';
+import { migrateStoredMinScore } from '../../search/minScoreSetting.js';
 import { setSettingRowLocked } from './settingsLocks.js';
 import { showToast } from '../notifications/toastManager.js';
 import { notifyEmbeddingModelsChanged, isLocalAiLoading, isLocalAiReadyState } from '../../search/searchLocalAi.js';
@@ -927,6 +928,7 @@ export function initSettings(updateEditorCb) {
   }
 
   // Restore the score and limit on both the sidebar and the modal
+  if (migrateStoredMinScore()) syncSettingsToBackend();
   const savedMinScore = readStorage(STORAGE_KEYS.MIN_SCORE_PCT);
   const savedLimit = readStorage(STORAGE_KEYS.SEARCH_LIMIT);
   [numMinScore, modalMinScoreInput].forEach(el => { if (el && savedMinScore) el.value = savedMinScore; });

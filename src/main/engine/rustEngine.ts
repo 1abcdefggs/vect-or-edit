@@ -63,8 +63,9 @@ export async function initRustEngine() {
   }
 
   if (engine) {
-    if (typeof engine.search !== 'function' || typeof engine.validateSync !== 'function') {
-      console.warn('[App] WARNING: Loaded Rust engine is missing required APIs (search or validateSync). Check ABI compatibility.');
+    // WHY only the linter's: the search runs in its own process with engine-v4
+    if (typeof engine.validateSync !== 'function') {
+      console.warn('[App] WARNING: Loaded Rust engine is missing a required API (validateSync). Check ABI compatibility.');
     } else {
       console.log('[App] Engine API validation passed.');
     }

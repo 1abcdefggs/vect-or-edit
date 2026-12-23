@@ -86,6 +86,13 @@ const BUNDLED_ASSETS = [
     note: 'Modified: subsetted to the icons in scripts/icon-font/icon-names.txt, FILL and GRAD pinned to 0. Full licence text follows.',
     licenseFile: 'src/renderer/assets/fonts/LICENSE-MaterialSymbols.txt'
   },
+  {
+    name: 'Part-of-speech model for English and query matrices (resources/search/pos-en.bin, *.f16)',
+    license: 'SemCor 3.0 (Princeton University licence)',
+    source: 'Trained on SemCor 3.0; the query matrices also on the example sentences of Open English WordNet',
+    note: 'Model weights made for this project; no text of the corpus is included. Full licence text of the corpus follows.',
+    licenseFile: 'resources/search/LICENSE-SemCor.txt'
+  },
 ];
 
 parts.push('='.repeat(78), 'Bundled and runtime-loaded assets', '');

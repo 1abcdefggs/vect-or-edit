@@ -289,7 +289,8 @@
 /* Editor Options mode (ui/layout/editorOptionsMode.js): the dictionary side steps back, the options card takes the panel */
 body.sidebar-options-mode #guidelineModuleCard,
 body.sidebar-options-mode #knowledgeModuleCard,
-body.sidebar-options-mode #vectorResultsList {
+body.sidebar-options-mode #vectorResultsList,
+body.sidebar-options-mode #resultsTools {
   display: none !important;
 }
 body.sidebar-options-mode .monaco-options-card {

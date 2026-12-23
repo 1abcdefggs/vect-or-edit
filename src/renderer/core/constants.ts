@@ -17,6 +17,8 @@ export const STORAGE_KEYS = {
   TOOLTIP_GAP: 'vect_tooltip_gap',
   TOOLTIP_ENABLED: 'vect_tooltip_enabled',
   GOOGLE_SEARCH_ENABLED: 'vect_google_search_enabled',
+  // 'above' | 'right': where the right-click menu shows the dictionary candidates (switched in the menu itself)
+  CONTEXT_CANDIDATES_LAYOUT: 'vect_context_candidates_layout',
   FONT_FAMILY: 'editor_fontFamily',
   FONT_SIZE: 'editor_fontSize',
   LINE_HEIGHT: 'editor_lineHeight',
@@ -87,6 +89,8 @@ export const STORAGE_KEYS = {
   LINTER_ENABLED: 'vect_linter_enabled',
   /** Minimum similarity score (percent) and number of results for knowledge suggestions */
   MIN_SCORE_PCT: 'vect_min_score_pct',
+  /** Set once the stored old default (70) has been turned into automatic */
+  MIN_SCORE_AUTO: 'vect_min_score_auto',
   SEARCH_LIMIT: 'vect_search_limit',
   /** JSON { languages, extra, sort }: the embedding model picker's content languages and sort order */
   EMBEDDING_PICKER_PREFS: 'vect_embedding_picker_prefs',
@@ -102,8 +106,6 @@ export const STORAGE_KEYS = {
 } as const;
 
 export const TIMINGS = {
-  SEARCH_DEBOUNCE_MS: 200,
-  WORKER_TIMEOUT_MS: 2000,
   COPIED_TOOLTIP_RESET_MS: 1500,
   AUTO_SAVE_BASE_MS: 1500,
   DRAFT_PAUSE_MS: 500,
@@ -113,12 +115,12 @@ export const TIMINGS = {
 
 export const DEFAULTS = {
   // The same values the score fields and limit menus start with (settingsModal.html, suggestionSidebar.html)
-  MIN_SCORE_PCT: 70,
   SEARCH_LIMIT: 5,
   FONT_SIZE: 16,
   LINE_HEIGHT: 1.8, // a multiple of the font size (Monaco reads a value below 8 that way)
   FONT_FAMILY: "'Source Serif 4', 'Noto Serif JP', Georgia, 'Times New Roman', serif",
-  LOCAL_EMBEDDING_MODEL: 'Xenova/multilingual-e5-small',
+  // WHY MiniLM: the v4 dictionaries are made with it, and vectors of another model cannot be searched
+  LOCAL_EMBEDDING_MODEL: 'Xenova/paraphrase-multilingual-MiniLM-L12-v2',
   CLAUDE_MODEL: 'claude-opus-5-5',
   OPENAI_MODEL: 'gpt-4o-mini',
   // No automatic pill on selection (owner 2026-11-26); the suggestion is reached from the right-click menu

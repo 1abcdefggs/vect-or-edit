@@ -1,0 +1,18 @@
+{
+  "rows": [
+    {
+      "entry": "ex-n1",
+      "constituent": [
+        {
+          "position": 1,
+          "writtenForm": "太陽光"
+        },
+        {
+          "position": 2,
+          "writtenForm": "発電",
+          "head": true
+        }
+      ]
+    }
+  ]
+}

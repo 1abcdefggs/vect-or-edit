@@ -1,0 +1,20 @@
+{
+  "edges": [
+    {
+      "from": "ex-00000001-n",
+      "to": "ex-00000002-n",
+      "relType": "similar",
+      "status": "proposed",
+      "confidenceScore": 0.6,
+      "attestation": "unknown",
+      "sources": [
+        {
+          "sourceId": "src-sample",
+          "agrees": true
+        }
+      ],
+      "source": "src-sample",
+      "method": "EmbeddingBasedMatching"
+    }
+  ]
+}

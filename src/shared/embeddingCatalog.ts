@@ -11,6 +11,9 @@ export type LanguageFit = 'full' | 'partial' | 'none' | 'unknown' | 'unselected'
 
 export interface EmbeddingModelEntry {
   id: string;
+  /** The original model and the revision of it that Studio records in a v4 package; absent: package vectors never match */
+  hfId?: string;
+  revision?: string;
   /**
    * Embedding space the vectors live in (the embedding facet id of vect-or-generate/registry/facets.json, keep in sync).
    * Builds of one model share it. Absent: the model's own id is its space, so only that exact id matches.

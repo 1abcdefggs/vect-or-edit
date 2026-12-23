@@ -14,6 +14,9 @@ import { REGISTRY } from '../../shared/embeddingCatalog';
 import { truncateAndNormalize } from '../../shared/embeddingSpace';
 import { decideSlots } from '../../shared/slotCompat';
 import { isSeparateVectorsPayload, isV3SchemaVersion, loadSeparateVectors, type KbVectorTable } from './kbSeparateVectors';
+import { isPackagePath, packageDirOf, packageStamp, V4PackageError } from './v4Package';
+import { getModelFolderState } from '../embeddingModelStore';
+import { searchHost, SearchProcessGone, type ModelSpec, type ModelState, type PackageLoad, type PackageVectors, type PlainItem, type PlainVectors } from '../search/searchHost';
 
 export interface KnowledgeSlotExt extends KnowledgeSlot {
   vencPassword?: string;
@@ -26,26 +29,14 @@ export function slotsForRenderer(): KnowledgeSlot[] {
   return knowledgeSlots.map(({ vencPassword, ...rest }) => rest);
 }
 
-export const slotItemsCache: Map<string, any[]> = new Map();
 // Per slot, the embedding profile whose vectors the last load read (v3 separate-vectors files only)
 const slotVectorProfile: Map<string, string> = new Map();
 
 let _activeProfile: any = null;
-let _rustEngineReady = false;
-// True when the engine refused the last load (the files were readable, the index was not built)
-let _rustEngineLoadFailed = false;
-let _rustEngineItemCount = 0;
-
 // The embedding model the renderer has selected. Null until it says so: slots are then loaded as before, unchecked.
 let _activeModel: { id: string; dimensions: number } | null = null;
-// Set when the index holds shorter vectors than the model makes: a query is cut to this length before the search.
-let _queryTruncateTo: number | null = null;
 // The owner's switch (settings page): false means a dictionary that needs cutting is left out instead
 let _allowTruncation = true;
-
-export function getQueryTruncateTo() {
-  return _queryTruncateTo;
-}
 
 /** Returns true when the model changed (the index must then be rebuilt) */
 export function setActiveEmbeddingModel(modelId: string, allowTruncation = true): boolean {
@@ -71,16 +62,19 @@ export function getSlotUseCounts(): { used: number; out: number } {
   return { used, out: knowledgeSlots.length - used };
 }
 
-export function isRustEngineLoadFailed() {
-  return _rustEngineLoadFailed;
+/** True when the search process stopped too often and is not started again */
+export function isKnowledgeLoadFailed() {
+  return searchHost.hasFailed();
 }
 
-export function isRustEngineReady() {
-  return _rustEngineReady;
+/** True when at least one dictionary can be searched */
+export function isKnowledgeReady() {
+  return !searchHost.hasFailed() && getKnowledgeCount() > 0;
 }
 
-export function getRustEngineItemCount() {
-  return _rustEngineItemCount;
+/** Concepts in all loaded dictionaries */
+export function getKnowledgeCount() {
+  return knowledgeSlots.reduce((n, s) => n + (loaded.get(s.id)?.count ?? 0), 0);
 }
 
 /**
@@ -120,7 +114,7 @@ export function resolveProfilePathForKb(kbPath: string, otherDirs: string[] = []
 
 /**
  * Hand the profile file to the Rust linter (validateSync / validate). Previously Edit only
- * kept the profile in TS (substring checks in semantics:query), so the engine ran with an
+ * kept the profile in TS (substring checks of the search alerts), so the engine ran with an
  * empty Profile. Engine >= this change adapts guideline_*.json and keeps the
  * loaded KB; failure is non-fatal (TS-side checks still run).
  */
@@ -144,6 +138,7 @@ async function pushProfileToEngine(profilePath: string, data: any): Promise<void
  * top-level `rules` array: a file that keeps its rules nested is classed as a knowledge file (design doc 15.2 #9).
  */
 export async function detectFileKind(filePath: string): Promise<'profile' | 'knowledge'> {
+  if (isPackagePath(filePath)) return 'knowledge';
   if (filePath.toLowerCase().endsWith('.venc')) return 'knowledge';
   try {
     const data = JSON.parse(await fsPromises.readFile(filePath, 'utf-8'));
@@ -193,8 +188,8 @@ export type NormalizedKb = { items: any[]; format: string; skipped: number; text
  * Mirror of vect-or-generate/core/compiler/projectV2.mjs#normalizeKbPayload (keep in sync;
  * shared fixture: vect-or-generate/tests/migrate.test.mjs Test 6). The v3 branches are Editor-only until Generate
  * reads v3.
- * Accepts every KB shape Generate emits and returns the flat item array that
- * vect-or-engine's load_knowledge_base expects ({ id, vector, ...metadata }).
+ * Accepts every KB shape Generate emits and returns the flat item array ({ id, vector, ...metadata }). v4 packages do
+ * not come here: the search process reads them.
  * Previously only a top-level array was accepted, so Generate's compiled payload
  * ({ domain, entities[] }) and schema v2 ({ concepts[] }) loaded as 0 items without an error.
  * A v3 payload in the separate-vectors shape gets its vectors from `vectors` (loadSeparateVectors); without them it
@@ -356,7 +351,7 @@ function normalizeV3(payload: any, vectors: KbVectorTable | null): NormalizedKb 
 /**
  * Reads a plain-JSON knowledge file and normalizes it, with the vectors of the v3 separate-vectors shape resolved
  * from the safetensors file next to it. `vectorProfileId` names the embedding profile whose vectors were loaded.
- * Throws when the JSON cannot be read or parsed. Encrypted (.venc) files do not go through here.
+ * Throws when the JSON cannot be read or parsed. Encrypted (.venc) files and v4 packages do not go through here.
  */
 export async function loadKnowledgeJson(filePath: string): Promise<{ payload: any; normalized: NormalizedKb; vectorProfileId?: string }> {
   const payload = JSON.parse(await fsPromises.readFile(filePath, 'utf-8'));
@@ -364,17 +359,19 @@ export async function loadKnowledgeJson(filePath: string): Promise<{ payload: an
   return { payload, normalized: normalizeKbPayload(payload, vectors), ...(vectors ? { vectorProfileId: vectors.profileId } : {}) };
 }
 
-export async function readStrippedKnowledgeItems(targetPath: string): Promise<any[]> {
-  if (!targetPath || !fs.existsSync(targetPath)) return [];
+/** Reads and checks a package in the search process, before it is copied or listed. Throws V4PackageError with the reason */
+export async function checkPackage(dir: string): Promise<{ count: number }> {
   try {
-    const list = (await loadKnowledgeJson(targetPath)).normalized.items;
-    return list.map((item: any) => {
-      const { vector, ...rest } = item;
-      return rest;
-    });
-  } catch {
-    return [];
+    return await searchHost.request('check-package', { dir });
+  } catch (err: any) {
+    if (!err?.errorCode) throw err;
+    throw Object.assign(new V4PackageError(err.errorCode, dir, err.errorParams?.detail ?? ''), { message: err.message });
   }
+}
+
+/** Ends one add or import: what was parsed for the check and not loaded is released */
+export function dropCheckedPackages(): void {
+  void searchHost.request('drop-checked', {}).catch(() => {});
 }
 
 type SpaceHeader = { spaceId?: string; model?: string; knowledgeVersion?: string; generatorVersion?: string };
@@ -463,131 +460,320 @@ function logNormalized(slotName: string, n: NormalizedKb): any[] {
   return n.items;
 }
 
-/** One readable slot; innerMismatch is true when its own items do not all have the same vector length */
-type LoadedSlot = { slot: KnowledgeSlotExt; items: any[]; header: SpaceHeader; dimension: number; innerMismatch: boolean };
+/** What main keeps of an older format file between two loads; its items are not kept */
+interface Facts {
+  header: SpaceHeader;
+  dimension: number;
+  innerMismatch: boolean;
+  identity: { lexiconId?: string; sourceNames?: Record<string, string> };
+  count: number;
+}
 
-/**
- * Decides, per slot, whether its vectors can enter the one combined index of the selected model, and cuts the ones
- * that need it. Sets slot.compat for the UI. A slot of another embedding space is left out (its entries still serve
- * the dictionary text search); the others stay in use.
- */
-function selectSlotsForIndex(loaded: LoadedSlot[]): any[] {
+/** What the search process holds of one slot */
+interface Loaded {
+  /** File or package stamp; a change loads the dictionary again */
+  textKey: string;
+  /** Model and cut of an older format; a change sends its vectors again */
+  vectorKey?: string;
+  count: number;
+  facts?: Facts;
+  package?: PackageLoad;
+}
+
+const loaded = new Map<string, Loaded>();
+
+const stampOfFile = async (file: string): Promise<string> => {
+  const s = await fsPromises.stat(file).catch(() => null);
+  return `${s?.size}:${s?.mtimeMs}`;
+};
+
+/** The file, and the files next to it: a v3 separate-vectors file takes its vectors from one of them */
+async function stampOfSlot(slot: KnowledgeSlotExt): Promise<string> {
+  if (slot.filePath.endsWith('.json')) {
+    const dir = path.dirname(slot.filePath);
+    const beside = (await fsPromises.readdir(dir).catch(() => [] as string[])).filter((n) => n.endsWith('.safetensors')).sort();
+    const stamps = await Promise.all(beside.map(async (n) => `${n}:${await stampOfFile(path.join(dir, n))}`));
+    return [slot.filePath, await stampOfFile(slot.filePath), ...stamps].join('|');
+  }
+  return `${slot.filePath}|${await stampOfFile(slot.filePath)}`;
+}
+
+interface Read {
+  items: any[];
+  facts: Facts;
+  profileId?: string;
+}
+
+/** Reads, decrypts and normalizes an older format file */
+async function readSlot(slot: KnowledgeSlotExt): Promise<Read> {
+  let payload: any;
+  let normalized: NormalizedKb;
+  let vectorProfileId: string | undefined;
+  if (slot.filePath.endsWith('.venc')) {
+    const raw = await fsPromises.readFile(slot.filePath);
+    payload = await getVault()!.decryptKnowledgeBase(raw, slot.vencPassword as string);
+    // The separate-vectors shape is not resolved for encrypted files: such a file loads text-only
+    normalized = normalizeKbPayload(payload);
+  } else {
+    ({ payload, normalized, vectorProfileId } = await loadKnowledgeJson(slot.filePath));
+  }
+  const items = logNormalized(slot.name, normalized);
+  const lengths = new Set(items.map((it: any) => (Array.isArray(it?.vector) ? it.vector.length : 0)));
+  const first = items[0]?.vector;
+  return {
+    items,
+    profileId: vectorProfileId,
+    facts: {
+      header: readSpaceHeader(payload, vectorProfileId),
+      dimension: Array.isArray(first) ? first.length : 0,
+      innerMismatch: lengths.size > 1,
+      identity: readSlotIdentity(payload),
+      count: items.length
+    }
+  };
+}
+
+const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+// WHY the order: the one the page used before the search moved to its own process, so an item keeps its name
+const firstText = (...values: unknown[]): string => values.map(text).find(Boolean) ?? '';
+const texts = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x !== '') : []);
+
+/** The items as the search process takes them. WHY the types are checked: older files hold anything */
+function plainItems(items: any[]): PlainItem[] {
+  return items.map((it: any, i) => ({
+    id: it?.id !== undefined && it.id !== null && it.id !== '' ? String(it.id) : `#${i}`,
+    name: firstText(it?.title, it?.name, it?.label, it?.prefLabel, it?.term, it?.text) || String(it?.id ?? ''),
+    reading: firstText(it?.reading, it?.name_kana, it?.metadata?.name_kana),
+    definition: firstText(it?.description, it?.comment, it?.summary, it?.definition),
+    synonyms: texts(it?.synonyms),
+    code: text(it?.code),
+    category: text(it?.category),
+    ...(text(it?.partOfSpeech) ? { partOfSpeech: it.partOfSpeech } : {}),
+    ...(texts(it?.examples).length ? { examples: texts(it.examples) } : {}),
+    ...(it?.relations && typeof it.relations === 'object' ? { relations: it.relations } : {}),
+    ...(it?.proposedRelations && typeof it.proposedRelations === 'object' ? { proposedRelations: it.proposedRelations } : {}),
+    ...(text(it?.provenance?.sourceId) ? { provenance: { sourceId: it.provenance.sourceId } } : {})
+  }));
+}
+
+/** One array of unit vectors, rows in the order of refs, cut to `cutTo` when the model is shorter or longer */
+function plainVectors(plain: PlainItem[], items: any[], cutTo?: number): PlainVectors | null {
+  const dimensions = cutTo ?? items.find((it) => Array.isArray(it?.vector))?.vector.length ?? 0;
+  if (!dimensions) return null;
+  const seen = new Set<string>();
+  const refs: string[] = [];
+  const data = new Float32Array(items.length * dimensions);
+  items.forEach((it, i) => {
+    const vector = it?.vector;
+    if (!Array.isArray(vector) || vector.length < dimensions || seen.has(plain[i].id)) return;
+    seen.add(plain[i].id);
+    data.set(truncateAndNormalize(vector, dimensions), refs.length * dimensions);
+    refs.push(plain[i].id);
+  });
+  return { refs, data: data.subarray(0, refs.length * dimensions), dimensions };
+}
+
+const activeSpec = () => (_activeModel ? { modelId: _activeModel.id, modelDimension: _activeModel.dimensions } : {});
+
+/** The state of a package: its vectors are in use, made with another model, or it serves text search only */
+function applyPackage(slot: KnowledgeSlotExt, pkg: PackageLoad): void {
+  const v = pkg.vectors;
+  const kb = v.model ? { kbModel: v.model, kbDimension: v.dimension } : {};
+  slot.lexiconId = pkg.lexiconId;
+  slot.sourceNames = pkg.sourceNames;
+  slot.itemCount = pkg.count;
+  slot.version = { knowledgeVersion: pkg.knowledgeVersion };
+  slot.textOnly = v.state !== 'loaded' && v.state !== 'unchecked';
+  if (v.state === 'loaded') slot.compat = { state: 'ok', ...kb, ...activeSpec() };
+  else if (v.state === 'unchecked') slot.compat = { state: 'unchecked' };
+  else slot.compat = { state: 'excluded', reason: v.state === 'mismatch' ? 'space-mismatch' : 'no-vectors', ...kb, ...activeSpec() };
+}
+
+function unreadable(slot: KnowledgeSlotExt, err: any): void {
+  console.warn(`[App] Error reading slot ${slot.id} (${slot.name}):`, err?.message || err);
+  // An encrypted file that fails here is most often a wrong password; any other file has a damaged or foreign format
+  slot.compat = { state: 'unreadable', reason: slot.filePath.endsWith('.venc') ? 'locked' : 'format' };
+  // WHY the code travels with the state: a refused package then says why after a reload too
+  if (err?.errorCode) Object.assign(slot.compat, { errorCode: err.errorCode, errorParams: err.errorParams });
+}
+
+async function forget(slotId: string): Promise<void> {
+  if (!loaded.delete(slotId)) return;
+  slotVectorProfile.delete(slotId);
+  try {
+    await searchHost.request('remove', { slotId });
+  } catch (err) {
+    // WHY ignored: a process that is gone holds nothing, so the dictionary is removed already
+    if (!(err instanceof SearchProcessGone)) throw err;
+  }
+}
+
+/** Brings the search process to the list of slots: only what is new or changed is loaded, only what is gone is removed */
+async function reload(from: Map<string, string>): Promise<number> {
+  for (const id of [...loaded.keys()]) {
+    if (!knowledgeSlots.some((s) => s.id === id)) await forget(id);
+  }
+
+  // Older formats first: which of their vectors enter the search is decided over all of them
+  const older: { slot: KnowledgeSlotExt; textKey: string; facts: Facts; read?: Read }[] = [];
+  const packages = new Map<string, string>();
+  const lost = new Map<string, () => void>();
+  for (const slot of [...knowledgeSlots]) {
+    try {
+      if (!fs.existsSync(slot.filePath)) {
+        lost.set(slot.id, () => { slot.compat = { state: 'unreadable', reason: 'missing' }; });
+      } else if (isPackagePath(slot.filePath)) {
+        const dir = packageDirOf(slot.filePath);
+        // WHY the stamp is taken before the read: a file written during the read then differs and is read again
+        packages.set(slot.id, `${dir}|${await packageStamp(dir)}`);
+      } else if (slot.filePath.endsWith('.venc') && (!getVault() || !slot.vencPassword)) {
+        console.warn(`[App] ${slot.name}: no password, or the vault is not ready`);
+        lost.set(slot.id, () => { slot.compat = { state: 'unreadable', reason: 'locked' }; });
+      } else {
+        const textKey = await stampOfSlot(slot);
+        const held = loaded.get(slot.id);
+        if (held?.facts && held.textKey === textKey) older.push({ slot, textKey, facts: held.facts });
+        else {
+          const read = await readSlot(slot);
+          if (read.profileId) slotVectorProfile.set(slot.id, read.profileId);
+          else slotVectorProfile.delete(slot.id);
+          older.push({ slot, textKey, facts: read.facts, read });
+        }
+      }
+    } catch (err) {
+      lost.set(slot.id, () => unreadable(slot, err));
+    }
+  }
+
   const decision = decideSlots(
-    loaded.map((l) => ({ header: l.header, dimension: l.dimension, innerMismatch: l.innerMismatch })),
+    older.map(({ facts }) => ({ header: facts.header, dimension: facts.dimension, innerMismatch: facts.innerMismatch })),
     _activeModel,
     _allowTruncation
   );
-  _queryTruncateTo = decision.queryCutTo;
-  const items: any[] = [];
-  loaded.forEach((l, i) => {
-    const v = decision.verdicts[i];
-    l.slot.compat = { ...v.compat, kbModel: l.header.model || l.header.spaceId, kbDimension: l.dimension, ...(_activeModel ? { modelId: _activeModel.id, modelDimension: _activeModel.dimensions } : {}) };
-    l.slot.version = { knowledgeVersion: l.header.knowledgeVersion, generatorVersion: l.header.generatorVersion };
-    if (!v.inIndex) {
-      console.warn(`[App] ${l.slot.name} left out of the vector index (${v.compat.reason})`);
-      return;
+
+  // WHY in the order of the list: equal results keep that order
+  for (const slot of [...knowledgeSlots]) {
+    try {
+      const drop = lost.get(slot.id);
+      if (drop) {
+        delete slot.lexiconId;
+        delete slot.sourceNames;
+        drop();
+        await forget(slot.id);
+        continue;
+      }
+      const textKey = packages.get(slot.id);
+      if (textKey !== undefined) {
+        let held = loaded.get(slot.id);
+        if (held?.textKey !== textKey || !held.package) {
+          const dir = packageDirOf(slot.filePath);
+          const pkg = await searchHost.request('load-package', { slotId: slot.id, name: slot.name, dir, from: from.get(dir) });
+          held = { textKey, count: pkg.count, package: pkg };
+          loaded.set(slot.id, held);
+        }
+        applyPackage(slot, held.package!);
+        continue;
+      }
+      const at = older.findIndex((o) => o.slot === slot);
+      if (at < 0) continue;
+      const entry = older[at];
+      const verdict = decision.verdicts[at];
+      const vectorKey = `${_activeModel?.id ?? ''}|${verdict.inIndex}|${verdict.cutTo ?? ''}`;
+      const held = loaded.get(slot.id);
+      const sendAll = held?.textKey !== entry.textKey;
+      if (sendAll || held.vectorKey !== vectorKey) {
+        const { items } = entry.read ?? (await readSlot(slot));
+        const plain = plainItems(items);
+        const vectors = verdict.inIndex ? plainVectors(plain, items, verdict.cutTo) : null;
+        if (sendAll) await searchHost.request('load-items', { slotId: slot.id, name: slot.name, items: plain, sourceNames: entry.facts.identity.sourceNames ?? {}, vectors });
+        else await searchHost.request('set-vectors', { slotId: slot.id, vectors });
+        loaded.set(slot.id, { textKey: entry.textKey, vectorKey, count: entry.facts.count, facts: entry.facts });
+      }
+      const { header, dimension, identity, count } = entry.facts;
+      delete slot.lexiconId;
+      delete slot.sourceNames;
+      Object.assign(slot, identity);
+      slot.itemCount = count;
+      slot.compat = { ...verdict.compat, kbModel: header.model || header.spaceId, kbDimension: dimension, ...activeSpec() };
+      slot.version = { knowledgeVersion: header.knowledgeVersion, generatorVersion: header.generatorVersion };
+      if (!verdict.inIndex) console.warn(`[App] ${slot.name} left out of the vector search (${verdict.compat.reason})`);
+    } catch (err) {
+      // WHY no state change when the process stopped: the restart loads the slot again
+      if (err instanceof SearchProcessGone) return getKnowledgeCount();
+      unreadable(slot, err);
+      // WHY removed there too: the process may still hold what was loaded before, and that must not stay searchable
+      await forget(slot.id);
     }
-    // slotId tags each item with its dictionary, so the renderer can apply a per-dictionary threshold and limit
-    const slotId = l.slot.id;
-    items.push(...(v.cutTo
-      ? l.items.map((it: any) => ({ ...it, slotId, vector: truncateAndNormalize(it.vector, v.cutTo as number) }))
-      : l.items.map((it: any) => ({ ...it, slotId }))));
-  });
-  return items;
+  }
+  return getKnowledgeCount();
 }
 
-export async function reloadCombinedKnowledgeIndex(): Promise<number> {
-  const engine = getEngine();
-  if (!engine) return 0;
+// WHY one chain: two loads at once would send the same dictionary twice
+let reloads: Promise<unknown> = Promise.resolve();
 
-  if (knowledgeSlots.length === 0) {
-    _rustEngineReady = false;
-    _rustEngineItemCount = 0;
-    return 0;
-  }
+/** `from`: for a package that was copied in this action, its source folder by the new one. Returns the concept count */
+export function reloadCombinedKnowledgeIndex(from: Map<string, string> = new Map()): Promise<number> {
+  const result = reloads.then(() => reload(from));
+  reloads = result.catch((err) => console.error('[App] Failed to load the dictionaries:', err));
+  return result;
+}
 
-  _rustEngineLoadFailed = false;
-  const _vault = getVault();
-  // One entry per readable slot; the decision on which of them enter the index comes after all are read
-  const loaded: LoadedSlot[] = [];
+/** What the search process needs of the selected model; null for one the registry does not describe */
+function modelSpec(): ModelSpec | null {
+  const entry = _activeModel && REGISTRY.models.find((m) => m.id === _activeModel!.id);
+  if (!entry) return null;
+  return {
+    id: entry.id,
+    modelFolder: getModelFolderState().path,
+    ...(entry.revision ? { revision: entry.revision } : {}),
+    spaceId: entry.spaceId ?? entry.id,
+    dimensions: _activeModel!.dimensions,
+    maxTokens: entry.maxTokens,
+    prefixes: entry.prefixes ?? { query: '', passage: '' }
+  };
+}
 
-  for (const slot of knowledgeSlots) {
-    // A slot that cannot be read this time must not keep the state of an earlier load
-    delete slot.compat;
-    delete slot.lexiconId;
-    delete slot.sourceNames;
-    slotItemsCache.delete(slot.id);
-    slotVectorProfile.delete(slot.id);
+let modelCalls = 0;
+let latestModel: Promise<{ model: ModelState; error?: string }> = Promise.resolve({ model: 'failed' });
+
+// The newest call whose package states were taken over
+let packagesCall = 0;
+
+/** Loads the selected model into the search process, then brings the dictionaries to it. A newer call replaces this one */
+export function applyEmbeddingModel(): Promise<{ model: ModelState; error?: string }> {
+  const call = ++modelCalls;
+  const run = async (): Promise<{ model: ModelState; error?: string }> => {
     try {
-      if (fs.existsSync(slot.filePath)) {
-        let payload: any;
-        let normalized: NormalizedKb;
-        let vectorProfileId: string | undefined;
-
-        if (slot.filePath.endsWith('.venc')) {
-          if (!_vault) {
-            console.warn(`[App] Vault not ready, cannot decrypt ${slot.name}`);
-            slot.compat = { state: 'unreadable', reason: 'locked' };
-            continue;
-          }
-          if (!slot.vencPassword) {
-            console.warn(`[App] No password stored for encrypted slot ${slot.name}`);
-            slot.compat = { state: 'unreadable', reason: 'locked' };
-            continue;
-          }
-          const rawBuf = await fsPromises.readFile(slot.filePath);
-          payload = await _vault.decryptKnowledgeBase(rawBuf, slot.vencPassword);
-          // The separate-vectors shape is not resolved for encrypted files: such a file loads text-only
-          normalized = normalizeKbPayload(payload);
-        } else {
-          ({ payload, normalized, vectorProfileId } = await loadKnowledgeJson(slot.filePath));
+      const reply = await searchHost.request('set-model', { model: modelSpec() });
+      // WHY also of a replaced call: the process sends the states only once, with the call that changed the model.
+      // WHY counted: the state of an older model never goes over that of a newer one
+      const states = Object.entries(reply.packages) as [string, PackageVectors][];
+      const takes = states.length > 0 && call > packagesCall;
+      if (takes) {
+        packagesCall = call;
+        for (const [id, vectors] of states) {
+          const held = loaded.get(id);
+          if (held?.package) held.package = { ...held.package, vectors };
         }
-        const parsed = logNormalized(slot.name, normalized);
-        if (vectorProfileId) slotVectorProfile.set(slot.id, vectorProfileId);
-        Object.assign(slot, readSlotIdentity(payload));
-
-        slotItemsCache.set(slot.id, parsed.map((it: any) => {
-          const { vector, ...rest } = it;
-          return rest;
-        }));
-        const lengths = new Set(parsed.map((it: any) => (Array.isArray(it.vector) ? it.vector.length : 0)));
-        const first = parsed[0]?.vector;
-        loaded.push({ slot, items: parsed, header: readSpaceHeader(payload, vectorProfileId), dimension: Array.isArray(first) ? first.length : 0, innerMismatch: lengths.size > 1 });
-      } else {
-        slot.compat = { state: 'unreadable', reason: 'missing' };
       }
-    } catch (e: any) {
-      console.warn(`[App] Error reading slot ${slot.id} (${slot.name}):`, e?.message || e);
-      // An encrypted file that fails here is most often a wrong password; any other file has a damaged or foreign format
-      slot.compat = { state: 'unreadable', reason: slot.filePath.endsWith('.venc') ? 'locked' : 'format' };
+      if (takes || call === modelCalls) await reloadCombinedKnowledgeIndex();
+      if (call !== modelCalls) return latestModel;
+      return { model: reply.model, ...(reply.error ? { error: reply.error } : {}) };
+    } catch (err: any) {
+      // WHY: a newer call exists (the restart of the process makes one), and its answer is the one that counts
+      if (call !== modelCalls) return latestModel;
+      console.warn(`[App] The embedding model was not loaded: ${err?.message || err}`);
+      return { model: 'failed', error: String(err?.message || err) };
     }
-  }
+  };
+  latestModel = run();
+  return latestModel;
+}
 
-  const allItems = selectSlotsForIndex(loaded);
-  if (allItems.length === 0) {
-    // Every slot was left out. The engine keeps its previous index when given an empty file, so say not-ready instead.
-    _rustEngineReady = false;
-    _rustEngineItemCount = 0;
-    return 0;
-  }
-
-  try {
-    // The decrypted items go to the engine as text in memory; no file is written
-    const count = await engine.loadKnowledgeBaseFromString(JSON.stringify(allItems));
-    await engine.buildIndex();
-    _rustEngineReady = true;
-    _rustEngineLoadFailed = false;
-    _rustEngineItemCount = count;
-    console.log(`[App] Successfully rebuilt combined HNSW index across ${knowledgeSlots.length} slot(s) with ${count} total items`);
-    return count;
-  } catch (err) {
-    console.error("[App] Failed to rebuild combined HNSW index:", err);
-    // The engine may still answer from the previous index; say not-ready instead
-    _rustEngineReady = false;
-    _rustEngineLoadFailed = true;
-    _rustEngineItemCount = 0;
-    return 0;
-  }
+/** After the search process was started again it holds nothing: send the model and the dictionaries again */
+export async function reloadAfterRestart(): Promise<void> {
+  loaded.clear();
+  await (_activeModel ? applyEmbeddingModel() : reloadCombinedKnowledgeIndex());
 }
 
 function getCombinedKbTempPath(): string {
@@ -611,8 +797,7 @@ export function resetActiveProfile() {
   _activeProfile = null;
 }
 
+/** Empties the list; the next reload removes the dictionaries from the search process */
 export function clearKnowledgeSlots() {
   knowledgeSlots.length = 0;
-  slotItemsCache.clear();
-  slotVectorProfile.clear();
 }

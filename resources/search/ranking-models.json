@@ -1,0 +1,11 @@
+{
+  "Xenova/multilingual-e5-small": {
+    "typicalSpread": 0.0227,
+    "similarityWeight": 0.87
+  },
+  "Xenova/paraphrase-multilingual-MiniLM-L12-v2": {
+    "queryMatrix": "paraphrase-multilingual-MiniLM-L12-v2.f16",
+    "typicalSpread": 0.094,
+    "similarityWeight": 1.09
+  }
+}

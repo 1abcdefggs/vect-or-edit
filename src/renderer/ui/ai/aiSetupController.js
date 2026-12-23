@@ -17,7 +17,8 @@ import { AUTO_SAVE_DELAY_RANGE_MS, getAutoSaveDelayMs, isIdleAutoSaveEnabled, is
 import { syncSettingsToBackend } from '../settings/settingsState.js';
 import { saveApiKey } from '../../core/apiKeyStore.js';
 import { bindSaveLocationControls, getSaveLocation } from '../settings/saveLocation.js';
-import { getDownloadedModelIds } from '../../search/embeddingModels.js';
+import { getActiveModelId, getDownloadedModelIds, modelChoiceSettled } from '../../search/embeddingModels.js';
+import { loadingEmbeddingModel, readyEmbeddingModel } from '../../search/searchLocalAi.js';
 import { aiManager } from '../../core/aiStateManager.js';
 import { createStepTabs } from '../components/stepTabs.js';
 import { fillVersionBadges } from '../layout/topBarRenderer.js';
@@ -30,7 +31,7 @@ import { bindDataRootChoice } from './dataRootChoice.js';
 // Dictionary keys of the step names, in order; they name the tabs and the Back / Next buttons
 const STEP_KEYS = ['setup_step_appearance', 'setup_step_workspace', 'setup_step_ai'];
 const TOTAL_STEPS = STEP_KEYS.length;
-// The one model the setup installs (the others are English-only or much larger); Settings still lists them all
+// The model an install without a stored choice gets (the others are English-only or much larger); Settings still lists them all
 const SETUP_MODEL = DEFAULTS.LOCAL_EMBEDDING_MODEL;
 
 let setupCompleteCallback = null;
@@ -71,7 +72,13 @@ const stepName = (n) => t(STEP_KEYS[n - 1]);
 export function initAiSetup(onComplete) {
   setupCompleteCallback = onComplete;
   bindSetup();
-  // The embedding model is installed when the user confirms it at the moment of use (see aiToolbarController)
+}
+
+/**
+ * The embedding model is installed when the user confirms it at the moment of use (see aiToolbarController).
+ * WHY apart from initAiSetup: the question also comes on starts where the setup is done. Call once per start
+ */
+export function listenForModelInstall() {
   window.addEventListener('app:requestEmbedModelInstall', () => queueLocalModelInstall());
 }
 
@@ -91,6 +98,8 @@ export function showAiSetupModal() {
   bindSetup();
   applyI18n();
   renderTips();
+  // WHY on every opening: the model can have been switched since the controls were bound
+  renderModelId();
   const langRadio = document.querySelector(`input[name="setup_lang"][value="${currentLang}"]`);
   if (langRadio) langRadio.checked = true;
   refreshColorModeControls();
@@ -205,6 +214,8 @@ function bindSetup() {
   });
 
   renderModelId();
+  // WHY again: the choice can change once the downloaded models are listed
+  void modelChoiceSettled.then(renderModelId);
 
   const providerSelect = $('aiSetupCloudProvider');
   const inputKey = $('aiSetupCloudKey');
@@ -298,9 +309,14 @@ function renderLoadStatus() {
   if (el) el.textContent = editorReady ? '' : t('setup_loading');
 }
 
-function renderModelId() {
+export function renderModelId() {
   const el = $('setupInstallModelId');
-  if (el) el.textContent = SETUP_MODEL;
+  if (!el) return;
+  // WHY the active one: that is the model an install fetches; the note beside it describes the default only
+  const model = getActiveModelId();
+  el.textContent = model;
+  const note = el.nextElementSibling;
+  if (note) note.style.display = model === SETUP_MODEL ? '' : 'none';
 }
 
 /** Shows where the model ends up: the model folder (main/embeddingModelStore.ts; the browser build has none). */
@@ -399,20 +415,31 @@ async function saveCloudKey() {
   $('aiSetupCloudKey').value = '';
 }
 
+// WHY: a second yes while the model is on its way would report it twice
+let isInstalling = false;
+
 /** Installs the chosen local model in the background; progress shows in the log panel and the AI LED. */
-function queueLocalModelInstall() {
-  const model = SETUP_MODEL;
+async function queueLocalModelInstall() {
+  if (isInstalling) return;
+  isInstalling = true;
+  // WHY first: which model this install stays on is known only once the downloaded models are listed
+  await modelChoiceSettled;
+  // WHY the active one: a stored choice is the user's; the default is installed only where nothing is stored
+  const model = getActiveModelId();
   localStorage.setItem(STORAGE_KEYS.LOCAL_EMBEDDING_MODEL, model);
   localStorage.setItem(STORAGE_KEYS.EMBEDDING_SOURCE, 'local');
 
   const onProgress = (e) => {
     const status = e.detail?.status;
     if (status === 'ready' || status === 'done') {
+      isInstalling = false;
       window.removeEventListener('app:aiModelProgress', onProgress);
       // The user chose the download in setup, so EMBED turns on by itself once the model is ready
       aiManager.setConfigured({ embed: true });
       aiManager.setEmbed(true, 'config');
     } else if (status === 'error') {
+      // Asking again after a failure tries again
+      isInstalling = false;
       window.removeEventListener('app:aiModelProgress', onProgress);
       showToast(t('setup_ai_failed'), 'error');
     }
@@ -422,8 +449,14 @@ function queueLocalModelInstall() {
   // A model cached by an earlier run is only loaded, not downloaded again; the message says so
   const isCached = getDownloadedModelIds().has(model);
   whenEditorReady(() => {
+    // WHY: it became ready while the question was open, so no further report would come
+    if (readyEmbeddingModel() === model) {
+      onProgress({ detail: { status: 'ready' } });
+      return;
+    }
     showToast(t(isCached ? 'setup_ai_cached' : 'setup_ai_queued', { model: model.split('/').pop() }), 'info');
-    window.dispatchEvent(new CustomEvent('app:requestLocalAiInit', { detail: { model } }));
+    // WHY: a load already under way reports to this install too; a second request would announce the model twice
+    if (loadingEmbeddingModel() !== model) window.dispatchEvent(new CustomEvent('app:requestLocalAiInit', { detail: { model } }));
   });
 }
 
