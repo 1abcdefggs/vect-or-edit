@@ -177,7 +177,8 @@ describe('editor right-click menu', () => {
     expect(groups).toHaveLength(5);
     // The word is set as text, never as HTML
     expect(groups[0].children[0].innerHTML).toBe('');
-    expect(groups[0].children[1].innerHTML).not.toMatch(/<b>|<script/);
+    // WHY textContent and a case-insensitive tag check: the HTML tags are not case-sensitive
+    expect(groups[0].children[1].innerHTML).not.toMatch(/<\/?(b|script)\b/i);
   });
 
   it('shows a word once with a row per meaning, and no row can change the text', async () => {
