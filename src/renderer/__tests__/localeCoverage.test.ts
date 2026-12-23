@@ -43,3 +43,11 @@ describe('locale coverage', () => {
     }
   });
 });
+
+describe('the message about a model that cannot be stored', () => {
+  // WHY: the search process loads the model from the folder, so the old promise that it works until the app closes is wrong
+  it('says that the model cannot be used', () => {
+    expect(locales.en.model_store_write_failed).toContain('cannot be used');
+    expect(locales.ja.model_store_write_failed).toContain('使えない');
+  });
+});

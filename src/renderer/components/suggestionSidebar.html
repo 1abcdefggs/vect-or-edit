@@ -13,7 +13,7 @@
       </button>
 
       <!-- Umbrella term of the model block and Collection: vector features (decided 2026-11-25); sits between the collapse button and the EMBED switch -->
-      <div class="collection-group-header semantic-module-title" style="margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+      <div class="collection-group-header semantic-module-title sidebar-vector-title">
         <span data-i18n="sidebar_vector_title">Vector features</span>
       </div>
 
@@ -23,7 +23,8 @@
         <button id="btnSidebarEmbeddingModel" class="ai-chip-pill ai-switch-pill" data-ui="sbr:embedding-toggle"
           role="switch" aria-checked="false" data-i18n-title="tip_embed_toggle">
           <span id="iconNeuroContainer" class="material-symbols-outlined vector-activity-icon" style="font-size: var(--icon-text-size); color: var(--accent-color, #38bdf8); flex-shrink: 0;">neurology</span>
-          <span class="ai-switch-pill__name" data-i18n="ai_pill_embed">EMBED</span>
+          <!-- The name and "preparing" share one place, so the switch keeps its width while the model is installed -->
+          <span class="ai-switch-pill__name"><span data-i18n="ai_pill_embed">EMBED</span><span class="ai-switch-pill__preparing" data-i18n="embed_switch_preparing">Preparing</span></span>
           <span class="toggle-switch-group" aria-hidden="true">
             <span class="toggle-switch-word" data-side="off" data-i18n="opt_toggle_off">OFF</span>
             <span class="toggle-switch"><span class="toggle-switch__knob"></span></span>
@@ -39,14 +40,6 @@
           <span class="material-symbols-outlined">settings</span>
         </button>
       </div>
-
-      <!-- JSON Copy Button: Smartly displayed only when results exist -->
-      <button id="btnCopyAllResults" class="toolbar-btn"
-        style="display: none; background: rgba(255,255,255,0.08); border: var(--border-width) solid var(--border-color); border-radius: 4px; padding: 2px 6px; font-size: var(--fs-12); color: var(--text-main); align-items: center; gap: 4px; cursor: pointer;"
-        data-i18n-title="btn_copy_json">
-        <span id="copyAllIcon" style="display: flex; align-items: center;"></span>
-        <span data-i18n="btn_copy_json_short">JSON</span>
-      </button>
     </div>
 
     <!-- The two sides of the right panel: Collection and the AI chat. Shown only while the chat is placed in the sidebar (settings: Chat position) -->
@@ -61,7 +54,10 @@
         <span class="sidebar-tab__dot" aria-hidden="true">●</span>
       </button>
     </div>
-
+  </div>
+  <!-- One scroll area for the cards and the results. WHY: apart, the list only got the height the cards left (about half a result at 880px); the top row stays outside, so it never scrolls away or loses width -->
+  <div class="sidebar-scroll">
+  <div class="sidebar-header sidebar-header--cards">
     <div class="semantic-control-container" style="margin-top: 6px; display: flex; flex-direction: column; gap: 0;">
       <!-- What Vector features do, under the title: a small heading row with its own minus; a thin rule separates it from the model block -->
       <section id="sidebarHowSection" class="sidebar-fold">
@@ -179,11 +175,11 @@
           <div id="searchFiltersContainer"
             style="display: none; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 6px; margin-top: 2px;">
             <div
-              style="display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: var(--fs-12); color: var(--text-muted);">
+              style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; white-space: nowrap; font-size: var(--fs-12); color: var(--text-muted);">
               <label style="display: flex; align-items: center; gap: 4px;" data-ui="sbr:score-filter" data-i18n-title="tip_min_score">
                 <span data-i18n="label_min_score">Min:</span>
-                <input type="number" id="numMinScore" data-stepper min="50" max="99" value="70"
-                  style="width: 42px; background: var(--bg-secondary); color: var(--text-main); border: var(--border-width) solid var(--border-color); border-radius: 4px; padding: 2px 4px; font-size: var(--fs-12);" data-i18n-title="tip_min_score">%
+                <input type="number" id="numMinScore" data-stepper min="1" max="99" value="" placeholder="auto" data-i18n-placeholder="min_score_auto"
+                  style="width: 54px; background: var(--bg-secondary); color: var(--text-main); border: var(--border-width) solid var(--border-color); border-radius: 4px; padding: 2px 4px; font-size: var(--fs-12);" data-i18n-title="tip_min_score">%
               </label>
               <label style="display: flex; align-items: center; gap: 4px;" data-ui="sbr:limit-select" data-i18n-title="tip_suggestion_limit">
                 <span data-i18n="label_limit">Limit:</span>
@@ -197,7 +193,7 @@
             </div>
 
             <div class="filter-help" style="display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-10); line-height: 1.5; color: var(--text-muted);">
-              <span data-i18n="filter_help_threshold">Items below this match threshold (%) are not shown.</span>
+              <span data-i18n="filter_help_threshold">Items below the similarity threshold (%) are hidden; empty means automatic.</span>
               <span data-i18n="filter_help_limit">The maximum number of matched items to show.</span>
             </div>
 
@@ -248,7 +244,17 @@
     </div>
   </div>
 
-  <div id="vectorResultsList" class="results-list" style="flex: 1; overflow-y: auto; padding: 6px;"></div>
+  <div id="resultsTools" class="results-tools">
+      <!-- JSON copy, shown only while results exist. WHY beside the list, not inside it: the list is redrawn for every answer -->
+      <button id="btnCopyAllResults" class="toolbar-btn"
+        style="display: none; background: rgba(255,255,255,0.08); border: var(--border-width) solid var(--border-color); border-radius: 4px; padding: 2px 6px; font-size: var(--fs-12); color: var(--text-main); align-items: center; gap: 4px; cursor: pointer;"
+        data-i18n-title="btn_copy_json">
+        <span id="copyAllIcon" style="display: flex; align-items: center;"></span>
+        <span data-i18n="btn_copy_json_short">JSON</span>
+      </button>
+  </div>
+  <div id="vectorResultsList" class="results-list" style="padding: 6px;"></div>
+  </div>
 
   <!-- The AI chat, when it is placed in the sidebar: the chat element is moved here (ui/ai/chatPlacement.js) -->
   <div id="sidebarChatPane" class="sidebar-chat-pane" hidden>

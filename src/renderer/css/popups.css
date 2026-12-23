@@ -73,14 +73,20 @@
   transition: background 0.15s, color 0.15s;
 }
 
+/* WHY this faint: an inactive entry must be told apart from the usable ones at a glance */
 .custom-context-menu-item:disabled {
-  opacity: 0.6;
+  opacity: 0.4;
   cursor: default;
 }
 
 .custom-context-menu-item:disabled:hover {
   background: transparent;
   color: var(--overlay-fg);
+}
+
+/* A secondary control (the candidates layout button): quiet like the menu's secondary text, but usable */
+.custom-context-menu-item.custom-context-menu-item-quiet:not(:hover) {
+  color: var(--overlay-muted);
 }
 
 /* Line between the blocks of the editor right-click menu (same tokens as the model quick menu rule) */
@@ -103,25 +109,10 @@
   padding: 8px 8px;
 }
 
-/* A row that holds one icon-only entry (the gear), kept at the right edge */
-.custom-context-menu-row--end {
-  justify-content: flex-end;
-}
-
+/* An icon-only entry of a row (the gear) takes only its own width */
 .custom-context-menu-row .custom-context-menu-icon-only {
   flex: 0 0 auto;
   width: auto;
-}
-
-/* The name between two entries of a row (RIGHT PANEL): a label, not a button */
-.custom-context-menu-row-label {
-  flex: 0 0 auto;
-  align-self: center;
-  padding: 0 8px;
-  font-size: var(--fs-11);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--overlay-muted);
 }
 
 /* Left, centre, right: the left entry reads icon then label, the middle one is centred, the right one reads label then icon */
@@ -270,6 +261,65 @@
   border-top: none;
 }
 
+/* The candidates as a column beside the right-click menu (the class is set by contextMenuManager.js when there is room).
+   WHY absolute: the entries keep their place and width. The column's near border lies on the menu's, as the divider */
+.custom-context-menu.candidates-right > .pill-quick-candidates,
+.custom-context-menu.candidates-left > .pill-quick-candidates {
+  position: absolute;
+  top: calc(-1 * var(--border-width));
+  box-sizing: border-box;
+  width: calc(100% + 2 * var(--border-width));
+  padding: 4px;
+  background: var(--overlay-bg);
+  border: var(--border-width) solid var(--overlay-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 20px var(--modal-shadow);
+}
+
+.custom-context-menu.candidates-right > .pill-quick-candidates {
+  left: 100%;
+}
+
+.custom-context-menu.candidates-left > .pill-quick-candidates {
+  right: 100%;
+}
+
+/* The line under the candidates belongs to the layout above the entries */
+.custom-context-menu.candidates-right > .pill-quick-candidates + .custom-context-menu-separator,
+.custom-context-menu.candidates-left > .pill-quick-candidates + .custom-context-menu-separator {
+  display: none;
+}
+
+/* The first row of the right-click menu's candidates: heading text and layout button. WHY width 0 with min-width 100%:
+   as for .chip-desc, a long dictionary name adds nothing to the menu's width */
+.candidates-heading-row {
+  display: flex;
+  align-items: center;
+  width: 0;
+  min-width: 100%;
+}
+
+.candidates-heading {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--fs-11);
+  color: var(--overlay-muted);
+  cursor: default;
+}
+
+/* Never shrunk by the text beside it; the icon size token (24px) is the click area */
+.custom-context-menu-item.candidates-layout-button {
+  flex: 0 0 auto;
+  justify-content: center;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  padding: 0;
+}
+
 .pill-candidate-chip {
   display: flex;
   flex-direction: column;
@@ -292,9 +342,38 @@
   color: var(--overlay-fg);
 }
 
+/* One line, cut by the menu's width with an ellipsis (the chip's tooltip holds the whole text).
+   WHY width 0 with min-width 100%: a long definition then adds nothing to the menu's own width */
 .chip-desc {
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--fs-11);
   color: var(--overlay-muted);
+}
+
+/* The right-click menu's candidates, read only: a word, then its meanings */
+.candidate-group {
+  padding: 4px 8px;
+}
+
+/* WHY width 0 with min-width 100%: as for .chip-desc. Two lines, so a meaning can be read without widening the menu */
+.candidate-meaning {
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--fs-11);
+  color: var(--overlay-muted);
+  cursor: default;
+}
+
+.candidate-pos {
+  color: var(--overlay-fg);
 }
 
 /* Quick model menu of the chat header (ui/ai/modelQuickMenu.js): the popup look above, a column for the check, a rule before the long list */

@@ -149,6 +149,7 @@ body.ai-standby .header-full-border-line {
 }
 
 .suggestion-sidebar.collapsed .sidebar-header,
+.suggestion-sidebar.collapsed .sidebar-scroll,
 .suggestion-sidebar.collapsed .results-list {
   display: none !important;
 }
@@ -183,6 +184,7 @@ body.ai-standby .header-full-border-line {
 
 /* Custom Sleek Scrollbar for Scrollable Areas */
 .results-list::-webkit-scrollbar,
+.sidebar-scroll::-webkit-scrollbar,
 .sidebar-header::-webkit-scrollbar,
 #knowledgeSlotsList::-webkit-scrollbar,
 .inspector-collapsible-section::-webkit-scrollbar,
@@ -192,6 +194,7 @@ body.ai-standby .header-full-border-line {
 }
 
 .results-list::-webkit-scrollbar-track,
+.sidebar-scroll::-webkit-scrollbar-track,
 .sidebar-header::-webkit-scrollbar-track,
 #knowledgeSlotsList::-webkit-scrollbar-track,
 .inspector-collapsible-section::-webkit-scrollbar-track,
@@ -201,6 +204,7 @@ body.ai-standby .header-full-border-line {
 }
 
 .results-list::-webkit-scrollbar-thumb,
+.sidebar-scroll::-webkit-scrollbar-thumb,
 .sidebar-header::-webkit-scrollbar-thumb,
 #knowledgeSlotsList::-webkit-scrollbar-thumb,
 .inspector-collapsible-section::-webkit-scrollbar-thumb,

@@ -8,7 +8,7 @@
  *
  * Any Processor (EmbeddingProcessor, LLMProcessor) accepts either interface,
  * allowing full cross-usage:
- *   - LocalEmbeddingAdapter   → Vectorizer  (default: Transformers.js worker)
+ *   - LocalEmbeddingAdapter   → Vectorizer  (default: the search process makes the vector)
  *   - LLMEmbeddingAdapter     → Vectorizer  (LLM used as embedding source)
  *   - GeminiLLMAdapter        → Generator   (Gemini API)
  *   - ClaudeLLMAdapter        → Generator   (Anthropic Claude API)
@@ -18,41 +18,21 @@
  * Internal retry, timeout, and IPC details are hidden inside each adapter.
  */
 
-import { STORAGE_KEYS, DEFAULTS, TIMINGS } from '../core/constants.js';
-import { getVectorFromWorker, isLocalAiReadyState } from './searchLocalAi.js';
-import { canUseLlm, canUseEmbedding } from '../core/aiAccess.js';
+import { STORAGE_KEYS, DEFAULTS } from '../core/constants.js';
+import { canUseLlm } from '../core/aiAccess.js';
 import { readStorage } from '../core/storage.js';
 import { readGeminiModel } from '../core/geminiModel.js';
 import { t } from '../core/i18n.js';
 
 // ─────────────────────────────────────────────
 // 1. LocalEmbeddingAdapter  (Vectorizer)
-//    Uses the existing Transformers.js Web Worker.
+//    The default choice. It has no encode(): the search process makes the vector from the text.
 // ─────────────────────────────────────────────
 export class LocalEmbeddingAdapter {
   /** @type {'vectorizer'} */
   kind = 'vectorizer';
   id = 'local';
-  displayName = 'Local Embedding (Transformers.js)';
-
-  /**
-   * @param {string} text
-   * @returns {Promise<number[]>}
-   */
-  async encode(text) {
-    if (!canUseEmbedding()) throw new Error('Embedding is OFF');
-    if (!isLocalAiReadyState()) {
-      throw new Error(
-        'Local AI model is not ready. Please initialise it from settings first.'
-      );
-    }
-    const timeoutMs = TIMINGS.WORKER_TIMEOUT_MS ?? 2000;
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('LocalEmbeddingAdapter: timeout')), timeoutMs)
-    );
-    const vector = await Promise.race([getVectorFromWorker(text), timeoutPromise]);
-    return Array.isArray(vector) ? vector : Array.from(vector);
-  }
+  displayName = 'Local Embedding';
 }
 
 // ─────────────────────────────────────────────

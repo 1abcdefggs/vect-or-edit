@@ -1,11 +1,12 @@
 import { icons } from '../core/icons.js';
 import { i18n, t } from '../core/i18n.js';
-import { resolveItemCode, resolveItemTitle } from './searchUtils.js';
+import { resolveItemCode, resolveItemTitle, shownScore, percentText } from './searchUtils.js';
 import { escapeHtml } from '../core/escape.js';
+import { isUntouched, insertPlan } from './searchTarget.js';
 
 let monacoContentWidget = null;
 
-export function showMonacoWidget(results, range, targetEditor, monacoInstance) {
+export function showMonacoWidget(results, range, targetEditor, monacoInstance, target) {
   if (monacoContentWidget) {
     targetEditor.removeContentWidget(monacoContentWidget);
   }
@@ -33,17 +34,12 @@ export function showMonacoWidget(results, range, targetEditor, monacoInstance) {
     `;
 
     visibleResults.forEach((r, index) => {
-      const scorePct = ((r.score || 0) * 100).toFixed(1);
+      const score = shownScore(r);
+      const scorePct = score === null ? '0' : (score * 100).toFixed(1);
       const code = resolveItemCode(r);
       const title = resolveItemTitle(r);
 
-      let tooltipParts = [];
-      const reservedKeys = new Set(['id', 'code', 'key', '@id', 'name', 'title', 'label', 'prefLabel', 'term', 'text', 'score', 'vector']);
-      for (let k in r) {
-        if (!reservedKeys.has(k) && r[k]) {
-          tooltipParts.push(`${k}: ${typeof r[k] === 'object' ? JSON.stringify(r[k]) : r[k]}`);
-        }
-      }
+      const tooltipParts = [r.definition, (r.synonyms || []).join(', ')].filter(Boolean);
       const tooltip = escapeHtml(tooltipParts.join('\n'));
 
       html += `
@@ -55,7 +51,7 @@ export function showMonacoWidget(results, range, targetEditor, monacoInstance) {
               <span style=" font-size: var(--fs-15); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(title)}</span>
               ${tooltipParts.length > 0 ? `<span style="color: var(--text-muted); font-size: var(--fs-11); margin-left: 4px;">(i)</span>` : ''}
             </div>
-            <span style="color: var(--success-color); font-size: var(--fs-12);  flex-shrink: 0;">${scorePct}%</span>
+            ${score === null ? '' : `<span style="color: var(--success-color); font-size: var(--fs-12);  flex-shrink: 0;">${escapeHtml(percentText(score, 1))}</span>`}
           </div>
         </div>
       `;
@@ -81,9 +77,12 @@ export function showMonacoWidget(results, range, targetEditor, monacoInstance) {
         e.stopPropagation();
         const idx = parseInt(item.getAttribute('data-index'), 10);
         const selectedResult = visibleResults[idx];
+        // The widened words, while the document is still the searched one
+        const searched = isUntouched(target, targetEditor) ? target.to : range;
+        const plan = insertPlan(targetEditor.getModel?.(), searched, selectedResult.name, selectedResult);
         targetEditor.executeEdits('vectorSearch', [{
-          range: range,
-          text: resolveItemTitle(selectedResult) || selectedResult.name,
+          range: plan.range,
+          text: plan.text,
           forceMoveMarkers: true
         }]);
         targetEditor.focus();

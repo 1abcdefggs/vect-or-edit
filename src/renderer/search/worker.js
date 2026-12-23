@@ -1,5 +1,4 @@
 import { pipeline, env } from '@huggingface/transformers';
-import { getEmbeddingModel } from './embeddingModels.js';
 import { createModelFileCache, migrateOldCache } from './modelFileCache.js';
 
 // Model files live in the model folder kept by the main process (main/embeddingModelStore.ts), not in the browser cache
@@ -37,35 +36,22 @@ if (env.backends?.onnx?.wasm) {
     env.backends.onnx.wasm.wasmPaths = undefined;
 }
 
-class PipelineSingleton {
-    static task = 'feature-extraction';
-    static model = 'Xenova/multilingual-e5-small';
-    static instance = null;
-    static activeDevice = 'CPU (WebAssembly SIMD)';
-
-    static async getInstance(modelName = null, progress_callback = null) {
-        const targetModel = modelName || this.model;
-        if (this.instance === null || this.model !== targetModel) {
-            this.model = targetModel;
-            this.instance = null; // Reset existing pipeline for new model
-            // Use ultra-fast, robust, low-memory Int8 quantized WASM SIMD
-            this.instance = await pipeline(this.task, this.model, { 
-                progress_callback,
-                device: 'wasm',
-                quantized: true,
-                dtype: 'q8'
-            });
-            this.activeDevice = 'CPU (WebAssembly SIMD)';
-            console.log(`[Worker] Running ${this.model} on CPU (WebAssembly SIMD, int8 quantized)`);
-            self.postMessage({ status: 'ready', model: this.model, device: this.activeDevice });
-        }
-        return this.instance;
-    }
+// The page only fetches model files; the search process (main side) makes the vectors.
+// WHY q8 on wasm: the int8 files are what the search process loads
+async function fetchModelFiles(model, progress_callback) {
+    const extractor = await pipeline('feature-extraction', model, {
+        progress_callback,
+        device: 'wasm',
+        quantized: true,
+        dtype: 'q8'
+    });
+    // The session is released at once: nothing runs on it
+    await extractor.dispose();
 }
 
-// Model will only be initialized when explicitly requested by the user
+// A model is fetched only when the user asks for it
 self.addEventListener('message', async (event) => {
-    const { text, type, model, requestId, kind } = event.data;
+    const { type, model, requestId } = event.data;
     if (type === 'modelStoreResult') {
         const { callId, result, error } = event.data;
         const pending = storeCalls.get(callId);
@@ -96,66 +82,25 @@ self.addEventListener('message', async (event) => {
     }
 
     if (type === 'init') {
-        // Explicit trigger for model download / initialization
+        // Explicit trigger for the download of the model that is to be used
         try {
-            await PipelineSingleton.getInstance(model, x => self.postMessage({ ...x, requestId }));
+            // WHY 'ready' is held back: it would say the model is in use before the search process has it
+            await fetchModelFiles(model, x => { if (x.status !== 'ready') self.postMessage({ ...x, requestId }); });
+            self.postMessage({ status: 'downloaded', model, requestId });
         } catch (err) {
-            self.postMessage({ status: 'error', error: err.message, requestId });
+            // WHY the model: the page may have asked for another one meanwhile
+            self.postMessage({ status: 'error', model, error: err.message, requestId });
         }
         return;
     }
 
     if (type === 'download') {
-        // Fetch model files into the model folder without switching the active model.
-        // The pipeline is dropped right after loading, so the singleton keeps its current model.
+        // Fetch model files into the model folder without switching the active model
         try {
-            await pipeline('feature-extraction', model, {
-                progress_callback: x => self.postMessage({ ...x, status: `download-${x.status}`, model, requestId }),
-                device: 'wasm',
-                quantized: true,
-                dtype: 'q8'
-            });
+            await fetchModelFiles(model, x => self.postMessage({ ...x, status: `download-${x.status}`, model, requestId }));
             self.postMessage({ status: 'download-complete', model, requestId });
         } catch (err) {
             self.postMessage({ status: 'download-error', error: err.message, model, requestId });
         }
-        return;
-    }
-
-    // Guard: Prevent auto-downloading model when computing embeddings if model has not been initialized yet
-    if (!PipelineSingleton.instance) {
-        self.postMessage({
-            status: 'error',
-            requestId,
-            error: 'AI Model is not initialized. Please configure or download the model from settings first.'
-        });
-        return;
-    }
-    
-    try {
-        let extractor = await PipelineSingleton.getInstance(model, x => {
-            self.postMessage({ ...x, requestId });
-        });
-
-        // Prefixes come from the model catalog (mirrors registry/facets.json): a search text is a query, a stored entry is a passage
-        const modelInfo = getEmbeddingModel(PipelineSingleton.model);
-        const prefix = kind === 'passage' ? modelInfo?.passagePrefix : modelInfo?.queryPrefix;
-        const formattedText = `${prefix ?? ''}${text}`;
-
-        let output = await extractor(formattedText, { pooling: 'mean', normalize: true });
-
-        self.postMessage({
-            status: 'complete',
-            requestId,
-            model: PipelineSingleton.model,
-            vector: Array.from(output.data)
-        });
-    } catch (err) {
-        self.postMessage({
-            status: 'error',
-            requestId,
-            error: err.message
-        });
     }
 });
-

@@ -39,6 +39,51 @@ function calculateMenuPosition(x, y, width, height, avoidTopY) {
   return { left, top };
 }
 
+/**
+ * Places the right-click menu from its real size. With the candidates beside it, only the entries count for the menu's
+ * place, so they stay where they are when the candidates arrive; the column takes the side that has room.
+ */
+function placeContextMenu(menu, x, y, avoidTopY) {
+  const chips = menu.querySelector('.pill-quick-candidates');
+  menu.classList.remove('candidates-right', 'candidates-left');
+  if (chips) chips.style.top = '';
+  const layoutButton = chips?.querySelector('.candidates-layout-button');
+  if (layoutButton) layoutButton.style.display = '';
+  const column = menu.candidatesLayout === 'right' ? chips : null;
+  // WHY before measuring: as a column the candidates leave the menu's own size to the entries
+  if (column) menu.classList.add('candidates-right');
+  const place = () => {
+    // WHY from the corner: near the right edge the menu would be measured narrower than it is
+    menu.style.left = '0px';
+    menu.style.top = '0px';
+    const width = menu.offsetWidth || 280;
+    const height = menu.offsetHeight || 320;
+    const { left, top } = calculateMenuPosition(x, y, width, height, avoidTopY);
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+    return { left, top, width, height };
+  };
+  const { left, top, width, height } = place();
+  if (!column) return;
+
+  const columnWidth = column.offsetWidth || width;
+  if (left + width + columnWidth > window.innerWidth - 15) {
+    menu.classList.remove('candidates-right');
+    if (left - columnWidth < 10) {
+      // WHY not stored: no room here says nothing about the next opening
+      // WHY hidden: the candidates stand above, so the button would offer what is already shown
+      if (layoutButton) layoutButton.style.display = 'none';
+      place();
+      return;
+    }
+    menu.classList.add('candidates-left');
+  }
+  // The column starts at the menu's top; it moves up only when its end would leave the window or cover the selected line
+  const limit = avoidTopY !== undefined && top + height <= avoidTopY ? avoidTopY - 10 : window.innerHeight - 30;
+  const lift = Math.max(Math.min(0, limit - top - (column.offsetHeight || 0)), 40 - top);
+  if (lift < 0) column.style.top = `${lift}px`;
+}
+
 export function showSelectionPopoverMenu(x, y, selectedText, onSelectCallback, triggerType = 'selection', avoidTopY) {
   removeContextMenu();
   if (triggerType === 'selection' && (!selectedText || !selectedText.trim())) return;
@@ -49,26 +94,38 @@ export function showSelectionPopoverMenu(x, y, selectedText, onSelectCallback, t
   let menu;
   let estWidth = 260;
   let estHeight = 36;
+  // The chips come later and make the menu taller: it is placed again, so a menu above the selection does not cover it
+  const onChips = () => {
+    if (activeContextMenu !== menu) return;
+    if (triggerType !== 'selection') {
+      placeContextMenu(menu, x, y, avoidTopY);
+      return;
+    }
+    const placed = calculateMenuPosition(x, y, estWidth, menu.offsetHeight || estHeight, avoidTopY);
+    menu.style.left = `${placed.left}px`;
+    menu.style.top = `${placed.top}px`;
+  };
 
   if (triggerType === 'selection') {
-    const { menu: pillMenu, hasMatches } = buildPillMenu({
+    menu = buildPillMenu({
       selectedText,
       onSelectCallback,
-      onDismiss: removeContextMenu
-    });
-    menu = pillMenu;
-    estHeight = hasMatches ? 70 : 36;
+      onDismiss: removeContextMenu,
+      onChips
+    }).menu;
   } else {
-    menu = buildPatternAMenu({ selectedText, onDismiss: removeContextMenu });
-    estWidth = 280;
-    estHeight = 320;
+    menu = buildPatternAMenu({ selectedText, onDismiss: removeContextMenu, onChips });
   }
 
-  const { left, top } = calculateMenuPosition(x, y, estWidth, estHeight, avoidTopY);
-  menu.style.left = `${left}px`;
-  menu.style.top = `${top}px`;
+  if (triggerType === 'selection') {
+    const { left, top } = calculateMenuPosition(x, y, estWidth, estHeight, avoidTopY);
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+  }
 
   document.body.appendChild(menu);
+  // The right-click menu is measured, so it is placed once it is in the page
+  if (triggerType !== 'selection') placeContextMenu(menu, x, y, avoidTopY);
   activeContextMenu = menu;
   activeMenuType = triggerType === 'selection' ? 'selection' : 'context';
 }

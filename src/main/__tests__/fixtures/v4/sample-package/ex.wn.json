@@ -1,0 +1,81 @@
+{
+  "@context": "http://globalwordnet.github.io/schemas/wn-json-context-1.5.json",
+  "@graph": [
+    {
+      "@context": {
+        "@language": "ja"
+      },
+      "@id": "ex",
+      "@type": "lime:Lexicon",
+      "label": "Example sample",
+      "language": "ja",
+      "email": "TODO",
+      "license": "TODO",
+      "version": "0.1",
+      "citation": "TODO",
+      "entry": [
+        {
+          "@id": "ex-n1",
+          "lemma": {
+            "writtenForm": "太陽光発電",
+            "pronunciation": [
+              {
+                "value": "たいようこうはつでん",
+                "notation": "kana",
+                "phonemic": true
+              }
+            ]
+          },
+          "partOfSpeech": "noun",
+          "sense": [
+            {
+              "@id": "ex-n1-s1",
+              "synsetRef": "ex-00000001-n",
+              "n": 1
+            }
+          ]
+        },
+        {
+          "@id": "ex-n2",
+          "lemma": {
+            "writtenForm": "発電"
+          },
+          "partOfSpeech": "noun",
+          "sense": [
+            {
+              "@id": "ex-n2-s1",
+              "synsetRef": "ex-00000002-n",
+              "n": 1
+            }
+          ]
+        }
+      ],
+      "synset": [
+        {
+          "@id": "ex-00000001-n",
+          "partOfSpeech": "noun",
+          "definition": [
+            {
+              "gloss": "sample definition (TODO: source text)"
+            }
+          ],
+          "members": [
+            "ex-n1-s1"
+          ]
+        },
+        {
+          "@id": "ex-00000002-n",
+          "partOfSpeech": "noun",
+          "definition": [
+            {
+              "gloss": "sample definition (TODO)"
+            }
+          ],
+          "members": [
+            "ex-n2-s1"
+          ]
+        }
+      ]
+    }
+  ]
+}

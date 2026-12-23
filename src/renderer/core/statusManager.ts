@@ -2,7 +2,7 @@
  * 7-Stage Pipeline Status Controller
  * Coordinates and updates the 7 diagnostic stages:
  * 1. RUST-ENGINE (Native DLL)
- * 2. HNSW-INDEX (Knowledge Base & Vector Index)
+ * 2. INDEX (Knowledge Base & Vector Index)
  * 3. CONFIG (User Settings)
  * 4. THEME (Color Palettes & Monaco Theme)
  * 5. LOCALE (i18n Dictionaries)
@@ -23,7 +23,7 @@ const subsystemState: Record<SubsystemType, SubsystemStatus> = {
   monaco: 'loading', // 4. Monaco Editor
   bin: 'loading',    // 5. Rust Binary
   ai: 'standby',     // 6. AI Model
-  kb: 'standby'      // 7. Knowledge Base & HNSW
+  kb: 'standby'      // 7. Knowledge Base & index
 };
 
 const badgeMap: Record<SubsystemType, string> = {

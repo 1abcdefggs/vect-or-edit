@@ -35,7 +35,8 @@
   border-radius: var(--radius-md);
   padding: 10px 12px;
   transition: all 0.2s ease;
-  cursor: pointer;
+  /* WHY no pointer: only the Insert button inserts, the card itself does nothing on a click */
+  cursor: default;
   overflow: visible;
   display: flex;
   flex-direction: column;
@@ -284,11 +285,6 @@
   overflow: hidden;
 }
 
-.result-card--preliminary {
-  opacity: 0.85;
-  border-left: 3px solid #818cf8;
-}
-
 .result-card--compact .score-progress-bar {
   top: auto;
   bottom: 0;
@@ -406,7 +402,7 @@
   -webkit-line-clamp: 1;
 }
 
-/* Score breakdown of a dictionary result (04-04 L10-2): one quiet line under the body; it wraps instead of being cut */
+/* Score breakdown of a dictionary result (04-04 L10-2): quiet lines under the body; they wrap instead of being cut */
 .result-card__breakdown {
   position: relative;
   z-index: 1;
@@ -417,6 +413,11 @@
   overflow-wrap: anywhere;
 }
 
+.result-card__details > summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
 .result-card__meta {
   position: relative;
   z-index: 1;
@@ -425,6 +426,16 @@
   gap: 6px;
   min-width: 0;
   margin-top: 3px;
+}
+
+/* A row with only the ID (hidden until hover or focus) takes no line of its own: the ID sits at the right of the closed
+   "Score details" line. WHY only while closed: the open numbers use the whole width */
+.result-card:has(.result-card__details:not([open])) > .result-card__meta:not(:has(.result-card__kind)) {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  max-width: 50%;
+  margin-top: 0;
 }
 
 .result-card__kind {

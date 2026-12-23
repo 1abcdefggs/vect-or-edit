@@ -121,6 +121,8 @@
   "models": [
     {
       "id": "Xenova/multilingual-e5-small",
+      "hfId": "intfloat/multilingual-e5-small",
+      "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
       "spaceId": "F.embedding.e5small",
       "dimensions": 384,
       "sizeMB": 118,
@@ -247,6 +249,8 @@
     },
     {
       "id": "Xenova/all-MiniLM-L6-v2",
+      "hfId": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "751bff37182d3f1213fa05d7196b954e230abad9",
       "spaceId": "Xenova/all-MiniLM-L6-v2",
       "dimensions": 384,
       "sizeMB": 23,
@@ -281,6 +285,8 @@
     },
     {
       "id": "Xenova/bge-small-en-v1.5",
+      "hfId": "BAAI/bge-small-en-v1.5",
+      "revision": "ea104dacec62c0de699686887e3f920caeb4f3e3",
       "spaceId": "Xenova/bge-small-en-v1.5",
       "dimensions": 384,
       "sizeMB": 34,
@@ -574,6 +580,8 @@
     },
     {
       "id": "onnx-community/ruri-v3-130m-ONNX",
+      "hfId": "cl-nagoya/ruri-v3-130m",
+      "revision": "cbd305d39c17cc58375ceb29586996e7d98d48c0",
       "spaceId": "onnx-community/ruri-v3-130m-ONNX",
       "dimensions": 512,
       "sizeMB": 127,
@@ -608,6 +616,8 @@
     },
     {
       "id": "onnx-community/ruri-v3-310m-ONNX",
+      "hfId": "cl-nagoya/ruri-v3-310m",
+      "revision": "fcf9f60dcb54b4271358de97c0688ec2b97325a6",
       "spaceId": "onnx-community/ruri-v3-310m-ONNX",
       "dimensions": 768,
       "sizeMB": 301,
@@ -642,6 +652,8 @@
     },
     {
       "id": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "hfId": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
       "spaceId": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
       "dimensions": 384,
       "sizeMB": 118,
@@ -712,8 +724,11 @@
         "verifiedAt": "2026-10-21"
       },
       "downloadsMonthly": 285618,
-      "prefixes": null,
-      "maxTokens": null,
+      "prefixes": {
+        "query": "",
+        "passage": ""
+      },
+      "maxTokens": 128,
       "crossLingual": null,
       "sourceUrls": {
         "model": "https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2"

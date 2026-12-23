@@ -1,4 +1,3 @@
-import { allDictEntries } from '../../search/dictionary.js';
 import { i18n } from '../../core/i18n.js';
 import { STORAGE_KEYS } from '../../core/constants.js';
 import { readStorage } from '../../core/storage.js';

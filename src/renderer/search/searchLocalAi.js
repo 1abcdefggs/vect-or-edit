@@ -1,10 +1,9 @@
 import { t, tLog } from '../core/i18n.js';
-import { readStorage, removeStorage } from '../core/storage.js';
+import { readStorage, removeStorage, writeStorage } from '../core/storage.js';
 import { setLedStatus, led } from '../core/statusManager.js';
 import { i18n } from '../core/i18n.js';
-import { reRenderWithCurrentResults } from './searchUi.js';
 import { STORAGE_KEYS, DEFAULTS } from '../core/constants.js';
-import { markModelDownloaded, getActiveModelId, refreshDownloadedModelIds, hasModelStore } from './embeddingModels.js';
+import { markModelDownloaded, getActiveModelId, refreshDownloadedModelIds, keepEarlierDefaultModel, hasModelStore } from './embeddingModels.js';
 import { attachModelStoreRelay, isModelStoreMessage } from './modelStoreRelay.js';
 import { showToast } from '../ui/notifications/toastManager.js';
 
@@ -20,8 +19,8 @@ const loggedModelFiles = new Set();
 let embeddingWorker = null;
 let isWorkerInitialized = false;
 
-let nextRequestId = 1;
-const pendingRequests = new Map();
+// The model of the newest init request; a download that ends after another one was asked for does not switch back
+let wantedModel = null;
 // Settles when the old browser cache has been copied into the model folder (once per start); model loads wait for it,
 // so a model being copied is not downloaded at the same time
 let resolveMigration = () => {};
@@ -38,27 +37,127 @@ export function requestEmbeddingModelDownload(modelId) {
   void migrationDone.then(() => embeddingWorker?.postMessage({ type: 'download', model: modelId, requestId: `download_${Date.now()}` }));
 }
 
-export function initLocalAiWorker(getCurrentResults) {
+/** The last search is sent again: the model changed what can be found */
+function searchInputsChanged() {
+  window.dispatchEvent(new CustomEvent('app:searchInputsChanged'));
+}
+
+// The main process loads the model into the search process and decides which dictionaries fit it.
+// The truncation switch (settings page) goes along: 'off' stops it from cutting vectors to a shorter length
+async function announceModel(modelId) {
+  try {
+    const reply = await window.engineAPI?.setEmbeddingModel?.(modelId, readStorage(STORAGE_KEYS.EMBEDDING_TRUNCATION) !== 'off');
+    window.dispatchEvent(new CustomEvent('app:slotCompatChanged'));
+    return reply?.model ? reply : { model: 'failed', error: reply?.error };
+  } catch (err) {
+    return { model: 'failed', error: String(err?.message || err) };
+  }
+}
+
+/** Asks for the model; the worker downloads it first when the search process does not have its files */
+async function loadModel(model) {
+  const reply = await announceModel(model);
+  // WHY: another model was chosen meanwhile, so this answer is about one that nobody waits for
+  if (wantedModel !== model) return loadWanted();
+  if (reply.model === 'ready') modelReady(model);
+  else if (reply.model === 'not-downloaded') embeddingWorker?.postMessage({ type: 'init', model });
+  else modelFailed(reply.error || reply.model);
+}
+
+function loadWanted() {
+  loadingModel = wantedModel;
+  loggedModelFiles.clear();
+  return loadModel(wantedModel);
+}
+
+async function afterDownload(model) {
+  await markModelDownloaded(model);
+  notifyEmbeddingModelsChanged();
+  if (wantedModel !== model) return loadWanted();
+  const reply = await announceModel(model);
+  if (wantedModel !== model) return loadWanted();
+  // WHY no second download: files that were just fetched and are still missing could not be stored
+  if (reply.model === 'ready') modelReady(model);
+  else modelFailed(reply.error || reply.model);
+}
+
+function modelReady(loadedModel) {
+  isLocalAiDownloading = false;
+  if (isLocalAiReady && lastReadyModel === loadedModel) {
+    searchInputsChanged();
+    return;
+  }
+  lastReadyModel = loadedModel;
+  isLocalAiReady = true;
+  // WHY stored: an install that runs on a model without having chosen it must not move when the default changes
+  // or another model is downloaded
+  if (!readStorage(STORAGE_KEYS.LOCAL_EMBEDDING_MODEL)) {
+    try {
+      writeStorage(STORAGE_KEYS.LOCAL_EMBEDDING_MODEL, loadedModel);
+    } catch {
+      // Storage unavailable: the next start decides again
+    }
+  }
+  window.__isLocalAiModelReady = true;
+  const modelShortName = loadedModel.split('/').pop();
+  setLedStatus('ai', true, led('led_ai_ready', { model: modelShortName }));
+  window.dispatchEvent(new CustomEvent('app:settingsChanged'));
+  window.dispatchEvent(new CustomEvent('app:aiModelProgress', { detail: { pct: 100, status: 'ready', model: loadedModel } }));
+  void markModelDownloaded(loadedModel).then(notifyEmbeddingModelsChanged);
+
+  const modalDownloadProgress = document.getElementById('modalAiDownloadProgress');
+  if (modalDownloadProgress) modalDownloadProgress.style.display = 'none';
+  const localAiStatusBadge = document.getElementById('localAiStatusBadge');
+  if (localAiStatusBadge) {
+    localAiStatusBadge.textContent = `${i18n.local_ai_ready || 'Local AI: Ready'} (${modelShortName})`;
+    localAiStatusBadge.style.color = 'var(--success-color, #10b981)';
+  }
+  const btnInitLocalAi = document.getElementById('btnInitLocalAi');
+  if (btnInitLocalAi) btnInitLocalAi.style.display = 'none';
+  searchInputsChanged();
+}
+
+function modelFailed(error) {
+  isLocalAiDownloading = false;
+  // WHY forgotten: the LED shows the error now, so going back to the earlier model must report it ready again
+  lastReadyModel = null;
+  console.warn('Embedding model reported error:', error);
+  setLedStatus('ai', 'error', led('led_ai_error', { error }));
+  void window.engineAPI?.isLowMemory?.().then((low) => {
+    if (low) showToast(t('ai_load_low_memory'), 'error');
+  });
+  // The sidebar switch and the first-run setup wait for this event to leave "preparing"
+  window.dispatchEvent(new CustomEvent('app:aiModelProgress', { detail: { pct: 0, status: 'error', model: loadingModel } }));
+  const btnInitLocalAi = document.getElementById('btnInitLocalAi');
+  if (btnInitLocalAi) {
+    btnInitLocalAi.disabled = false;
+    btnInitLocalAi.style.opacity = '1';
+  }
+  searchInputsChanged();
+}
+
+export function initLocalAiWorker() {
   if (typeof window === 'undefined') return;
   if (isWorkerInitialized && embeddingWorker) return;
   isWorkerInitialized = true;
 
-  // The main process decides which dictionaries fit the selected model, so it must know the model (at start and on every switch)
-  // The truncation switch (settings page) goes along: 'off' stops the main process from cutting vectors to a shorter length
-  const announceModel = (modelId) => window.engineAPI?.setEmbeddingModel?.(modelId, readStorage(STORAGE_KEYS.EMBEDDING_TRUNCATION) !== 'off')
-    .then(() => window.dispatchEvent(new CustomEvent('app:slotCompatChanged')))
-    .catch(() => {});
-  announceModel(getActiveModelId());
-  window.addEventListener('app:embeddingTruncationChanged', () => announceModel(getActiveModelId()));
+  // The main process must know the selected model at start and on every switch
+  void announceModel(getActiveModelId());
+  window.addEventListener('app:embeddingTruncationChanged', () => { void announceModel(getActiveModelId()); });
 
   window.addEventListener('app:requestLocalAiInit', (ev) => {
     const modelToLoad = ev?.detail?.model || readStorage(STORAGE_KEYS.LOCAL_EMBEDDING_MODEL) || DEFAULTS.LOCAL_EMBEDDING_MODEL;
-    announceModel(modelToLoad);
-    if (isLocalAiDownloading) return;
+    wantedModel = modelToLoad;
+    // WHY: another model was asked for, so the next ready reply, also of the earlier one, runs the whole ready path
+    if (modelToLoad !== lastReadyModel) lastReadyModel = null;
+    if (isLocalAiDownloading) {
+      void announceModel(modelToLoad);
+      return;
+    }
     isLocalAiDownloading = true;
     loadingModel = modelToLoad;
     loggedModelFiles.clear();
-    void migrationDone.then(() => embeddingWorker?.postMessage({ type: 'init', model: modelToLoad }));
+    void migrationDone.then(() => loadModel(modelToLoad));
   });
 
   try {
@@ -67,7 +166,7 @@ export function initLocalAiWorker(getCurrentResults) {
     embeddingWorker.addEventListener('message', (e) => {
       const data = e.data || {};
       if (isModelStoreMessage(data)) return;
-      const { requestId, status, error, vector } = data;
+      const { status, error } = data;
 
       // 0. Old browser cache copied: the list now comes from the model folder; a model already on this device loads.
       // Until the worker reports ready, the Embedding counts as not configured
@@ -79,6 +178,9 @@ export function initLocalAiWorker(getCurrentResults) {
         }
         resolveMigration();
         void refreshDownloadedModelIds().then((ids) => {
+          // WHY first: the list and the load below must see the model this install stays on. The start-up announcement
+          // may have named the new default; loading announces the model again, and the dictionaries are judged by that one
+          keepEarlierDefaultModel(ids);
           notifyEmbeddingModelsChanged();
           const activeModel = getActiveModelId();
           if (ids.has(activeModel)) {
@@ -88,26 +190,11 @@ export function initLocalAiWorker(getCurrentResults) {
         return;
       }
 
-      // A downloaded file could not be stored (folder missing, disk full): the model works now but is not kept
+      // A downloaded file could not be stored (folder missing, disk full): the search process then cannot load the model
       if (status === 'store-write-failed') {
         window.appendSystemLog?.(tLog('log_model_store_write_failed', { model: data.model }), 'warn');
         showToast(t('model_store_write_failed', { model: String(data.model).split('/').pop() }), 'error');
         return;
-      }
-
-      // 1. Route request-specific results
-      if (requestId && pendingRequests.has(requestId)) {
-        const { resolve, reject, timer } = pendingRequests.get(requestId);
-        if (timer) clearTimeout(timer);
-        pendingRequests.delete(requestId);
-
-        if (status === 'complete') {
-          resolve(vector);
-          return;
-        } else if (status === 'error') {
-          reject(new Error(error || 'Worker error'));
-          return;
-        }
       }
 
       // 2a. Background download (does not change the active model)
@@ -130,7 +217,6 @@ export function initLocalAiWorker(getCurrentResults) {
       const modalDownloadFile = document.getElementById('modalAiDownloadFile');
       const modalDownloadPct = document.getElementById('modalAiDownloadPct');
       const modalDownloadBar = document.getElementById('modalAiDownloadProgressBar');
-      const localAiStatusBadge = document.getElementById('localAiStatusBadge');
       const btnInitLocalAi = document.getElementById('btnInitLocalAi');
 
       if (status === 'initiate' || status === 'download' || status === 'progress') {
@@ -163,53 +249,19 @@ export function initLocalAiWorker(getCurrentResults) {
         if (systemLogPanel && systemLogPanel.style.display === 'none') {
           systemLogPanel.style.display = 'flex';
         }
-      } else if (status === 'done') {
-        // One file finished downloading. The model is not ready until the worker reports "ready", so say nothing here
-        return;
-      } else if (status === 'ready') {
-        const loadedModel = data.model || readStorage(STORAGE_KEYS.LOCAL_EMBEDDING_MODEL) || DEFAULTS.LOCAL_EMBEDDING_MODEL;
-        if (isLocalAiReady && lastReadyModel === loadedModel) return;
-        lastReadyModel = loadedModel;
-        isLocalAiReady = true;
-        window.__isLocalAiModelReady = true;
-        isLocalAiDownloading = false;
-        const modelShortName = loadedModel.split('/').pop();
-        setLedStatus('ai', true, led('led_ai_ready', { model: modelShortName }));
-        window.dispatchEvent(new CustomEvent('app:settingsChanged'));
-        window.dispatchEvent(new CustomEvent('app:aiModelProgress', { detail: { pct: 100, status: 'ready', model: loadedModel } }));
-        void markModelDownloaded(loadedModel).then(notifyEmbeddingModelsChanged);
-        
-        if (modalDownloadProgress) modalDownloadProgress.style.display = 'none';
-        if (localAiStatusBadge) {
-          localAiStatusBadge.textContent = `${i18n.local_ai_ready || 'Local AI: Ready'} (${modelShortName})`;
-          localAiStatusBadge.style.color = 'var(--success-color, #10b981)';
-        }
-        if (btnInitLocalAi) {
-          btnInitLocalAi.style.display = 'none';
-        }
-
-        // Redraw from the unfiltered candidates, so the threshold keeps working
-        reRenderWithCurrentResults();
+      } else if (status === 'downloaded') {
+        void afterDownload(data.model);
       } else if (status === 'error') {
-        isLocalAiDownloading = false;
-        console.warn("Embedding worker reported error:", error);
-        setLedStatus('ai', 'error', led('led_ai_error', { error }));
-        void window.engineAPI?.isLowMemory?.().then((low) => {
-          if (low) showToast(t('ai_load_low_memory'), 'error');
-        });
-        // The sidebar switch and the first-run setup wait for this event to leave "preparing"
-        window.dispatchEvent(new CustomEvent('app:aiModelProgress', { detail: { pct: 0, status: 'error', model: loadingModel } }));
-        if (btnInitLocalAi) {
-          btnInitLocalAi.disabled = false;
-          btnInitLocalAi.style.opacity = '1';
-        }
-        // Redraw from the unfiltered candidates, so the threshold keeps working
-        reRenderWithCurrentResults();
+        // WHY: another model was chosen while this one was fetched; its failure says nothing about that one
+        if (data.model && wantedModel !== data.model) void loadWanted();
+        else modelFailed(error);
       }
     });
     embeddingWorker.postMessage({ type: 'migrate', store: hasModelStore(), requestId: `migrate_${Date.now()}` });
   } catch (e) {
     console.error("Worker initialization failed", e);
+    // WHY: no list will come; an install request must not wait for it forever
+    keepEarlierDefaultModel(new Set());
   }
 }
 
@@ -218,37 +270,17 @@ export function isLocalAiLoading() {
   return isLocalAiDownloading;
 }
 
+/** The model being loaded or downloaded for use; null when none is */
+export function loadingEmbeddingModel() {
+  return isLocalAiDownloading ? wantedModel : null;
+}
+
+/** The model that is ready; null after a failure or once another one was asked for */
+export function readyEmbeddingModel() {
+  return lastReadyModel;
+}
+
 export function isLocalAiReadyState() {
   return Boolean(isLocalAiReady || window.__isLocalAiModelReady);
 }
 
-/** kind: 'query' (default, a search text) or 'passage' (an entry to be stored in the Knowledge) */
-export function getVectorFromWorker(text, timeoutMs = 8000, kind = 'query') {
-  return new Promise((resolve, reject) => {
-    if (!embeddingWorker) {
-      return reject(new Error("Worker not initialized"));
-    }
-    if (!isLocalAiReadyState()) {
-      return reject(new Error("Local AI model is not ready. Please initialize from settings."));
-    }
-
-    const requestId = `req_${nextRequestId++}_${Date.now()}`;
-    
-    const timer = setTimeout(() => {
-      if (pendingRequests.has(requestId)) {
-        pendingRequests.delete(requestId);
-        reject(new Error("Vector computation timeout"));
-      }
-    }, timeoutMs);
-
-    pendingRequests.set(requestId, { resolve, reject, timer });
-
-    try {
-      embeddingWorker.postMessage({ text, requestId, kind });
-    } catch (err) {
-      clearTimeout(timer);
-      pendingRequests.delete(requestId);
-      reject(err);
-    }
-  });
-}

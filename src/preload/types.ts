@@ -1,3 +1,4 @@
+import type { SearchRequest, SearchResponse } from '../shared/search';
 export interface ValidationMarker {
   line: number;
   message: string;
@@ -7,19 +8,6 @@ export interface ValidationMarker {
 export interface ValidationResponse {
   is_valid: boolean;
   markers: ValidationMarker[];
-}
-
-export interface SearchResultItem {
-  id?: string;
-  score: number;
-  name?: string;
-  [key: string]: any;
-}
-
-export interface SearchVectorResponse {
-  success: boolean;
-  data: SearchResultItem[];
-  error?: string;
 }
 
 export interface SaveFileResponse {
@@ -51,7 +39,6 @@ export interface ImportKnowledgeBaseResponse {
   fileName?: string;
   profileName?: string;
   count?: number;
-  data?: any[];
   canceled?: boolean;
   slots?: KnowledgeSlot[];
   error?: string;
@@ -95,6 +82,9 @@ export interface KnowledgeSlotCompat {
   /** ok: same space; approximate: cut to a shorter length; unverified: old dictionary, same length; unchecked: model not announced yet; excluded: not in the vector index; unreadable: the file could not be read at all */
   state: 'ok' | 'approximate' | 'unverified' | 'unchecked' | 'excluded' | 'unreadable';
   reason?: 'space-mismatch' | 'dim-mismatch-unknown-space' | 'dim-not-truncatable' | 'dim-mismatch-mixed' | 'dim-inconsistent' | 'no-vectors' | 'truncation-off' | 'missing' | 'locked' | 'format';
+  /** Set when a v4 package is refused: the locale key of the reason and its values */
+  errorCode?: string;
+  errorParams?: Record<string, string>;
 }
 
 export interface KnowledgeSlot {
@@ -146,8 +136,9 @@ export interface ModelFolderState {
 }
 
 export interface EngineAPI {
-  searchVector: (vector: number[], limit?: number) => Promise<SearchVectorResponse>;
-  setEmbeddingModel?: (modelId: string, allowTruncation?: boolean) => Promise<{ success: boolean; slots?: KnowledgeSlot[] }>;
+  /** One selection in, what it means and what is close to it out */
+  search: (request: SearchRequest) => Promise<SearchResponse>;
+  setEmbeddingModel?: (modelId: string, allowTruncation?: boolean) => Promise<{ success: boolean; slots?: KnowledgeSlot[]; model?: 'ready' | 'not-downloaded' | 'failed'; error?: string }>;
   saveFile: (content: string, defaultName?: string, forceDialog?: boolean, openElsewhere?: string[], overwriteHeld?: boolean) => Promise<{ success: boolean, heldPath?: string, path?: string, filePath?: string, error?: string }>;
   exportFile: (content: string, defaultName?: string) => Promise<{ success: boolean, filePath?: string, canceled?: boolean, error?: string }>;
   openFile: () => Promise<{ success: boolean, path?: string, filePath?: string, fileName?: string, content?: string, encoding?: string, keepsPath?: boolean, error?: string }>;
@@ -193,8 +184,6 @@ export interface EngineAPI {
   loadSettings: () => Promise<{ success: boolean, settings?: any, error?: string }>;
   saveSettings: (settings: any) => Promise<{ success: boolean, error?: string }>;
   validateDocument: (text: string) => Promise<ValidationResponse>;
-  loadImeDict: () => Promise<string>;
-  getKnowledgeBase: () => Promise<any[]>;
   getActiveDictName: () => Promise<string>;
   getActiveProfile: () => Promise<any>;
   getEngineStatus: () => Promise<EngineStatus>;
@@ -250,15 +239,21 @@ export interface EngineAPI {
   openExternal: (url: string) => Promise<{ success: boolean; error?: string }>;
   setGoalProfile: (customPath?: string) => Promise<{ success: boolean; goal?: any; filePath?: string; error?: string }>;
   resetGoalProfile: () => Promise<{ success: boolean; goal?: null; error?: string }>;
-  addUserNote: (note: { name: string; definition: string; vector: number[]; modelId?: string }) => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; data?: any[]; noteCount?: number; error?: string; errorCode?: string }>;
-  addKnowledgeSlot: (customPath?: string, vencPassword?: string, importMode?: 'copy' | 'reference') => Promise<{ success: boolean; canceled?: boolean; importMode?: 'copy' | 'reference' | null; slots?: KnowledgeSlot[]; totalCount?: number; data?: any[]; activeGoal?: any; error?: string; requiresPassword?: boolean; filePath?: string }>;
-  removeKnowledgeSlot: (slotId: string) => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; data?: any[]; error?: string }>;
-  clearAllKnowledgeSlots: () => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; data?: any[]; error?: string }>;
+  addUserNote: (note: { name: string; definition: string }) => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; noteCount?: number; error?: string; errorCode?: string }>;
+  addKnowledgeSlot: (customPath?: string, vencPassword?: string, importMode?: 'copy' | 'reference') => Promise<{ success: boolean; canceled?: boolean; importMode?: 'copy' | 'reference' | null; slots?: KnowledgeSlot[]; totalCount?: number; activeGoal?: any; error?: string; requiresPassword?: boolean; filePath?: string; locked?: { filePath: string; importMode: 'copy' | 'reference' | null }[]; copyFailure?: { errorCode: string; errorParams: Record<string, string>; error: string } | null; errorCode?: string; errorParams?: Record<string, string>; refused?: { errorCode: string; errorParams: Record<string, string>; error: string }[] }>;
+  removeKnowledgeSlot: (slotId: string) => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; error?: string }>;
+  clearAllKnowledgeSlots: () => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; error?: string }>;
   minimizeWindow: () => Promise<boolean>;
   maximizeWindow: () => Promise<boolean>;
   isLowMemory: () => Promise<boolean>;
   closeWindow: () => Promise<boolean>;
   getSlotInfo: (slotId: string) => Promise<{
+    /** Sources of a v4 package (manifest.sources) */
+    sources?: { id: string; label?: string; license?: string; url?: string; citation?: string; publisher?: string; creator?: string }[];
+    /** NOTICE.md of a v4 package, plain text */
+    notice?: string;
+    errorCode?: string;
+    errorParams?: Record<string, string>;
     success: boolean;
     encrypted?: boolean;
     itemCount?: number;
@@ -270,7 +265,6 @@ export interface EngineAPI {
   getZoomFactor: () => number;
   checkUpdate: () => Promise<{ hasUpdate: boolean; version?: string; releaseDate?: string }>;
   installUpdate: () => Promise<void>;
-  querySemantics?: (query: string, context?: string) => Promise<any>;
   getAppVersion: () => Promise<string>;
   getStartupStatus: () => Promise<{ installMode: 'installed' | 'portable'; items: Array<{ key: string; path: string; exists: boolean }> }>;
   /** The places the app uses; opening takes the item key only */

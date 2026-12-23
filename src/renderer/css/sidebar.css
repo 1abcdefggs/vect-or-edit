@@ -53,12 +53,106 @@ body.resizing-sidebar .workspace-resizer {
   container-name: suggestion-sidebar;
 }
 
+/* The heading of the top row is shown whole or not at all: a sliver of its first letter looked like a mark.
+   WHY by wrapping, not by a width: the text differs by language. The empty first item keeps line one, so a heading
+   that does not fit goes to line two, which is cut off */
+.sidebar-header .sidebar-vector-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  min-width: 0;
+  height: 1lh;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sidebar-vector-title::before {
+  content: '';
+  width: 0;
+  height: 1lh;
+}
+
+.sidebar-vector-title > span {
+  flex: none;
+}
+/* While the model is being installed, "preparing" stands where the name is and the knob shows neither OFF nor ON.
+   WHY both texts in one grid cell: the cell is as wide as the longer one in every state, so nothing moves or overlaps.
+   Before the narrow rule below, which hides the whole cell */
+#btnSidebarEmbeddingModel .ai-switch-pill__name {
+  display: inline-grid;
+  text-align: center;
+}
+
+#btnSidebarEmbeddingModel .ai-switch-pill__name > span {
+  grid-area: 1 / 1;
+}
+
+#btnSidebarEmbeddingModel .ai-switch-pill__preparing {
+  visibility: hidden;
+}
+
+/* WHY opacity: the name is the switch's accessible name, and visibility: hidden would take it out */
+#btnSidebarEmbeddingModel[data-installing="true"] .ai-switch-pill__name > :not(.ai-switch-pill__preparing) {
+  opacity: 0;
+}
+
+#btnSidebarEmbeddingModel[data-installing="true"] .ai-switch-pill__preparing {
+  visibility: visible;
+}
+
+#btnSidebarEmbeddingModel[data-installing="true"] .toggle-switch__knob::after {
+  content: '\2026';
+}
+
 /* Top row: open/close button, embedding switch (with its name), JSON copy button and gear need 358px of content width
    (measured with the Japanese name, 2026-11-19); below that the switch keeps only its icon, track and state dot, as the editor's LLM switch does */
 @container suggestion-sidebar (width < 358px) {
   #btnSidebarEmbeddingModel .ai-switch-pill__name {
     display: none;
   }
+}
+
+/* The scroll area under the top row: cards, Editor Options and results (suggestionSidebar.html) */
+.sidebar-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* Tools of the results (JSON copy): no height while the button is hidden */
+.results-tools {
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.results-tools > button {
+  margin: var(--spacing-sm) var(--spacing-sm) 0;
+}
+
+/* The top row and the cards are two header boxes: no extra gap where they meet */
+.suggestion-sidebar > .sidebar-header {
+  padding-bottom: 5px;
+}
+
+.sidebar-scroll > .sidebar-header--cards {
+  padding-top: 0;
+}
+
+/* The list takes its natural height and scrolls with the cards. WHY only while Editor Options is closed: the opened card
+   shares the height with a list that scrolls by itself */
+.sidebar-scroll:has(> .monaco-options-card.collapsed) > .results-list {
+  flex: 1 0 auto;
+  overflow: visible;
+}
+
+/* A full height while it has an answer. WHY: a short answer can then still be scrolled to the top */
+.sidebar-scroll:has(> .monaco-options-card.collapsed) > .results-list:has(.result-card, .empty-state, .loading-state) {
+  min-height: 100%;
 }
 
 /* Startup sweep (ui/layout/sidebarResizer.ts): the pane folds to the rail width, then opens to the saved width */
@@ -439,10 +533,8 @@ body.sidebar-collection-inactive #sidebarCollectionBand .collection-group-icon {
 }
 
 /* The chat tab is shown: the Collection side steps back (the same way the Editor Options mode does it) */
-body.sidebar-chat-mode:not(.sidebar-options-mode) #suggestionSidebar .semantic-control-container,
-body.sidebar-chat-mode:not(.sidebar-options-mode) #suggestionSidebar #vectorResultsList,
-body.sidebar-chat-mode:not(.sidebar-options-mode) #suggestionSidebar #monacoOptionsCard {
-  /* !important: the container carries its display in a style attribute */
+body.sidebar-chat-mode:not(.sidebar-options-mode) #suggestionSidebar .sidebar-scroll {
+  /* !important: the same strength as the other mode rules below */
   display: none !important;
 }
 

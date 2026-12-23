@@ -6,7 +6,7 @@
 /**
  * Importing a dictionary: copy it into the workspace collection (default) or read it where it is.
  * A copy is a byte copy (a .venc stays encrypted) and never overwrites a file. A v3 separate-vectors dictionary takes
- * its kb_<domain>.safetensors along.
+ * its kb_<domain>.safetensors along. A v4 package is a folder and is copied whole, as one dictionary.
  */
 import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
@@ -31,6 +31,19 @@ export function checkKnowledgeItems(file: string, items: any[], skippedNoVector:
   if (items.length > 0) return textOnly || Array.isArray(items[0].vector) ? null : noVector;
   if (skippedNoVector > 0) return noVector;
   return { errorCode: 'error_slot_empty', errorParams: { file }, error: `File "${file}" is empty or could not be loaded.` };
+}
+
+/** The reply fields for encrypted files that wait for a password; none when no file waits */
+export function lockedFields(filePaths: string[], importMode: ImportMode | null) {
+  if (filePaths.length === 0) return {};
+  return {
+    // WHY the mode on every entry: it was asked for this selection and must not be asked again per file
+    locked: filePaths.map((filePath) => ({ filePath, importMode })),
+    // WHY the single-file fields stay: a caller that reads only them still gets the first file
+    requiresPassword: true,
+    filePath: filePaths[0],
+    importMode
+  };
 }
 
 /** Asks how to import; null when cancelled */
@@ -76,7 +89,8 @@ async function askVectorsClash(win: BrowserWindow, name: string, vectorsName: st
 
 /** Walks "name.ext", "name (2).ext", ... up to the first free name; `same` is an earlier copy with the content of the source */
 async function findTarget(dir: string, name: string, source: string): Promise<{ same?: string; free: string }> {
-  const ext = path.extname(name);
+  // A folder name keeps its dots: the number goes at its end
+  const ext = fs.statSync(source).isDirectory() ? '' : path.extname(name);
   const stem = name.slice(0, name.length - ext.length);
   let candidate = path.join(dir, name);
   for (let n = 2; fs.existsSync(candidate); n++) {
@@ -88,11 +102,81 @@ async function findTarget(dir: string, name: string, source: string): Promise<{ 
 
 async function sameContent(a: string, b: string): Promise<boolean> {
   try {
+    if ((await fsPromises.stat(a)).isDirectory()) return await sameTree(a, b);
     const [x, y] = await Promise.all([fsPromises.readFile(a), fsPromises.readFile(b)]);
     return x.equals(y);
   } catch {
     return false;
   }
+}
+
+/** Same names and bytes all the way down. Compared in blocks: a package file can be hundreds of MB */
+async function sameTree(a: string, b: string): Promise<boolean> {
+  const [x, y] = await Promise.all([fsPromises.lstat(a), fsPromises.lstat(b)]);
+  if (x.isDirectory() && y.isDirectory()) {
+    const [m, n] = await Promise.all([fsPromises.readdir(a), fsPromises.readdir(b)]);
+    if (m.sort().join('/') !== n.sort().join('/')) return false;
+    for (const name of m) if (!(await sameTree(path.join(a, name), path.join(b, name)))) return false;
+    return true;
+  }
+  if (!x.isFile() || !y.isFile() || x.size !== y.size) return false;
+  const [f, g] = await Promise.all([fsPromises.open(a, 'r'), fsPromises.open(b, 'r')]);
+  try {
+    const p = Buffer.alloc(1 << 20);
+    const q = Buffer.alloc(1 << 20);
+    for (let at = 0; at < x.size; at += p.length) {
+      const [r, s] = await Promise.all([f.read(p, 0, p.length, at), g.read(q, 0, q.length, at)]);
+      if (!p.subarray(0, r.bytesRead).equals(q.subarray(0, s.bytesRead))) return false;
+    }
+    return true;
+  } finally {
+    await Promise.all([f.close(), g.close()]);
+  }
+}
+
+/** Copies the files of a folder. A link is refused: it could bring in a file from outside the package */
+async function copyTree(source: string, target: string): Promise<void> {
+  for (const entry of await fsPromises.readdir(source, { withFileTypes: true })) {
+    const from = path.join(source, entry.name);
+    const to = path.join(target, entry.name);
+    if (entry.isDirectory()) {
+      await fsPromises.mkdir(to);
+      await copyTree(from, to);
+    } else if (entry.isFile()) {
+      await fsPromises.copyFile(from, to, fs.constants.COPYFILE_EXCL);
+    } else {
+      throw new Error(mainT('main_import_link_refused').replace('{name}', () => entry.name));
+    }
+  }
+}
+
+/** Copies a package folder into `dir`, never over an existing one; null when the user cancels at a name clash */
+async function placeImportedFolder(win: BrowserWindow, source: string, dir: string, created: string[]): Promise<string | null> {
+  const name = path.basename(source);
+  let target = path.join(dir, name);
+  // A folder that holds the collection would be copied into itself
+  const inside = path.relative(source, dir);
+  if (!inside.startsWith('..') && !path.isAbsolute(inside)) throw new Error(mainT('main_import_folder_loop').replace('{name}', () => name));
+  await fsPromises.mkdir(dir, { recursive: true });
+  const { same, free } = await findTarget(dir, name, source);
+  if (same) return same;
+  if (free !== target) {
+    const answer = await askNameClash(win, name, path.basename(free));
+    if (answer === null) return null;
+    if (answer === 'reference') return source;
+    target = free;
+  }
+  // WHY a temporary folder first: a failed copy must not leave half a package under the real name
+  const tmp = await fsPromises.mkdtemp(`${target}.tmp-`);
+  try {
+    await copyTree(source, tmp);
+    await fsPromises.rename(tmp, target);
+  } catch (err) {
+    await fsPromises.rm(tmp, { recursive: true, force: true });
+    throw err;
+  }
+  created.push(target);
+  return target;
 }
 
 /**
@@ -158,6 +242,7 @@ export async function placeImportedFile(
   const name = path.basename(source);
   let target = path.join(dir, name);
   if (path.relative(source, target) === '') return source;
+  if (kind === 'knowledge' && fs.existsSync(source) && fs.statSync(source).isDirectory()) return placeImportedFolder(win, source, dir, created);
   const vectors = kind === 'knowledge' ? await separateVectorsFileOf(source) : null;
   const vectorsTarget = vectors ? path.join(dir, path.basename(vectors)) : null;
   const readInPlace = async (why: string): Promise<string | null> => {
@@ -231,7 +316,7 @@ export async function placeImportedFiles<T extends ImportFile>(
     }
   } finally {
     if (placed.length < files.length) {
-      await Promise.all(created.map((p) => fsPromises.rm(p, { force: true }).catch((err) => console.warn('[App] Could not remove a copy:', p, err))));
+      await Promise.all(created.map((p) => fsPromises.rm(p, { recursive: true, force: true }).catch((err) => console.warn('[App] Could not remove a copy:', p, err))));
     }
   }
   return placed.length < files.length ? null : placed;

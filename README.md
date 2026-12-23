@@ -27,9 +27,9 @@
   Past versions: <a href="docs/assets/repository-ui-v0356.gif">v0.3.56</a> · <a href="docs/assets/repository-ui-v0312.gif">v0.3.12</a> · <a href="docs/assets/repository-ui-v031.gif">v0.3.1</a> · <a href="docs/assets/repository-ui-v020.gif">v0.2.0</a>
 </p>
 
-**VectOrEdit** is a Windows desktop text editor for Markdown and plain text. It works with no setup: write, save and open files as usual. Optional features add dictionary-based search, meaning-based search with local embeddings, and AI assistance. The editor is built on the Monaco Editor and a native Rust vector engine (HNSW).
+**VectOrEdit** is a Windows desktop text editor for Markdown and plain text. It works with no setup: write, save and open files as usual. Optional features add dictionary-based search, meaning-based search with local embeddings, and AI assistance. The editor is built on the Monaco Editor and a native Rust engine.
 
-> **Note**: Vector search needs a dictionary file (`kb_*.json` or `.venc`) generated beforehand, for example with `vect-or-generate`. The editor does not create dictionaries. Without one loaded, it works as a plain text editor and vector search does not run.
+> **Note**: Vector search needs a dictionary generated beforehand, for example with `vect-or-generate`: a `kb_*.json` or `.venc` file, or a v4 package folder (add it by choosing its `manifest.json`). The editor does not create dictionaries. Without one loaded, it works as a plain text editor and vector search does not run.
 
 ## Install
 
@@ -73,11 +73,11 @@ You can change these choices later in Settings (Ctrl+,).
 
 ## Terms
 
-- **Dictionary**: a `.json` or `.venc` file of terms used for search. Once loaded, it is a *knowledge slot*.
+- **Dictionary**: a `.json` or `.venc` file of terms used for search, or a v4 package folder (choose its `manifest.json`). Once loaded, it is a *knowledge slot*.
 - **Knowledge slot**: one loaded dictionary, listed in the Knowledge section of the sidebar.
 - **AI Chat switch**: the switch at the top of the editor. Turning it ON enables the AI features and opens the chat panel.
 - **EMBED**: the switch at the top of the sidebar for meaning-based search with local embeddings. It is separate from the AI Chat switch.
-- **Threshold**: the minimum match percentage (50–99%) for results in the sidebar.
+- **Threshold**: the minimum match percentage (1–99%) for results in the sidebar; an empty field means automatic.
 - **Guideline**: a `.json` or `.venc` file of drafting rules, loaded in the Guidelines card.
 - **LED**: a small status light that shows whether one part of the app is ready, such as the AI, the dictionary or the Guidelines.
 
@@ -97,7 +97,7 @@ You can change these choices later in Settings (Ctrl+,).
 - **Embedding Toggle & Quick Settings**: Turn on **EMBED** in the sidebar to enable dictionary search. EMBED is independent of the LLM button, so either can be on or off on its own. The gear icon in the sidebar opens Settings on the Sidebar tab, which holds the vector and knowledge settings.
 - **Add Knowledge Slot**: Click **Add files** in the Knowledge section to dynamically load and merge domain JSON datasets.
 - **Load Presets / Guidelines**: Drop `.json` or `.venc` files onto the Guidelines card to load drafting rules and linting schemas.
-- **Filter**: The **Threshold** (50–99%) in the sidebar hides matches below that similarity. **Result limit** (5, 10 or 20) sets how many matches show. Each dictionary’s info panel can set its own threshold and limit.
+- **Filter**: The **Threshold** (1–99%, empty means automatic) in the sidebar hides matches below that similarity. **Result limit** (5, 10 or 20) sets how many matches show. Each dictionary’s info panel can set its own threshold and limit.
 
 ### 3. Settings & UI Customization
 
@@ -137,8 +137,8 @@ See the full release history in [CHANGELOG.md](CHANGELOG.md).
 
 - **Registry-Driven Settings & UI Visibility Binding**: Fully synchronized preferences and layout visibility via `data-ui="{area}:{element}"` architecture, allowing granular element show/hide toggles with instant CSS-level reflection and zero-overhead state persistence (`.settings.json`).
 
-- **Native Rust HNSW Engine**: Blazing-fast vector similarity search and semantic linting powered by native Rust N-API bindings (`@1abcdefggs/vect-or-engine`).
-- **Local Embeddings**: Vector embeddings (`multilingual-e5-small`) run on the CPU of this device with WebAssembly SIMD and ONNX Runtime. The model files are downloaded from Hugging Face on first use.
+- **Native Rust Engine**: Vector similarity search (the v4 engine, in a separate process) and semantic linting use native Rust N-API bindings (`@1abcdefggs/vect-or-engine`). Vector search needs a package version that contains the v4 engine.
+- **Local Embeddings**: Vector embeddings (`paraphrase-multilingual-MiniLM-L12-v2` by default) run on the CPU of this device with native ONNX Runtime, in a separate process. The model files are downloaded from Hugging Face on first use.
 - **Hybrid AI Provider Integration**: Switch between Local Offline Embeddings and cloud LLMs. Google Gemini, OpenAI and Claude can be chosen in first-run setup and in the settings. The default Gemini model is `gemini-3.1-flash-lite`; the OpenAI and Claude connectors are included but not yet verified.
 - **Monaco IntelliSense & Semantic Linter**: Multi-dimensional auto-completion matching Kanji, Hiragana, Katakana, and international terminology with instant documentation hover previews.
 - **Command-Driven Navigation & Header Extras**: Centralized `CommandManager` architecture with streamlined header controls (color mode, theme selector, zoom, window actions). The language is switched from **View > Toggle Language**.
@@ -207,7 +207,7 @@ npm run build:win
 
 `vect-or-edit` follows the official **Electron Security Guidelines**:
 - **Context Isolation & Sandbox**: Renderer runs with complete process isolation.
-- **Typed IPC Bridge**: Direct `ipcRenderer.invoke` is strictly prohibited. Only explicit, typed methods (`engineAPI.querySemantics`) are exposed via `contextBridge`.
+- **Typed IPC Bridge**: Direct `ipcRenderer.invoke` is strictly prohibited. Only explicit, typed methods (`engineAPI.search`) are exposed via `contextBridge`.
 - **Knowledge Vault & Decryption**: Encrypted `.venc` knowledge slots are decrypted in the main process with a password. The security design is kept in the internal project specification, which is not part of this repository.
 
 

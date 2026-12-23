@@ -1,0 +1,47 @@
+{
+  "format": "vect-dictionary",
+  "formatVersion": "4.0",
+  "package": {
+    "@id": "ex",
+    "label": "Example sample",
+    "version": "0.1",
+    "license": "TODO",
+    "email": "TODO",
+    "subject": "TODO (domain)"
+  },
+  "lexicons": [
+    {
+      "lexicon": {
+        "ref": "ex",
+        "version": "0.1"
+      },
+      "file": "ex.wn.json"
+    }
+  ],
+  "sources": [
+    {
+      "id": "oewn",
+      "meta": {
+        "label": "Open English WordNet",
+        "license": "CC BY 4.0 (attribution only)",
+        "creator": "Open English WordNet team"
+      },
+      "role": "source",
+      "original": {
+        "fileName": "oewn WN-LMF 2026 (TODO exact file)",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "src-sample",
+      "meta": {
+        "label": "Made-up sample rows of this package (not a real source)"
+      },
+      "role": "source"
+    }
+  ],
+  "distribution": "shareable",
+  "build": {
+    "layerMapVersion": "TODO (FN-1)"
+  }
+}

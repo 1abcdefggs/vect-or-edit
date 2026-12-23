@@ -7,6 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.174] - 2026-12-23
+
+### Added
+- A heading above the dictionary candidates of the right-click menu names the dictionary they come from
+- The dictionary candidates of the right-click menu are read only: each word is shown once, with the part of speech and meaning of each sense in up to two lines
+- The dictionary candidates stand in a column beside the right-click menu (right, else left, else above the entries); a button moves them above the entries, and the choice is remembered
+- Dictionaries are searched by meaning in context: the text around the selection is used to tell the senses of a word apart
+- Results come in two lists: the words found (with how likely each meaning is) and words similar in meaning, each with its synonyms, dictionary and source; the score details are closed until opened
+- The layer weights of a dictionary package act on the order of its results
+- Dictionaries are loaded again at the next start; their item counts show as loading until then
+- A v4 dictionary package (the folder Studio writes) can be added as a dictionary by choosing its `manifest.json`, and serves text and vector search; Copy takes the whole folder. Packages with a missing or unknown format marker are refused with the reason
+- The information panel of a package lists its sources with licences, URLs, citations, publishers and creators, and shows the text of its `NOTICE.md`
+- A refused package states the reason in the information panel and after a reload
+- Adding or importing a package reads it once
+- The embedding registry records the original model id and revision, used to match the vectors of a package
+
+### Fixed
+- The Embedding switch no longer overlaps its own text and the settings button while the model is being prepared
+- The heading at the top of the right sidebar is hidden when it does not fit, instead of showing a piece of its first letter
+- Answering yes to the model installation question did nothing on starts after the first-run setup
+- Dictionary text and guideline messages no longer go into the menus and the result list as HTML
+- A large dictionary no longer freezes the window
+- Combining the item lists of dictionaries with more than about 100,000 entries no longer overflows the call stack
+- When some of several chosen files are refused, the others are still added, and one message gives the reason for each refused file
+- The messages for a package that cannot be copied are translated
+- An encrypted dictionary among several chosen files no longer drops the files after it; the others are added, then a password is asked for each encrypted file
+- A tooltip no longer stays on the screen after a click that moves or removes its control
+- Answering yes to the model installation question installs the chosen embedding model and no longer replaces the choice with the default
+- A model chosen while another one was being downloaded is loaded also when that download fails
+- Going back to the loaded model after another one failed shows it as ready again
+
+### Changed
+- The "Vector" entry of the right-click menu is now "Knowledge": it is active whenever a dictionary is loaded, and opens a closed right panel at its width on the results
+- New order of the right-click menu: Select All under Cut, Copy and Paste; Knowledge beside the AI chat; Google beside Add info; one right panel button beside Settings
+- Inactive entries of the right-click menu are fainter, and "Set up AI chat" is shown at normal strength
+- The default embedding model is now paraphrase-multilingual-MiniLM-L12-v2; installs that already have multilingual-e5-small and never chose a model stay on it
+- A search for a selection that starts or ends inside a word now reads the whole word, and an inserted candidate replaces the whole word
+- Inserting a candidate keeps the punctuation, symbols and spaces at the edges of the selection, and a single word is put after a selection of several words instead of replacing it
+- Only the Insert button of a result card inserts; a click on the card no longer changes the text
+- Cut in the right-click menu removes the text only after the clipboard holds it
+- Paste in the right-click menus is inactive, with the reason, while the clipboard holds no text
+- While the AI chat cannot be used, the right-click menu offers "Set up AI chat", which opens its settings
+- Search and embedding run natively, outside the window
+- The similarity threshold is automatic when its field is empty, which is the new default; a stored old default of 70 is treated as empty
+- A cloud suggestion is added above the dictionary results when it arrives, so the results no longer wait for it
+- A downloaded embedding model that cannot be saved to the model folder cannot be used; the message says what to check
+- The cards of the right sidebar and the results scroll as one area, and a new search scrolls to the results
+- The button that copies the results as JSON moved from the top row of the right sidebar to above the results
+- The similarity threshold can be set from 1 to 99 (the lowest was 50)
+- The footer lamp 7.HNSW is now 7.INDEX
+- Vector search needs an engine package that contains the v4 engine; the pinned `@1abcdefggs/vect-or-engine` 0.3.14 does not, so a build with it matches text only and says that the engine is missing
+
+### Removed
+- The list of results grouped by category; the category is now a label on each card
+
 ## [0.3.173] - 2026-12-20
 
 ### Security

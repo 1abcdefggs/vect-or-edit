@@ -1,15 +1,15 @@
-import { applySlotFilters, slotIdOf } from './slotFilters.js';
-import { rankWithWeights, WEIGHTS_CHANGED_EVENT } from './dictionaryWeights.js';
 import { icons } from '../core/icons.js';
 import { readStorage } from '../core/storage.js';
 import { i18n, t } from '../core/i18n.js';
-import { STORAGE_KEYS, DEFAULTS } from '../core/constants.js';
+import { STORAGE_KEYS } from '../core/constants.js';
 import { insertTextIntoEditor } from '../editor/editorManager.js';
-import { resolveItemCode, resolveItemTitle, resolveItemDescription } from './searchUtils.js';
+import { resolveItemCode, resolveItemTitle, shownScore, percentText } from './searchUtils.js';
 import { escapeHtml } from '../core/escape.js';
-import { removeContextMenu } from '../editor/ui/contextMenuManager.js';
+import { selectSearchedRange, selectInsertRange } from './searchTarget.js';
+import { dictionaryLabel } from './dictionaryNames.js';
 import { aiManager } from '../core/aiStateManager.js';
 import { FULL_METADATA_EVENT, isFullMetadataOn } from './fullMetadataSetting.js';
+import { parseMinScore } from './minScoreSetting.js';
 
 // Number of loaded knowledge slots, pushed by dictionary.js after each state read (0 until the first read)
 let loadedSlotCount = 0;
@@ -33,10 +33,8 @@ function emptyStateKey() {
 }
 
 let currentResults = [];
-let lastRawResults = [];
-// What the search showed when no dictionary result passed the threshold (text matches, AI suggestion), kept with the
-// candidates so that a re-filter (threshold, limit or weight change) that leaves no dictionary result can show it again
-let lastFallbackResults = [];
+// The answer on screen ({ response, suggestion, target }), kept so a display setting can draw it again
+let view = null;
 
 export function getResultsListEl() {
   return typeof document !== 'undefined' ? document.getElementById('vectorResultsList') : null;
@@ -44,6 +42,21 @@ export function getResultsListEl() {
 
 export function getIconVectorEl() {
   return typeof document !== 'undefined' ? document.getElementById('iconNeuroContainer') : null;
+}
+
+/**
+ * Brings the start of the results to the top of the sidebar's scroll area.
+ * WHY scrollTop and not scrollIntoView: that one also moves the outer containers
+ */
+export function scrollToResultsStart() {
+  const list = getResultsListEl();
+  const area = list?.closest?.('.sidebar-scroll');
+  if (!area) return;
+  // The results begin with their tool row (JSON copy), which stands above the list
+  const start = document.getElementById('resultsTools') || list;
+  const top = area.scrollTop + start.getBoundingClientRect().top - area.getBoundingClientRect().top;
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  area.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
 }
 
 export function setVectorIconActive(active) {
@@ -62,9 +75,9 @@ export function getSearchLimit() {
   return sel ? (parseInt(sel.value, 10) || 5) : 5;
 }
 
+/** The user's threshold (0-1); null: automatic */
 export function getMinScore() {
-  const num = document.getElementById('numMinScore');
-  return num ? ((parseFloat(num.value) || DEFAULTS.MIN_SCORE_PCT) / 100.0) : (DEFAULTS.MIN_SCORE_PCT / 100.0);
+  return parseMinScore(document.getElementById('numMinScore')?.value);
 }
 
 export function getSkeletonLoadingHtml(label) {
@@ -78,30 +91,14 @@ export function getSkeletonLoadingHtml(label) {
   `;
 }
 
-export function getCurrentResults() {
-  return currentResults;
-}
-
-export function resetVectorSearchResultsUi(debounceTimer, backendTimer) {
+/** The wait for a new answer */
+export function showSearching() {
+  view = null;
   currentResults = [];
-  lastRawResults = [];
-  lastFallbackResults = [];
-  setVectorIconActive(false);
-  if (debounceTimer) {
-    clearTimeout(debounceTimer);
-  }
-  if (backendTimer) {
-    clearTimeout(backendTimer);
-  }
   const resultsList = getResultsListEl();
-  if (resultsList) {
-    resultsList.innerHTML = '';
-  }
+  if (resultsList) resultsList.innerHTML = getSkeletonLoadingHtml();
   const btnCopyAll = document.getElementById('btnCopyAllResults');
-  if (btnCopyAll) {
-    btnCopyAll.style.display = 'none';
-  }
-  removeContextMenu();
+  if (btnCopyAll) btnCopyAll.style.display = 'none';
 }
 
 let showFullMetadata = isFullMetadataOn();
@@ -112,12 +109,7 @@ const selectedMetaFields = new Set((() => {
 })());
 
 export function reRenderWithCurrentResults() {
-  if (lastRawResults && lastRawResults.length > 0) {
-    const ranked = rankWithWeights(applySlotFilters(lastRawResults, getMinScore(), getSearchLimit()));
-    // No dictionary result left: show the text matches and the AI suggestion again, as the search itself does
-    const shown = ranked.some((r) => slotIdOf(r) != null) || lastFallbackResults.length === 0 ? ranked : lastFallbackResults;
-    renderResults(shown, false, lastRawResults, lastFallbackResults);
-  }
+  if (view) renderAnswer(view.response, view.suggestion, view.target);
 }
 
 export function initSearchUi() {
@@ -137,19 +129,10 @@ export function initSearchUi() {
     }
   });
 
-  const numMinScoreInput = document.getElementById('numMinScore');
-  const selSearchLimitInput = document.getElementById('selSearchLimit');
-  if (numMinScoreInput) {
-    numMinScoreInput.addEventListener('input', reRenderWithCurrentResults);
-  }
-  if (selSearchLimitInput) {
-    selSearchLimitInput.addEventListener('change', reRenderWithCurrentResults);
-  }
-
   window.addEventListener('app:resultDescLinesChanged', reRenderWithCurrentResults);
   window.addEventListener('app:resultTitleLinesChanged', reRenderWithCurrentResults);
-  // A dictionary weight changed in its Info panel: rank the same candidates again
-  window.addEventListener(WEIGHTS_CHANGED_EVENT, reRenderWithCurrentResults);
+  // Drawn again from the answer on screen: no new search is needed for a name
+  window.addEventListener('app:dictionaryNamesChanged', reRenderWithCurrentResults);
 
   // Both switches (settings page and sidebar) are wired in settingsFacade.js; the cards follow the stored value
   window.addEventListener(FULL_METADATA_EVENT, (e) => {
@@ -174,7 +157,9 @@ function copyCardJson(btn, item) {
   }
 }
 
-const RESERVED_KEYS = new Set(['id', 'code', 'key', '@id', 'name', 'title', 'label', 'prefLabel', 'term', 'text', 'score', 'vector', 'description', 'comment', 'summary', 'definition', 'metadata', 'breakdown']);
+const RESERVED_KEYS = new Set(['id', 'code', 'key', '@id', 'name', 'title', 'label', 'prefLabel', 'term', 'text', 'score', 'vector', 'description', 'comment', 'summary', 'definition', 'metadata', 'breakdown', 'synonyms', 'kind', 'slotId', 'probability', 'category', 'insertText', 'provider']);
+// Shown only with Full Meta or when ticked, like every other field; listed here so the order on the card is fixed
+const LAYER_IDS = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9'];
 // Fields the user does not read on a card: engine bookkeeping
 const HIDDEN_FIELDS = new Set(['inEditor', 'idx', 'layer', 'layerName']);
 
@@ -242,28 +227,41 @@ function getResultTitleLines() {
   } catch { return '2'; }
 }
 
-// The score breakdown of a dictionary result (04-04 L10-2), one line under the card body. Only results ranked by
-// rankWithWeights carry it; text matches and AI suggestions have no similarity, so they get none.
-function renderBreakdown(b) {
-  const pct = (v) => (v * 100).toFixed(1);
-  const parts = [
-    t('breakdown_raw', { value: pct(b.raw) }),
-    t('breakdown_weight', { weight: b.weight.toFixed(1), share: Math.round(b.share * 100) }),
-    t('breakdown_score', { value: pct(b.score) }),
-    t('breakdown_rank', { before: b.rankBefore, after: b.rankAfter }),
-  ];
-  if (typeof b.margin === 'number') parts.push(t('breakdown_margin', { value: pct(b.margin) }));
-  if (b.dictionary) parts.push(t('breakdown_dictionary', { name: b.dictionary }));
-  parts.push(t('breakdown_source', { name: b.source || t('breakdown_source_none') }));
-  return `<div class="result-card__breakdown" title="${escapeHtml(t('breakdown_tip'))}">${parts.map((p) => `<span>${escapeHtml(p)}</span>`).join(`<span aria-hidden="true">${escapeHtml(t('breakdown_separator'))}</span>`)}</div>`;
+// The score breakdown of a dictionary result (04-04 L10-2): dictionary and source show, the numbers open on demand
+function renderBreakdown(b, slotId) {
+  const signed = (v) => `${v < 0 ? '' : '+'}${v.toFixed(1)}`;
+  const details = LAYER_IDS
+    .filter((id) => b.layers?.[id])
+    .sort((a, z) => b.layers[z] - b.layers[a])
+    .map((id) => `${t(`breakdown_layer_${id}`)} ${signed(b.layers[id])}`);
+  if (typeof b.similarity === 'number') details.push(t('breakdown_raw', { value: (b.similarity * 100).toFixed(1) }));
+  if (b.rankBefore !== b.rankAfter) details.push(t('breakdown_rank', { before: b.rankBefore, after: b.rankAfter }));
+  if (typeof b.margin === 'number') details.push(t('breakdown_margin', { value: b.margin.toFixed(2) }));
+  const separator = `<span aria-hidden="true">${escapeHtml(t('breakdown_separator'))}</span>`;
+  const line = (parts) => parts.map((p) => `<span>${escapeHtml(p)}</span>`).join(separator);
+  const source = line([t('breakdown_source', { name: b.source || t('breakdown_source_none') })]);
+  let origin = source;
+  if (b.dictionary) {
+    const { text, file } = dictionaryLabel(slotId, b.dictionary);
+    const label = b.weight === 1
+      ? t('breakdown_dictionary', { name: text })
+      : t('breakdown_dictionary_weighted', { name: text, weight: b.weight.toFixed(1) });
+    origin = `<span title="${escapeHtml(file)}">${escapeHtml(label)}</span>${separator}${source}`;
+  }
+  // WHY a native details element: closed by default and keyboard reachable without script
+  const detailsHtml = details.length
+    ? `<details class="result-card__details"><summary>${escapeHtml(t('breakdown_details'))}</summary><div title="${escapeHtml(t('breakdown_tip'))}">${line(details)}</div></details>`
+    : '';
+  return `<div class="result-card__breakdown"><div>${origin}</div>${detailsHtml}</div>`;
 }
 
-function renderSingleCard(r, index, isPreliminary = false) {
+function renderSingleCard(r, index) {
   const title = resolveItemTitle(r);
   const code = resolveItemCode(r);
-  const desc = resolveItemDescription(r);
-  const score = typeof r.score === 'number' ? r.score : 0;
-  const scorePct = Math.round(score * 100);
+  const desc = r.definition || r.description || '';
+  const score = shownScore(r);
+  const scorePct = score === null ? 0 : Math.round(score * 100);
+  const synonyms = Array.isArray(r.synonyms) ? r.synonyms.join(', ') : '';
   let metadataHtml = '';
 
   // "Full Meta" shows every field; otherwise only the fields ticked in the field list
@@ -279,20 +277,20 @@ function renderSingleCard(r, index, isPreliminary = false) {
   }
 
   // An AI suggestion inserts its answer; the name and id on the card are only labels (they must never reach the document)
-  const insertPayload = typeof r.insertText === 'string' ? r.insertText : (title || code || '');
+  const insertPayload = typeof r.insertText === 'string' ? r.insertText : title;
   const btnInsertText = escapeHtml(t('btn_insert'));
-  const kind = resolveKindLabel(code);
+  const kind = resolveKindLabel(r.id) || resolveKindLabel(r.code);
 
-  const scoreHtml = isPreliminary
-    ? `<span class="spinner result-card__score" role="status" title="${escapeHtml(t('vector_computing'))}" aria-label="${escapeHtml(t('vector_computing'))}"></span>`
-    : `<span class="similarity-score result-card__score">${scorePct}%</span>`;
-  // The kind tag and the ID share one row; the ID is hidden until hover or focus, but keeps its space so the card does not jump
-  const metaRowHtml = (kind || code)
-    ? `<div class="result-card__meta">${kind ? `<span class="result-card__kind">${escapeHtml(kind)}</span>` : ''}${code ? `<span class="item-code result-card__id" title="${escapeHtml(code)}">${escapeHtml(code)}</span>` : ''}</div>`
+  const scoreTip = r.kind === 'sense' ? ` title="${escapeHtml(t('result_probability_tip'))}"` : '';
+  const scoreHtml = score === null ? '' : `<span class="similarity-score result-card__score"${scoreTip}>${escapeHtml(percentText(score))}</span>`;
+  const labels = [kind, r.category].filter(Boolean).map((label) => `<span class="result-card__kind">${escapeHtml(label)}</span>`).join('');
+  // The labels and the ID share one row; the ID is hidden until hover or focus, but keeps its space so the card does not jump
+  const metaRowHtml = (labels || code)
+    ? `<div class="result-card__meta">${labels}${code ? `<span class="item-code result-card__id" title="${escapeHtml(code)}">${escapeHtml(code)}</span>` : ''}</div>`
     : '';
 
   return `
-    <div class="result-card vector-widget-card result-card--compact${isPreliminary ? ' result-card--preliminary' : ''}" data-result-index="${index}" data-insert-text="${escapeHtml(insertPayload)}">
+    <div class="result-card vector-widget-card result-card--compact" data-result-index="${index}" data-insert-text="${escapeHtml(insertPayload)}">
       <div class="score-progress-bar" style="width: ${scorePct}%;"></div>
       <div class="card-header result-card__header">
         <div class="result-card__main">
@@ -301,74 +299,29 @@ function renderSingleCard(r, index, isPreliminary = false) {
         </div>
         <div class="result-card__actions">
           <button type="button" class="btn-item-insert" title="${btnInsertText}">${btnInsertText}</button>
-          <button type="button" class="btn-item-copy-json" title="${t('btn_copy_json')}">${icons.copy}</button>
+          <button type="button" class="btn-item-copy-json" title="${escapeHtml(t('btn_copy_json'))}">${icons.copy}</button>
         </div>
       </div>
       <div class="result-card__body">
         ${desc ? `<div class="item-desc result-card__desc" data-lines="${getResultDescLines()}" title="${escapeHtml(desc)}">${escapeHtml(desc)}</div>` : ''}
+        ${synonyms ? `<div class="item-subtitle result-card__synonyms" style="font-size: var(--fs-12); color: var(--text-muted); overflow-wrap: anywhere;">${escapeHtml(synonyms)}</div>` : ''}
         ${metadataHtml}
-        ${r.breakdown && !isPreliminary ? renderBreakdown(r.breakdown) : ''}
+        ${r.breakdown ? renderBreakdown(r.breakdown, r.slotId) : ''}
       </div>
       ${metaRowHtml}
     </div>`;
 }
 
-/**
- * candidates: the unfiltered list, kept so that lowering the threshold can bring items back.
- * fallback: what to show when a re-filter leaves no dictionary result (text matches, AI suggestion).
- */
-export function renderResults(results, isPreliminary = false, candidates = results, fallback = []) {
-  currentResults = results || [];
-  if (!isPreliminary) {
-    lastRawResults = candidates || [];
-    lastFallbackResults = fallback || [];
-  }
-  renderMetaFieldChecks(currentResults);
+const WORDS_HEADINGS = { sense: 'results_meanings', named: 'results_words_in_selection', partial: 'results_words_containing' };
 
-  const resultsList = getResultsListEl();
-  if (!resultsList) return;
-
-  if (!results || results.length === 0) {
-    setVectorIconActive(false);
-    const emptyKey = candidates?.length ? 'filter_none_above_threshold' : emptyStateKey();
-    // Not ready, or no dictionary fits the model: say where to fix it, in one click
-    const action = emptyKey === 'embed_not_ready_hint' || emptyKey === 'slots_all_excluded_hint'
-      ? `<button type="button" class="empty-state__action" data-open-ai-settings>${t('btn_open_settings')}</button>`
-      : '';
-    resultsList.innerHTML = `<div class="empty-state" data-i18n="${emptyKey}">${t(emptyKey)}</div>${action}`;
-    resultsList.querySelector('[data-open-ai-settings]')?.addEventListener('click', () => {
-      window.dispatchEvent(new CustomEvent('app:openSettings', { detail: { tab: 'tabAiSearch' } }));
-    });
-    return;
-  }
-  setVectorIconActive(true);
-
-  // Dynamic Category Grouping - Schema & Category Driven (Domain-Agnostic)
-  const categoryGroups = new Map();
-
-  for (const r of results) {
-    const rawCat = r.category || r.metadata?.category || r.type || r.metadata?.type || '';
-    const catName = rawCat ? String(rawCat) : (t('sec_general'));
-
-    if (!categoryGroups.has(catName)) {
-      categoryGroups.set(catName, []);
-    }
-    categoryGroups.get(catName).push(r);
-  }
-
-  // Build Dynamic Sections HTML
-  let html = '';
-  const renderedItems = [];
-
-  for (const [groupName, items] of categoryGroups.entries()) {
-    const isRanked = items.some(r => typeof r.score === 'number' && r.score > 0);
-    const iconCode = isRanked ? 'format_list_numbered' : 'format_list_bulleted';
-    html += `
+function renderSection(headingKey, items, renderedItems) {
+  if (items.length === 0) return '';
+  return `
     <div class="inspector-collapsible-section open">
       <div class="inspector-section-header">
         <span class="inspector-section-title" style="display: flex; align-items: center;">
-          <span class="material-symbols-outlined" style="font-size: var(--icon-text-size);">${iconCode}</span>
-          <span>${escapeHtml(groupName)}</span>
+          <span class="material-symbols-outlined" style="font-size: var(--icon-text-size);">format_list_numbered</span>
+          <span>${escapeHtml(t(headingKey))}</span>
           <span class="inspector-section-badge">${items.length}</span>
         </span>
         <span class="inspector-arrow" style="display: flex; align-items: center;">
@@ -376,48 +329,86 @@ export function renderResults(results, isPreliminary = false, candidates = resul
         </span>
       </div>
       <div class="inspector-section-body">
-        ${items.map(r => renderSingleCard(r, renderedItems.push(r) - 1, isPreliminary)).join('')}
+        ${items.map((r) => renderSingleCard(r, renderedItems.push(r) - 1)).join('')}
       </div>
     </div>`;
-  }
+}
 
-  // With EMBED off the results are text matches only; say so, so the scores are not read as meaning.
-  // With EMBED on but no model ready, or no dictionary fitting the model, the same applies and the reason is shown.
-  const embedState = aiManager.getState();
-  const embedNoteKey = !embedState.embed ? 'embed_text_match_note'
-    : !embedState.embedConfigured ? 'embed_not_ready_hint'
-    : (loadedSlotCount > 0 && usableSlotCount === 0) ? 'slots_all_excluded_hint' : '';
-  const embedOffNote = embedNoteKey
-    ? `<div class="embed-off-note" style="color: var(--text-muted); font-size: var(--fs-11); line-height: 1.5; padding: 2px 6px 6px;">${escapeHtml(t(embedNoteKey))}</div>`
-    : '';
-  resultsList.innerHTML = embedOffNote + html;
+// Guideline rules come from a file, so the severity and the message are escaped
+function renderAlerts(alerts) {
+  return (alerts || []).map((a) => {
+    const severity = String(a.severity || 'Warning');
+    const color = severity === 'Error' ? '#ef4444' : '#f59e0b';
+    return `<div class="semantic-alert semantic-alert--${escapeHtml(severity.toLowerCase())}" style="border-left:3px solid ${color};padding:6px 10px;margin:4px 0;border-radius:4px;background:rgba(0,0,0,0.25);font-size:var(--fs-12);">
+      <span>[${escapeHtml(severity)}]</span> ${escapeHtml(a.message)}
+    </div>`;
+  }).join('');
+}
 
+// Why there are no vector results, said above the list
+function noteKey(vectors) {
+  if (vectors === 'not-ready') return 'embed_not_ready_hint';
+  if (vectors === 'no-engine') return 'vector_engine_missing_hint';
+  if (vectors === 'no-dictionary') return loadedSlotCount === 0 ? 'no_slots_hint' : 'slots_all_excluded_hint';
+  // With EMBED off the results are text matches only; say so, so the list is not read as meaning
+  return vectors === 'off' ? 'embed_text_match_note' : '';
+}
+
+/** Draws one search response (shared/search.ts), with the cloud suggestion on top when there is one */
+export function renderAnswer(response, suggestion = null, target = undefined) {
+  view = { response, suggestion, target };
+  const words = response.words || [];
+  const similar = response.similar || [];
+  currentResults = [...(suggestion ? [suggestion] : []), ...words, ...similar];
+  renderMetaFieldChecks(currentResults);
+
+  const resultsList = getResultsListEl();
+  if (!resultsList) return;
+
+  setVectorIconActive(currentResults.length > 0);
   const btnCopyAll = document.getElementById('btnCopyAllResults');
-  if (btnCopyAll) {
-    btnCopyAll.style.display = (results && results.length > 0) ? 'inline-flex' : 'none';
-  }
+  if (btnCopyAll) btnCopyAll.style.display = currentResults.length > 0 ? 'inline-flex' : 'none';
 
+  const noteHtml = (key) => `<div class="embed-off-note" style="color: var(--text-muted); font-size: var(--fs-11); line-height: 1.5; padding: 2px 6px 6px;">${escapeHtml(t(key))}</div>`;
+  let note = response.success ? noteKey(response.vectors) : '';
+  let body = '';
+  const renderedItems = [];
+
+  if (currentResults.length === 0) {
+    // WHY the engine first: without it, no other reason for an empty list can be acted on
+    const emptyKey = !response.success ? 'search_failed'
+      : response.vectors === 'no-engine' && loadedSlotCount > 0 ? 'vector_engine_missing_hint'
+      : response.vectors === 'used' && getMinScore() !== null ? 'filter_none_above_threshold'
+        : emptyStateKey();
+    // Not ready, or no dictionary fits the model: say where to fix it, in one click
+    const fixable = [emptyKey, note].some((k) => k === 'embed_not_ready_hint' || k === 'slots_all_excluded_hint');
+    if (note === emptyKey) note = '';
+    body = `<div class="empty-state" data-i18n="${emptyKey}">${escapeHtml(t(emptyKey))}</div>`
+      + (fixable ? `<button type="button" class="empty-state__action" data-open-ai-settings>${escapeHtml(t('btn_open_settings'))}</button>` : '');
+  } else {
+    if (suggestion) body += renderSingleCard(suggestion, renderedItems.push(suggestion) - 1);
+    body += renderSection(WORDS_HEADINGS[words[0]?.kind] || 'results_meanings', words, renderedItems);
+    body += renderSection('results_similar', similar, renderedItems);
+  }
+  resultsList.innerHTML = renderAlerts(response.alerts) + (note ? noteHtml(note) : '') + body;
+
+  resultsList.querySelector('[data-open-ai-settings]')?.addEventListener('click', () => {
+    window.dispatchEvent(new CustomEvent('app:openSettings', { detail: { tab: 'tabAiSearch' } }));
+  });
   resultsList.querySelectorAll('.inspector-section-header').forEach((header) => {
     header.addEventListener('click', () => header.parentElement.classList.toggle('open'));
   });
 
-  // Card click and the Insert button insert into the editor; the copy button copies the item as JSON
+  // The Insert button inserts into the editor; the copy button copies the item as JSON.
+  // WHY not the card itself: a click for reading must not change the document
   const cards = resultsList.querySelectorAll('.vector-widget-card');
   cards.forEach(c => {
-    const insert = () => {
-      const text = c.getAttribute('data-insert-text');
-      if (text) insertTextIntoEditor(text);
-    };
-    c.addEventListener('click', (e) => {
-      if (e.target.closest('button')) return;
-      // The detail table is for reading and selecting; a click or drag there must not insert
-      if (e.target.closest('.metadata-grid')) return;
-      if (String(window.getSelection() || '')) return;
-      insert();
-    });
     c.querySelector('.btn-item-insert')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      insert();
+      const text = c.getAttribute('data-insert-text');
+      if (!text) return;
+      selectSearchedRange(target);
+      insertTextIntoEditor(selectInsertRange(text, renderedItems[Number(c.getAttribute('data-result-index'))]));
     });
     c.querySelector('.btn-item-copy-json')?.addEventListener('click', (e) => {
       e.stopPropagation();

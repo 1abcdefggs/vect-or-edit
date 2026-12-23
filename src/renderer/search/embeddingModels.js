@@ -7,7 +7,7 @@
  * vect-or-generate/registry/facets.json still lists the generator-side embedding facets; keep modelId, dim and prefixes in sync.
  */
 import { STORAGE_KEYS, DEFAULTS } from '../core/constants.js';
-import { readStorage } from '../core/storage.js';
+import { readStorage, writeStorage } from '../core/storage.js';
 import { REGISTRY } from '../../shared/embeddingCatalog';
 
 const MULTILINGUAL_FROM = 10;
@@ -22,6 +22,29 @@ export const EMBEDDING_MODELS = REGISTRY.models
     queryPrefix: m.prefixes.query,
     passagePrefix: m.prefixes.passage
   }));
+
+// The default up to 0.3.173
+const EARLIER_DEFAULT_MODEL = 'Xenova/multilingual-e5-small';
+
+let settleModelChoice = () => {};
+/** Settles once the downloaded models are listed and the choice below is made */
+export const modelChoiceSettled = new Promise((resolve) => { settleModelChoice = resolve; });
+
+/**
+ * Stores the earlier default for an install that runs on it without ever having chosen: no stored choice, and its
+ * files are here. WHY: dictionaries made with the earlier model would stop matching.
+ * WHY also with the new default downloaded: an install that runs on that one has it stored (modelReady in searchLocalAi.js),
+ * so here it was only fetched, never used. Call once the list of downloaded models is known
+ */
+export function keepEarlierDefaultModel(downloaded) {
+  settleModelChoice();
+  if (readStorage(STORAGE_KEYS.LOCAL_EMBEDDING_MODEL) || !downloaded.has(EARLIER_DEFAULT_MODEL)) return;
+  try {
+    writeStorage(STORAGE_KEYS.LOCAL_EMBEDDING_MODEL, EARLIER_DEFAULT_MODEL);
+  } catch {
+    // Storage unavailable: nothing was stored before either, and the next start decides again
+  }
+}
 
 export function getEmbeddingModel(modelId) {
   return EMBEDDING_MODELS.find(m => m.id === modelId) || null;

@@ -1,0 +1,68 @@
+{
+  "english": {"language": "en", "synset": [
+    {"@id": "bank-river", "partOfSpeech": "n", "definition": [{"gloss": "sloping ground along the edge of a river or lake"}], "members": ["bank-bank-river", "riverside-bank-river"], "example": ["they sat on the bank of the river"], "relations": [{"relType": "hypernym", "target": "slope"}]},
+    {"@id": "bank-money", "partOfSpeech": "n", "definition": [{"gloss": "a company that keeps money for people and lends it"}], "members": ["depository_institution-bank-money", "bank-bank-money"], "example": ["he put his savings in the bank"], "relations": [{"relType": "hypernym", "target": "company"}]},
+    {"@id": "bank-verb", "partOfSpeech": "v", "definition": [{"gloss": "put money into an account"}], "members": ["bank-bank-verb"], "example": ["we bank our wages every month"], "relations": [{"relType": "also", "target": "bank-money"}]},
+    {"@id": "slope", "partOfSpeech": "n", "definition": [{"gloss": "ground that rises or falls"}], "members": ["slope-slope"], "relations": [{"relType": "hyponym", "target": "bank-river"}]},
+    {"@id": "company", "partOfSpeech": "n", "definition": [{"gloss": "an organisation that sells goods or services"}], "members": ["company-company"]},
+    {"@id": "river", "partOfSpeech": "n", "definition": [{"gloss": "a large natural stream of water"}], "members": ["river-river"], "example": ["the river flows to the sea"]},
+    {"@id": "money", "partOfSpeech": "n", "definition": [{"gloss": "coins and notes used to pay"}], "members": ["money-money"], "example": ["he had no money left"]},
+    {"@id": "saw-tool", "partOfSpeech": "n", "definition": [{"gloss": "a tool with a toothed blade for cutting wood"}], "members": ["saw-saw-tool"], "example": ["he cut the board with a saw"]},
+    {"@id": "see-look", "partOfSpeech": "v", "definition": [{"gloss": "notice with the eyes"}], "members": ["see-see-look"], "example": ["I saw her in the garden"]},
+    {"@id": "see-grasp", "partOfSpeech": "v", "definition": [{"gloss": "understand an idea"}], "members": ["see-see-grasp", "understand-see-grasp"], "example": ["I see what you mean"]},
+    {"@id": "left-side", "partOfSpeech": "n", "definition": [{"gloss": "the side that is west when you face north"}], "members": ["left-left-side"], "example": ["turn to the left at the corner"]},
+    {"@id": "leave-go", "partOfSpeech": "v", "definition": [{"gloss": "go away from a place"}], "members": ["leave-leave-go"], "example": ["they leave the house at eight"]},
+    {"@id": "run-move", "partOfSpeech": "v", "definition": [{"gloss": "move fast on foot"}], "members": ["run-run-move"], "example": ["the dogs run in the park"]},
+    {"@id": "run-out", "partOfSpeech": "v", "definition": [{"gloss": "use all of a supply so that none remains"}], "members": ["run_out-run-out"], "example": ["we run out of fuel"], "relations": [{"relType": "also", "target": "money"}]},
+    {"@id": "ice-cream", "partOfSpeech": "n", "definition": [{"gloss": "a frozen sweet food made of milk and sugar"}], "members": ["ice_cream-ice-cream"], "example": ["the children ate ice cream"], "relations": [{"relType": "hypernym", "target": "food"}]},
+    {"@id": "food", "partOfSpeech": "n", "definition": [{"gloss": "things that people or animals eat"}], "members": ["food-food"]},
+    {"@id": "polish-language", "partOfSpeech": "n", "definition": [{"gloss": "the language of Poland"}], "members": ["Polish-polish-language"], "example": ["she speaks Polish at home"]},
+    {"@id": "polish-shine", "partOfSpeech": "v", "definition": [{"gloss": "rub a surface until it shines"}], "members": ["polish-polish-shine"], "example": ["please polish the table"]},
+    {"@id": "good-quality", "partOfSpeech": "a", "definition": [{"gloss": "of high quality"}], "members": ["good-good-quality"], "example": ["a good chair lasts long"]},
+    {"@id": "child-young", "partOfSpeech": "n", "definition": [{"gloss": "a young human being"}], "members": ["child-child-young"], "example": ["the child was asleep"], "relations": [{"relType": "hypernym", "target": "human"}]},
+    {"@id": "human", "partOfSpeech": "n", "definition": [{"gloss": "a person"}], "members": ["human-human"]},
+    {"@id": "diabetes", "partOfSpeech": "n", "definition": [{"gloss": "a disease with too much sugar in the blood"}], "members": ["diabetes-diabetes"], "example": ["diabetes can harm the eyes"]},
+    {"@id": "diabetic", "partOfSpeech": "n", "definition": [{"gloss": "a person who has diabetes"}], "members": ["diabetic-diabetic"]},
+    {"@id": "interest", "partOfSpeech": "n", "definition": [{"gloss": "money paid for the use of borrowed money"}], "members": ["interest-interest"], "example": ["the bank pays interest"], "relations": [{"relType": "hypernym", "target": "money"}]},
+    {"@id": "deposit", "partOfSpeech": "n", "definition": [{"gloss": "a sum paid into an account"}], "members": ["deposit-deposit"], "example": ["he made a deposit"], "relations": [{"relType": "hypernym", "target": "money"}]}
+  ], "entry": [
+    {"lemma": {"writtenForm": "bank"}, "partOfSpeech": "n", "sense": [{"@id": "bank-bank-river", "synsetRef": "bank-river"}, {"@id": "bank-bank-money", "synsetRef": "bank-money"}]},
+    {"lemma": {"writtenForm": "bank"}, "partOfSpeech": "v", "sense": [{"@id": "bank-bank-verb", "synsetRef": "bank-verb"}]},
+    {"lemma": {"writtenForm": "riverside"}, "partOfSpeech": "n", "sense": [{"@id": "riverside-bank-river", "synsetRef": "bank-river"}]},
+    {"lemma": {"writtenForm": "depository institution"}, "partOfSpeech": "n", "sense": [{"@id": "depository_institution-bank-money", "synsetRef": "bank-money"}]},
+    {"lemma": {"writtenForm": "slope"}, "partOfSpeech": "n", "sense": [{"@id": "slope-slope", "synsetRef": "slope"}]},
+    {"lemma": {"writtenForm": "company"}, "partOfSpeech": "n", "sense": [{"@id": "company-company", "synsetRef": "company"}]},
+    {"lemma": {"writtenForm": "river"}, "partOfSpeech": "n", "sense": [{"@id": "river-river", "synsetRef": "river"}]},
+    {"lemma": {"writtenForm": "money"}, "partOfSpeech": "n", "sense": [{"@id": "money-money", "synsetRef": "money"}]},
+    {"lemma": {"writtenForm": "saw"}, "partOfSpeech": "n", "sense": [{"@id": "saw-saw-tool", "synsetRef": "saw-tool"}]},
+    {"lemma": {"writtenForm": "see"}, "partOfSpeech": "v", "sense": [{"@id": "see-see-look", "synsetRef": "see-look"}, {"@id": "see-see-grasp", "synsetRef": "see-grasp"}], "form": [{"writtenForm": "saw"}, {"writtenForm": "seen"}]},
+    {"lemma": {"writtenForm": "understand"}, "partOfSpeech": "v", "sense": [{"@id": "understand-see-grasp", "synsetRef": "see-grasp"}], "form": [{"writtenForm": "understood"}]},
+    {"lemma": {"writtenForm": "left"}, "partOfSpeech": "n", "sense": [{"@id": "left-left-side", "synsetRef": "left-side"}]},
+    {"lemma": {"writtenForm": "leave"}, "partOfSpeech": "v", "sense": [{"@id": "leave-leave-go", "synsetRef": "leave-go"}], "form": [{"writtenForm": "left"}]},
+    {"lemma": {"writtenForm": "run"}, "partOfSpeech": "v", "sense": [{"@id": "run-run-move", "synsetRef": "run-move"}], "form": [{"writtenForm": "ran"}]},
+    {"lemma": {"writtenForm": "run out"}, "partOfSpeech": "v", "sense": [{"@id": "run_out-run-out", "synsetRef": "run-out"}]},
+    {"lemma": {"writtenForm": "ice cream"}, "partOfSpeech": "n", "sense": [{"@id": "ice_cream-ice-cream", "synsetRef": "ice-cream"}]},
+    {"lemma": {"writtenForm": "food"}, "partOfSpeech": "n", "sense": [{"@id": "food-food", "synsetRef": "food"}]},
+    {"lemma": {"writtenForm": "Polish"}, "partOfSpeech": "n", "sense": [{"@id": "Polish-polish-language", "synsetRef": "polish-language"}]},
+    {"lemma": {"writtenForm": "polish"}, "partOfSpeech": "v", "sense": [{"@id": "polish-polish-shine", "synsetRef": "polish-shine"}]},
+    {"lemma": {"writtenForm": "good"}, "partOfSpeech": "a", "sense": [{"@id": "good-good-quality", "synsetRef": "good-quality"}], "form": [{"writtenForm": "better"}, {"writtenForm": "best"}]},
+    {"lemma": {"writtenForm": "child"}, "partOfSpeech": "n", "sense": [{"@id": "child-child-young", "synsetRef": "child-young"}], "form": [{"writtenForm": "children"}]},
+    {"lemma": {"writtenForm": "human"}, "partOfSpeech": "n", "sense": [{"@id": "human-human", "synsetRef": "human"}]},
+    {"lemma": {"writtenForm": "diabetes"}, "partOfSpeech": "n", "sense": [{"@id": "diabetes-diabetes", "synsetRef": "diabetes"}]},
+    {"lemma": {"writtenForm": "diabetic"}, "partOfSpeech": "n", "sense": [{"@id": "diabetic-diabetic", "synsetRef": "diabetic"}]},
+    {"lemma": {"writtenForm": "interest"}, "partOfSpeech": "n", "sense": [{"@id": "interest-interest", "synsetRef": "interest"}]},
+    {"lemma": {"writtenForm": "deposit"}, "partOfSpeech": "n", "sense": [{"@id": "deposit-deposit", "synsetRef": "deposit"}]}
+  ]},
+  "japanese": {"language": "ja", "synset": [
+    {"@id": "diabetes", "partOfSpeech": "n", "definition": [{"gloss": "血液の中の糖が多くなる病気"}], "members": ["糖尿病-diabetes"]},
+    {"@id": "river", "partOfSpeech": "n", "definition": [{"gloss": "水が海へ流れる大きな道"}], "members": ["川-river"]}
+  ], "entry": [
+    {"lemma": {"writtenForm": "糖尿病", "pronunciation": [{"notation": "kana", "value": "とうにょうびょう"}]}, "partOfSpeech": "n", "sense": [{"@id": "糖尿病-diabetes", "synsetRef": "diabetes"}]},
+    {"lemma": {"writtenForm": "川", "pronunciation": [{"notation": "kana", "value": "かわ"}]}, "partOfSpeech": "n", "sense": [{"@id": "川-river", "synsetRef": "river"}]}
+  ]},
+  "edges": [
+    {"from": "diabetes", "to": "food", "relType": "also", "status": "proposed"},
+    {"from": "diabetes", "to": "river", "relType": "also", "status": "rejected"},
+    {"from": "no-such-id", "to": "food", "relType": "also"}
+  ]
+}

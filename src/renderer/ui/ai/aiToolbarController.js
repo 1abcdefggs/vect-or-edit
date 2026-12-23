@@ -41,21 +41,6 @@ function paintChatButton(button) {
   if (mark) mark.innerHTML = !aiManager.getState().llmConfigured ? '⚠' : shown ? icons.minus : icons.unfold;
 }
 
-/**
- * The embedding switch while its model is still being installed: neither word is lit, and the OFF word says it is preparing.
- * Showing OFF lit would read as "switched off by the user", which is not the case.
- */
-function paintEmbedSwitch(button, on) {
-  if (!button) return;
-  const installing = button.dataset.installing === 'true';
-  drawAiSwitch(button, on);
-  if (installing) {
-    button.querySelectorAll('.toggle-switch-word').forEach((word) => word.classList.remove('is-lit'));
-  }
-  const offWord = button.querySelector('[data-side="off"]');
-  if (offWord) offWord.textContent = installing ? t('embed_switch_preparing') : t('opt_toggle_off');
-}
-
 /** Opens the settings page at a card. Module level: both the chat dock and the switch use it */
 function openAiSettingsTab(tab = 'tabAiSearch', card, focus) {
   window.dispatchEvent(new CustomEvent('app:openSettings', { detail: { tab, card, focus } }));
@@ -96,7 +81,7 @@ export function initAiControls() {
     // The LLM card shows the cloud LLM provider (llm_provider), not the search generator key (ai_provider)
     const llmProvider = readStorage(STORAGE_KEYS.LLM_PROVIDER) || DEFAULTS.LLM_PROVIDER;
     const hasLlmProvider = llmProvider !== 'none';
-    const localModel = (readStorage('vect_local_embedding_model') || 'Xenova/multilingual-e5-small').split('/').pop();
+    const localModel = (readStorage(STORAGE_KEYS.LOCAL_EMBEDDING_MODEL) || DEFAULTS.LOCAL_EMBEDDING_MODEL).split('/').pop();
 
     if (embeddingStatus) embeddingStatus.textContent = window.__isLocalAiModelReady ? t('ai_status_ready') : t('ai_status_not_ready');
     if (embeddingDetail) embeddingDetail.textContent = window.__isLocalAiModelReady ? localModel : t('ai_detail_install_model');
@@ -148,7 +133,7 @@ export function initAiControls() {
       btnSidebarEmbeddingModel.style.background = '';
       btnSidebarEmbeddingModel.style.borderColor = '';
       btnSidebarEmbeddingModel.style.color = '';
-      paintEmbedSwitch(btnSidebarEmbeddingModel, state.embed);
+      drawAiSwitch(btnSidebarEmbeddingModel, state.embed);
     }
     if (activeAiModelStatusDot) {
       activeAiModelStatusDot.style.opacity = state.embedConfigured ? '1' : '0.45';
@@ -175,7 +160,7 @@ export function initAiControls() {
   function updateSidebarEmbeddingLabel() {
     const btnSidebarEmbeddingModel = document.getElementById('btnSidebarEmbeddingModel');
     if (btnSidebarEmbeddingModel) {
-      const localModel = (readStorage('vect_local_embedding_model') || 'Xenova/multilingual-e5-small').split('/').pop();
+      const localModel = (readStorage(STORAGE_KEYS.LOCAL_EMBEDDING_MODEL) || DEFAULTS.LOCAL_EMBEDDING_MODEL).split('/').pop();
       btnSidebarEmbeddingModel.title = t('tip_embed_model_status', { model: window.__isLocalAiModelReady ? localModel : 'Ready' });
     }
   }
@@ -214,20 +199,19 @@ export function initAiControls() {
     if (el) repaintChatButton.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
   }
   const sidebarEmbedButton = document.getElementById('btnSidebarEmbeddingModel');
-  paintEmbedSwitch(sidebarEmbedButton, aiManager.getState().embed);
+  drawAiSwitch(sidebarEmbedButton, aiManager.getState().embed);
   syncSidebarEmbedState(aiManager.getState());
-  // The model download reports its progress as app:aiModelProgress; the switch is "preparing" until the model is ready or failed
+  // The model download reports its progress as app:aiModelProgress; the switch is "preparing" until the model is ready or failed.
+  // Only the attribute is set here: the pill shows it by CSS (sidebar.css)
   window.addEventListener('app:aiModelProgress', (e) => {
     const status = e.detail?.status;
     if (!sidebarEmbedButton) return;
     sidebarEmbedButton.dataset.installing = String(!['ready', 'done', 'error'].includes(status));
-    paintEmbedSwitch(sidebarEmbedButton, aiManager.getState().embed);
   });
   updateSettingsOverview();
   window.addEventListener('app:languageChanged', () => {
     updateSettingsOverview();
     updateSidebarEmbeddingLabel();
-    paintEmbedSwitch(sidebarEmbedButton, aiManager.getState().embed);
   });
   window.addEventListener('app:settingsChanged', () => {
     aiManager.setConfigured({ llm: isLlmConfigured(), embed: isEmbedConfigured() });

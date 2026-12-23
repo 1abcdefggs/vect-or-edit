@@ -1,0 +1,14 @@
+{
+  "rows": [
+    {
+      "from": "ex-n2",
+      "to": "iliid:i00000",
+      "match": "exactMatch",
+      "status": "proposed",
+      "confidenceScore": 0.7,
+      "method": "EmbeddingBasedMatching",
+      "source": "src-sample",
+      "note": "sample only; made-up ILI id"
+    }
+  ]
+}

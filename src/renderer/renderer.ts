@@ -10,7 +10,7 @@ import { syncSettingsToBackend } from './ui/settings/settingsState.js';
 import { reportUnreadableDrafts } from './editor/io/draftStore.js';
 import { restoreDrafts } from './editor/io/draftRestore.js';
 import { migratePlaintextApiKeys, refreshApiKeyStatus } from './core/apiKeyStore.js';
-import { initQuickDictionary } from './search/dictionary.js';
+import { setKnowledgeStatus, updateSemanticStateDisplay } from './search/dictionary.js';
 import { initEditor, updateEditorOptions, initMemoryMonitor, applyEditorCanvasTone, initAutoSaveControls } from './editor/editorManager.js';
 import { setLedStatus, led, initAllLedTooltips } from './core/statusManager';
 import { initVectorSearch } from './search/vectorSearch.js';
@@ -145,6 +145,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       } else {
         setLedStatus('kb', 'standby', led('led_kb_unloaded'));
       }
+      // The slot list shows the item counts as the dictionaries come in
+      void setKnowledgeStatus(status);
     });
   }
 
@@ -163,6 +165,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       } else {
         setLedStatus('kb', 'standby', led('led_kb_unloaded'));
       }
+      void setKnowledgeStatus(status);
     }).catch(() => {
       setLedStatus('bin', 'error', led('led_bin_ipc_failed'));
     });
@@ -194,7 +197,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initEditorHistoryButtons();
   initDocumentFormatControl();
   initDocumentLanguageControl();
-  initQuickDictionary();
+  void updateSemanticStateDisplay();
   initVectorSearch();
   initAiControls();
   initChatPlacement();

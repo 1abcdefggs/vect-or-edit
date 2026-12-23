@@ -957,8 +957,8 @@
                 </select>
               </div>
               <div data-setting-row>
-                <div data-setting-text data-label-key="setting_min_score" data-label-text="Similarity threshold (%)" data-desc-key="setting_min_score_desc" data-desc-text="Ignore results below this similarity threshold."></div>
-                <input type="number" id="modalMinScoreInput" data-stepper min="50" max="99" value="70" class="toolbar-select input-num" data-i18n-title="tip_min_score">
+                <div data-setting-text data-label-key="setting_min_score" data-label-text="Similarity threshold (%)" data-desc-key="setting_min_score_desc" data-desc-text="Empty means automatic; a number hides results below that similarity."></div>
+                <input type="number" id="modalMinScoreInput" data-stepper min="1" max="99" value="" placeholder="auto" data-i18n-placeholder="min_score_auto" class="toolbar-select input-num" data-i18n-title="tip_min_score">
               </div>
               <div data-setting-row>
                 <div data-setting-text data-label-key="setting_limit" data-label-text="Result limit" data-desc-key="setting_limit_desc" data-desc-text="Maximum number of suggestions returned."></div>
@@ -1051,7 +1051,7 @@
             <span class="ai-structure-connector" aria-hidden="true">+</span>
             <div class="ai-structure-column">
               <span class="ai-structure-label" data-i18n="ai_kicker_knowledge">KNOWLEDGE</span>
-              <div class="ai-structure-node" id="settingsStructureKnowledge" data-i18n="ai_node_hnsw">HNSW index</div>
+              <div class="ai-structure-node" id="settingsStructureKnowledge" data-i18n="ai_node_hnsw">Index</div>
             </div>
           </div>
           <div class="ai-structure-caption">
@@ -1098,7 +1098,7 @@
                 <td class="capability-yes" data-i18n="ai_cap_status_supported">Supported</td>
               </tr>
               <tr>
-                <td data-i18n="ai_cap_feat_local_hnsw">384-dim Local Search &amp; Rust HNSW</td>
+                <td data-i18n="ai_cap_feat_local_hnsw">Local search by meaning</td>
                 <td class="capability-yes" data-i18n="ai_cap_status_supported">Supported</td>
                 <td class="capability-no" data-i18n="ai_cap_status_out_of_scope">Out of Scope</td>
               </tr>

@@ -6,6 +6,7 @@
 // Register before initJumpContextMenu so that a text field never gets the settings menu instead of its edit menu.
 import { t } from '../../core/i18n.js';
 import { resolveJump } from '../settings/jumpContextMenu.js';
+import { disablePasteWithoutText } from './pasteState.js';
 
 // Read-only areas where a right click anywhere offers Copy and Select All
 const READONLY_TEXT_AREAS = '#llmChatMessages, .log-entries-container';
@@ -59,7 +60,7 @@ function editItems(field) {
   return [
     { label: t('menu_edit_cut'), enabled: editable && selected !== '', run: () => { void navigator.clipboard.writeText(selected); replaceSelection(field, ''); } },
     { label: t('menu_edit_copy'), enabled: selected !== '', run: () => { void navigator.clipboard.writeText(selected); } },
-    { label: t('menu_edit_paste'), enabled: editable, run: async () => { const text = await navigator.clipboard.readText(); if (text) replaceSelection(field, text); } },
+    { label: t('menu_edit_paste'), enabled: editable, needsText: true, run: async () => { const text = await navigator.clipboard.readText(); if (text) replaceSelection(field, text); } },
     { label: t('menu_edit_select_all'), enabled: field.value !== '', run: () => { field.focus(); field.select(); } }
   ];
 }
@@ -98,6 +99,7 @@ function showMenu(x, y, items) {
     button.disabled = !item.enabled;
     button.textContent = item.label;
     button.addEventListener('click', () => { closeMenu(); void item.run(); });
+    if (item.needsText && item.enabled) disablePasteWithoutText(button);
     menu.append(button);
   }
   document.body.append(menu);
