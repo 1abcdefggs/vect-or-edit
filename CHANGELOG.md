@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Encrypted dictionaries (`.venc`) are no longer offered in file dialogs and hints; choosing or dropping one says that it is not supported in this release
 
 ### Fixed
+- The registry names an existing revision of paraphrase-multilingual-MiniLM-L12-v2 (it held the revision of the original model, so Studio could not download it)
 - Nothing about a dictionary password is written to the log
 - About shows the licence of a model that records it only at the model repository
 
