@@ -1,6 +1,7 @@
-// Drag and drop for the sidebar cards (Guideline, Knowledge): dropping .json or .venc files adds them,
+// Drag and drop for the sidebar cards (Guideline, Knowledge): dropping .json files adds them,
 // the same as choosing them with the Add files button.
 
+// WHY .venc stays accepted: the main process answers it with "not supported"; a filtered drop would do nothing
 const ACCEPTED_EXT = /\.(json|venc)$/i;
 
 function droppedPaths(event) {

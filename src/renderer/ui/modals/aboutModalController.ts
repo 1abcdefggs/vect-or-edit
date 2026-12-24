@@ -68,7 +68,9 @@ function fillComponentRows(div: HTMLElement): void {
   const modelIds = [activeModelId, ...[...getDownloadedModelIds()].filter((id) => id !== activeModelId)];
   const modelsEl = div.querySelector<HTMLElement>('[data-about="aboutModelValue"]');
   modelsEl?.replaceChildren(...modelIds.map((id) => {
-    const license = REGISTRY.models.find((m) => m.id === id)?.license.original;
+    // WHY the repository licence as the fallback: some models record a licence only there
+    const recorded = REGISTRY.models.find((m) => m.id === id)?.license;
+    const license = recorded?.original ?? recorded?.repo;
     const link = document.createElement('a');
     link.href = '#';
     link.dataset.url = `https://huggingface.co/${id}`;

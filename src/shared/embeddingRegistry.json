@@ -126,6 +126,7 @@
       "spaceId": "F.embedding.e5small",
       "dimensions": 384,
       "sizeMB": 118,
+      "sizeFp32MB": 470,
       "languages": [
         "af",
         "am",
@@ -254,6 +255,7 @@
       "spaceId": "Xenova/all-MiniLM-L6-v2",
       "dimensions": 384,
       "sizeMB": 23,
+      "sizeFp32MB": 90,
       "languages": [
         "en"
       ],
@@ -290,6 +292,7 @@
       "spaceId": "Xenova/bge-small-en-v1.5",
       "dimensions": 384,
       "sizeMB": 34,
+      "sizeFp32MB": 133,
       "languages": [
         "en"
       ],
@@ -326,6 +329,7 @@
       "spaceId": "F.embedding.e5base",
       "dimensions": 768,
       "sizeMB": 279,
+      "sizeFp32MB": 1110,
       "languages": [
         "af",
         "am",
@@ -590,6 +594,7 @@
       "spaceId": "onnx-community/ruri-v3-130m-ONNX",
       "dimensions": 512,
       "sizeMB": 127,
+      "sizeFp32MB": 529,
       "languages": [
         "ja"
       ],
@@ -626,6 +631,7 @@
       "spaceId": "onnx-community/ruri-v3-310m-ONNX",
       "dimensions": 768,
       "sizeMB": 301,
+      "sizeFp32MB": 1259,
       "languages": [
         "ja"
       ],
@@ -658,10 +664,11 @@
     {
       "id": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
       "hfId": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-      "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+      "revision": "2c4055b12046f11709e9df2c122e59ffbdc2f900",
       "spaceId": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
       "dimensions": 384,
       "sizeMB": 118,
+      "sizeFp32MB": 470,
       "languages": [
         "ar",
         "bg",
@@ -776,6 +783,7 @@
       "spaceId": "F.embedding.e5large",
       "dimensions": 1024,
       "sizeMB": 562,
+      "sizeFp32MB": 2236,
       "languages": [
         "af",
         "am",
