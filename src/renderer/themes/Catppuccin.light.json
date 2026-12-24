@@ -1,0 +1,110 @@
+{
+  "base": "vs",
+  "inherit": true,
+  "rules": [
+    {
+      "token": "comment",
+      "foreground": "7c7f93",
+      "fontStyle": "italic"
+    },
+    {
+      "token": "string",
+      "foreground": "40a02b"
+    },
+    {
+      "token": "string.escape",
+      "foreground": "ea76cb"
+    },
+    {
+      "token": "keyword",
+      "foreground": "8839ef"
+    },
+    {
+      "token": "keyword.operator",
+      "foreground": "179299"
+    },
+    {
+      "token": "operator",
+      "foreground": "179299"
+    },
+    {
+      "token": "number",
+      "foreground": "fe640b"
+    },
+    {
+      "token": "constant",
+      "foreground": "fe640b"
+    },
+    {
+      "token": "type",
+      "foreground": "df8e1d",
+      "fontStyle": "italic"
+    },
+    {
+      "token": "type.identifier",
+      "foreground": "df8e1d",
+      "fontStyle": "italic"
+    },
+    {
+      "token": "function",
+      "foreground": "1e66f5",
+      "fontStyle": "italic"
+    },
+    {
+      "token": "variable",
+      "foreground": "4c4f69"
+    },
+    {
+      "token": "variable.parameter",
+      "foreground": "e64553",
+      "fontStyle": "italic"
+    },
+    {
+      "token": "delimiter",
+      "foreground": "7c7f93"
+    },
+    {
+      "token": "regexp",
+      "foreground": "4c4f69"
+    },
+    {
+      "token": "tag",
+      "foreground": "1e66f5"
+    },
+    {
+      "token": "attribute.name",
+      "foreground": "df8e1d"
+    }
+  ],
+  "colors": {
+    "terminal.ansiGreen": "#40a02b",
+    "editor.foreground": "#4c4f69",
+    "editor.background": "#eff1f5",
+    "editor.selectionBackground": "#7c7f934d",
+    "editor.selectionHighlightBackground": "#7c7f9333",
+    "editor.findMatchHighlightBackground": "#a9daf0",
+    "editor.lineHighlightBackground": "#4c4f6912",
+    "editor.lineHighlightBorder": "#00000000",
+    "editorCursor.foreground": "#dc8a78",
+    "editorLineNumber.foreground": "#8c8fa1",
+    "editorWhitespace.foreground": "#7c7f9366",
+    "editorIndentGuide.background": "#bcc0cc",
+    "editorIndentGuide.activeBackground": "#acb0be",
+    "editor.selectionHighlightBorder": "#7c7f9333",
+    "sideBar.background": "#e6e9ef",
+    "titleBar.activeBackground": "#dce0e8",
+    "editorWidget.background": "#e6e9ef",
+    "editorGroup.border": "#acb0be",
+    "button.background": "#8839ef",
+    "button.foreground": "#dce0e8",
+    "dropdown.background": "#e6e9ef",
+    "dropdown.foreground": "#4c4f69"
+  },
+  "attribution": {
+    "origin": "third-party",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2021 Catppuccin",
+    "source": "https://github.com/catppuccin/palette/tree/07d02aa110ef9eb7e7427afca5c73ba9cf7f8ebd",
+    "note": "Latte palette (catppuccin/palette 07d02aa1, v1.8.0); key and token mapping from catppuccin/vscode befc9e6fc41980f4241408f7049755d47c06ff45 with its default accent (mauve)"
+  }
+}

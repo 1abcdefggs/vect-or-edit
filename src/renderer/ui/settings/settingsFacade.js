@@ -63,7 +63,7 @@ function setAndSync(key, value) {
 
 let updateEditorOptionsCallback = null;
 
-const FALLBACK_THEMES = ['GitHub', 'Cyberpink', 'Dracula', 'Monochrome', 'Monokai', 'Night Owl', 'Solarized', 'Tomorrow', 'Tukune'];
+const FALLBACK_THEMES = ['GitHub', 'Catppuccin', 'Cyberpink', 'Dracula', 'Gruvbox', 'Monochrome', 'Monokai', 'Night Owl', 'Solarized', 'Tomorrow', 'Tukune'];
 const THEME_SELECT_IDS = ['themeSelect'];
 
 /** Every theme the app can apply, in the order the pickers show them (the first-run theme cards use it too). */

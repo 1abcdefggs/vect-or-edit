@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Catppuccin theme (MIT): Latte as the light face, Mocha as the dark face
+- Gruvbox theme (MIT): Light Medium and Dark Medium faces
 ## [0.3.176] - 2026-12-24
 
 ### Changed
