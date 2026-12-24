@@ -132,6 +132,9 @@ export function applyThemeToDOM(theme) {
     applyDerivedColors(theme, setVar);
   }
 
+  // Pink frames and headings (css/theme-chrome.css) are opted into by the theme file's own key, not by its name
+  root.classList.toggle('theme-chrome', !!theme.colors?.['sideBarSectionHeader.foreground']);
+
   // Light/Dark root class toggle
   const isLight = theme.base === 'vs';
   root.classList.toggle('light-theme', isLight);
