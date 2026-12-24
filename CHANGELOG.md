@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.176] - 2026-12-24
+
+### Changed
+- The dark face of the Cyberpink theme takes its colours from the VS Code theme Cyber Pink Neon: pink cursor, selection, current line, borders and title bar, and the original syntax colours. The inactive line numbers keep their grey, and comments are a lighter grey than in the original so that they can be read
+- With the dark Cyberpink theme, headings, the active tab, selected rows and the frames of the side bar and settings cards are pink. Other themes look as before
+
 ## [0.3.175] - 2026-12-24
 
 ### Changed
