@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.175] - 2026-12-24
+
+### Changed
+- The engine package `@1abcdefggs/vect-or-engine` is 0.4.0 (was 0.3.14). It contains the v4 engine, so vector search of a v4 dictionary package works, also in packaged builds
+- Packaging with electron-builder stops when a native module of the engine package is missing
+
 ## [0.3.174] - 2026-12-23
 
 ### Added
