@@ -1,0 +1,104 @@
+{
+  "base": "vs-dark",
+  "inherit": true,
+  "rules": [
+    {
+      "token": "comment",
+      "foreground": "928374",
+      "fontStyle": "italic"
+    },
+    {
+      "token": "string",
+      "foreground": "b8bb26"
+    },
+    {
+      "token": "string.escape",
+      "foreground": "fb4934"
+    },
+    {
+      "token": "keyword",
+      "foreground": "fb4934"
+    },
+    {
+      "token": "keyword.operator",
+      "foreground": "8ec07c"
+    },
+    {
+      "token": "operator",
+      "foreground": "8ec07c"
+    },
+    {
+      "token": "number",
+      "foreground": "d3869b"
+    },
+    {
+      "token": "constant",
+      "foreground": "d3869b"
+    },
+    {
+      "token": "type",
+      "foreground": "fabd2f"
+    },
+    {
+      "token": "type.identifier",
+      "foreground": "fabd2f"
+    },
+    {
+      "token": "function",
+      "foreground": "fabd2f"
+    },
+    {
+      "token": "variable",
+      "foreground": "83a598"
+    },
+    {
+      "token": "delimiter",
+      "foreground": "a89984"
+    },
+    {
+      "token": "regexp",
+      "foreground": "fe8019"
+    },
+    {
+      "token": "tag",
+      "foreground": "8ec07c"
+    },
+    {
+      "token": "attribute.name",
+      "foreground": "fabd2f"
+    },
+    {
+      "token": "invalid",
+      "foreground": "cc241d"
+    }
+  ],
+  "colors": {
+    "terminal.ansiGreen": "#98971a",
+    "editor.foreground": "#ebdbb2",
+    "editor.background": "#282828",
+    "editor.selectionBackground": "#689d6a40",
+    "editor.selectionHighlightBackground": "#fabd2f40",
+    "editor.findMatchHighlightBackground": "#fe801930",
+    "editor.lineHighlightBackground": "#3c383660",
+    "editor.lineHighlightBorder": "#00000000",
+    "editorCursor.foreground": "#ebdbb2",
+    "editorLineNumber.foreground": "#665c54",
+    "editorWhitespace.foreground": "#a8998420",
+    "editorIndentGuide.activeBackground": "#665c54",
+    "sideBar.background": "#282828",
+    "titleBar.activeBackground": "#282828",
+    "editorWidget.background": "#282828",
+    "editorGroup.border": "#3c3836",
+    "button.background": "#45858880",
+    "button.foreground": "#ebdbb2",
+    "dropdown.background": "#282828",
+    "dropdown.foreground": "#ebdbb2"
+  },
+  "attribution": {
+    "origin": "third-party",
+    "license": "MIT",
+    "copyright": "Copyright © 2017 JD",
+    "source": "https://github.com/jdinhify/vscode-theme-gruvbox/tree/5538f16b660b5ebf12450e5dfcf15e6f9f64960a",
+    "note": "Dark Medium variant: values from src/shared.ts, key and token mapping from src/colors/base.ts and src/token-colors/base.ts"
+  }
+}
