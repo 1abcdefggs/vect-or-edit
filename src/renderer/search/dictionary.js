@@ -106,7 +106,7 @@ async function renderSlotInfo(container, slot) {
     return;
   }
   if (res.encrypted) {
-    note.textContent = slotText('kb_info_encrypted', 'Encrypted (VENC). Load it with its password to see the header.');
+    note.textContent = slotText('kb_info_encrypted', 'Encrypted. Not supported in this release.');
   } else {
     note.textContent = slotText('kb_info_note', 'Header only. The entries are not shown here.');
   }

@@ -409,6 +409,9 @@ if (!gotTheLock) {
       }
     });
 
+    // WHY a switch, not a removal: .venc is out of this release (owner decision), and the password and decryption path stays for later
+    const VENC_SUPPORTED: boolean = false;
+
     handleTrusted('engine:addKnowledgeSlot', async (_event, customPath?: string, vencPassword?: string, requestedMode?: ImportMode) => {
       const mainWindow = getMainWindow();
       if (!mainWindow) return { success: false, error: 'No main window' };
@@ -424,8 +427,6 @@ if (!gotTheLock) {
             title: mainT('main_dialog_add_slot'),
             defaultPath: kbFolder && fs.existsSync(kbFolder) ? kbFolder : undefined,
             filters: [
-              { name: 'Knowledge Base Files', extensions: ['json', 'venc'] },
-              { name: 'Encrypted Knowledge Base (.venc)', extensions: ['venc'] },
               { name: 'JSON Knowledge Base', extensions: ['json'] },
               { name: 'All Files', extensions: ['*'] }
             ],
@@ -435,6 +436,7 @@ if (!gotTheLock) {
           filePathsToProcess.push(...filePaths);
         } else {
           // A dropped or passed path is accepted only for knowledge base file types
+          // WHY .venc passes: it is refused below with its own message instead of "unsupported file type"
           if (!/\.(json|venc)$/i.test(targetPath)) return { success: false, error: 'Unsupported file type' };
           filePathsToProcess.push(targetPath);
         }
@@ -491,6 +493,11 @@ if (!gotTheLock) {
           const slotId = `slot_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
           const isVenc = fp.endsWith('.venc');
 
+          if (isVenc && !VENC_SUPPORTED) {
+            refused.push({ errorCode: 'error_venc_unsupported', errorParams: {}, error: mainT('error_venc_unsupported') });
+            continue;
+          }
+
           let resolvedPassword = vencPassword;
           if (isVenc && !resolvedPassword) {
             locked.push(fp);
@@ -521,7 +528,8 @@ if (!gotTheLock) {
             try {
               let normalized: { items: any[]; skipped: number; textOnly: boolean } | null = null;
               if (isVenc && _vault && resolvedPassword) {
-                console.log(`[App] Decrypting ${fp} with password length: ${resolvedPassword.length}`);
+                // WHY the path only: nothing about a password goes to a log, not even its length
+                console.log(`[App] Decrypting ${fp}`);
                 const rawBuf = await fsPromises.readFile(fp);
                 normalized = normalizeKbPayload(await _vault.decryptKnowledgeBase(rawBuf, resolvedPassword));
               } else if (!isVenc) {
@@ -679,9 +687,9 @@ if (!gotTheLock) {
           filePaths = picked.filePaths;
         }
 
-        // An encrypted file needs a password: only Add asks for one. Refuse before the current slots are cleared.
+        // Encrypted files are not supported in this release. Refuse before the current slots are cleared.
         if (filePaths.some((p) => p.toLowerCase().endsWith('.venc'))) {
-          return { success: false, encrypted: true, error: mainT('main_error_import_encrypted') };
+          return { success: false, encrypted: true, error: mainT('error_venc_unsupported') };
         }
 
         // Every file is checked before anything is asked or copied

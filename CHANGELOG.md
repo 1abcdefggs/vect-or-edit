@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.179] - 2026-12-24
+
+### Added
+- The third-party notices hold the licence texts of the Rust crates linked into the engine; the build stops when the list does not match the installed engine version
+- The notices hold the full licence text of every third-party theme family; the build stops when a family has no copyright or licence
+- The notices name Open English WordNet (CC BY 4.0) with its licence text for the query matrices
+- The embedding registry records the size of the unquantized model file, which Studio downloads
+
+### Changed
+- Encrypted dictionaries (`.venc`) are no longer offered in file dialogs and hints; choosing or dropping one says that it is not supported in this release
+
+### Fixed
+- Nothing about a dictionary password is written to the log
+- About shows the licence of a model that records it only at the model repository
+
 ## [0.3.178] - 2026-12-24
 
 ### Added

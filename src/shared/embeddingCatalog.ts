@@ -27,6 +27,8 @@ export interface EmbeddingModelEntry {
   /** null: not checked against the model card yet */
   dimensions: number | null;
   sizeMB: number | null;
+  /** Size of onnx/model.onnx, unquantized (Studio runs it); absent when not looked up */
+  sizeFp32MB?: number;
   /** Language codes from the model card. Empty when the card gives no list (see languageNote) */
   languages: string[];
   languageNote: string | null;

@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OWN_PACKAGES = new Set(['@1abcdefggs/vect-or-engine']);
-const LICENSE_FILE = /^(licen[sc]e|copying|notice)(\..*)?$/i;
+// WHY also hyphenated names: some packages use LICENSE-MIT
+const LICENSE_FILE = /^(licen[sc]e|copying|notice)([-_.].*)?$/i;
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
@@ -68,11 +69,46 @@ for (const file of fs.readdirSync(themesDir).filter((f) => f.endsWith('.json')).
   const family = file.replace(/\.json$/, '').replace(/\.(light|dark)$/i, '');
   if (!familyAttribution.has(family)) familyAttribution.set(family, theme.attribution);
 }
+// WHY a table of texts: a third-party theme with a licence that has no text here must stop the build, not ship without it
+const LICENCE_TEXTS = {
+  MIT: (copyright) => `MIT License
+
+${copyright}
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.`
+};
+
+/** The full licence text of a theme family; null for a theme that is original to this project */
+function themeLicenceText(family, a) {
+  // WHY by origin: only a theme made elsewhere carries another holder's notice
+  if (a.origin === 'original') return null;
+  if (!a.copyright || !a.license) throw new Error(`Theme family ${family} has no copyright or licence`);
+  if (!LICENCE_TEXTS[a.license]) throw new Error(`Theme family ${family}: no licence text for ${a.license}`);
+  return LICENCE_TEXTS[a.license](a.copyright);
+}
+
 const themeAssets = [...familyAttribution].map(([name, a]) => ({
   name: `Editor color theme ${name} (src/renderer/themes)`,
   license: a.license,
   source: a.source || 'Original to this project',
-  note: [a.copyright, a.note].filter(Boolean).join('. ')
+  note: [a.copyright, a.note].filter(Boolean).join('. '),
+  text: themeLicenceText(name, a)
 }));
 
 // Assets that are not npm packages. Only what is verified in this repository is listed.
@@ -93,11 +129,20 @@ const BUNDLED_ASSETS = [
     note: 'Model weights made for this project; no text of the corpus is included. Full licence text of the corpus follows.',
     licenseFile: 'resources/search/LICENSE-SemCor.txt'
   },
+  {
+    name: 'Open English WordNet (training data of the query matrices, resources/search/*.f16)',
+    license: 'CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)',
+    source: 'https://github.com/globalwordnet/english-wordnet',
+    note: 'Modified: used to train matrices, no text included. The licence file of Open English WordNet, with the Princeton WordNet notice, follows.',
+    // WHY a copy of the whole file: it asks that its notice and disclaimer appear on all copies, modifications included
+    licenseFile: 'resources/search/LICENSE-OEWN.txt'
+  },
 ];
 
 parts.push('='.repeat(78), 'Bundled and runtime-loaded assets', '');
 for (const asset of BUNDLED_ASSETS) {
   parts.push(`- ${asset.name}`, `  License: ${asset.license}`, `  Source: ${asset.source}`, `  ${asset.note}`, '');
+  if (asset.text) parts.push(asset.text, '');
   if (asset.licenseFile) {
     const text = fs.readFileSync(path.join(root, asset.licenseFile), 'utf8').trim();
     parts.push('='.repeat(78), `${asset.name.split(' (')[0]} license text (${asset.licenseFile})`, '', text, '');
@@ -113,6 +158,16 @@ for (const { pkg, dir } of entries) {
   if (files.length === 0) parts.push('(no license file in the package; the license is the SPDX identifier above)', '');
   for (const f of files) parts.push(fs.readFileSync(path.join(dir, f), 'utf8').trim(), '');
 }
+
+// Rust crates linked into the engine's .node files: a committed list made by scripts/generate-engine-crates.mjs.
+// WHY committed: a release build has no engine checkout; WHY the version check: the list of another engine is wrong
+const engineVersion = readJson(path.join(root, 'node_modules/@1abcdefggs/vect-or-engine/package.json')).version;
+const engineCrates = fs.readFileSync(path.join(root, 'resources/licenses/engine-crates.txt'), 'utf8').replace(/\r\n/g, '\n');
+const listedVersion = engineCrates.split('\n', 1)[0];
+if (listedVersion !== `vect-or-engine ${engineVersion}`) {
+  throw new Error(`resources/licenses/engine-crates.txt is for "${listedVersion}", the installed engine is ${engineVersion}: run scripts/generate-engine-crates.mjs <engine checkout>`);
+}
+parts.push('='.repeat(78), 'Rust crates linked into the engine', '', engineCrates.trim(), '');
 
 const outDir = path.join(root, 'build-dist');
 fs.mkdirSync(outDir, { recursive: true });
