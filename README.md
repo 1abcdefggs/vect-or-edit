@@ -137,7 +137,7 @@ See the full release history in [CHANGELOG.md](CHANGELOG.md).
 
 - **Registry-Driven Settings & UI Visibility Binding**: Fully synchronized preferences and layout visibility via `data-ui="{area}:{element}"` architecture, allowing granular element show/hide toggles with instant CSS-level reflection and zero-overhead state persistence (`.settings.json`).
 
-- **Native Rust Engine**: Vector similarity search (the v4 engine, in a separate process) and semantic linting use native Rust N-API bindings (`@1abcdefggs/vect-or-engine`). Vector search needs a package version that contains the v4 engine.
+- **Native Rust Engine**: Vector similarity search (the v4 engine, in a separate process) and semantic linting use native Rust N-API bindings (`@1abcdefggs/vect-or-engine`). Vector search needs version 0.4.0 or later of the package.
 - **Local Embeddings**: Vector embeddings (`paraphrase-multilingual-MiniLM-L12-v2` by default) run on the CPU of this device with native ONNX Runtime, in a separate process. The model files are downloaded from Hugging Face on first use.
 - **Hybrid AI Provider Integration**: Switch between Local Offline Embeddings and cloud LLMs. Google Gemini, OpenAI and Claude can be chosen in first-run setup and in the settings. The default Gemini model is `gemini-3.1-flash-lite`; the OpenAI and Claude connectors are included but not yet verified.
 - **Monaco IntelliSense & Semantic Linter**: Multi-dimensional auto-completion matching Kanji, Hiragana, Katakana, and international terminology with instant documentation hover previews.
