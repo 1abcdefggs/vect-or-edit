@@ -59,3 +59,16 @@ describe('applyThemeToDOM derived colours', () => {
     expect(ctx.props.get('--hover-bg')).toBe('rgba(255, 255, 255, 0.08)');
   });
 });
+
+describe('applyThemeToDOM theme chrome', () => {
+  it('is on only for a theme that declares the section heading colour', () => {
+    const { doc } = fakeDocument();
+    const classes = new Map<string, boolean>();
+    doc.documentElement.classList.toggle = ((name: string, on: boolean) => { classes.set(name, on); }) as () => void;
+    (globalThis as any).document = doc;
+    applyThemeToDOM({ base: 'vs-dark', colors: { 'sideBarSectionHeader.foreground': '#FF3399' } });
+    expect(classes.get('theme-chrome')).toBe(true);
+    applyThemeToDOM({ base: 'vs-dark', colors: {} });
+    expect(classes.get('theme-chrome')).toBe(false);
+  });
+});

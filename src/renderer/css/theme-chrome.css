@@ -1,0 +1,44 @@
+/*
+ * Pink frames and headings for themes that ask for them.
+ * WHY a class: themeRenderer sets .theme-chrome only when the theme file declares
+ * sideBarSectionHeader.foreground, so themes without these VS Code keys look exactly as before.
+ * WHY :root.theme-chrome selectors: they outrank the component rules without !important.
+ */
+:root.theme-chrome {
+  --editor-frame-border: var(--sideBar-border, var(--border-color));
+  /* WHY: the original marks a selected row with a dark pink band, not an inverted surface */
+  --sel-surface: var(--list-activeSelectionBackground, var(--text-main));
+  --sel-on-surface: var(--list-activeSelectionForeground, var(--bg-primary));
+}
+
+/* Frames */
+:root.theme-chrome .suggestion-sidebar {
+  border-color: var(--sideBar-border, var(--border-color));
+  box-shadow: none;
+}
+
+:root.theme-chrome .settings-section-card {
+  border-color: var(--panel-border, var(--border-color));
+}
+
+/* Headings */
+:root.theme-chrome :is(.semantic-module-title, .sidebar-fold__head, .sidebar-fold__label, .settings-nav-item, .settings-section-card h4) {
+  color: var(--sideBarSectionHeader-foreground);
+}
+
+/* WHY repeated here: the heading colour above would otherwise win over the selected row's text colour */
+:root.theme-chrome .settings-nav-item.is-current {
+  color: var(--sel-on-surface);
+}
+
+/* Tabs */
+:root.theme-chrome .editor-tab-item.active {
+  color: var(--tab-activeForeground, var(--editor-fg));
+  border-top-color: var(--tab-activeBorder, var(--accent-color));
+}
+
+:root.theme-chrome .settings-tab-btn.active {
+  background: var(--tab-activeBackground, var(--bg-secondary));
+  color: var(--tab-activeForeground, var(--text-main));
+  box-shadow: inset 0 calc(-1 * var(--sel-edge-width)) 0 var(--tab-activeBorder, var(--accent-color));
+}
