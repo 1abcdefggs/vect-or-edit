@@ -3,16 +3,16 @@
  * The state of a file depends on its own facts, the selected model, the truncation switch, and on the other files of the
  * same load (a shorter file cannot share the index with files at the model length). First match wins:
  *   1 empty (no vectors)   2 own lengths differ (dim-inconsistent)   3 no model announced (unchecked, or left out
- *   when the length differs from the first measured one)   4 other space   5 ok / unverified   6 approximate
- *   7 left out for the length (not truncatable, truncation off, no record, shorter than the files at the model length).
+ *   when the length differs from the first measured one)   4 no model recorded, or other space   5 ok   6 approximate
+ *   7 left out for the length (not truncatable, truncation off, shorter than the files at the model length).
  * Unreadable files never reach this function: they are marked where they are read. Pure; shared with the tests.
  */
 import { decideSpace, type ActiveModel, type KbSpaceInfo } from './embeddingSpace';
 import { REGISTRY } from './embeddingCatalog';
 
-export type CompatState = 'ok' | 'approximate' | 'unverified' | 'unchecked' | 'excluded';
+export type CompatState = 'ok' | 'approximate' | 'unchecked' | 'excluded';
 export type CompatReason =
-  | 'space-mismatch' | 'dim-mismatch-unknown-space' | 'dim-not-truncatable' | 'dim-mismatch-mixed' | 'truncation-off'
+  | 'space-mismatch' | 'no-model' | 'dim-not-truncatable' | 'dim-mismatch-mixed' | 'truncation-off'
   | 'dim-inconsistent' | 'no-vectors';
 
 /** What is known about one readable file */
@@ -71,11 +71,10 @@ export function decideSlots(slots: SlotFacts[], model: ActiveModel | null, allow
   const target = !keepsModelLength && queryCuts.length > 0 ? Math.min(...queryCuts) : model.dimensions;
   for (const { i, d } of decided) {
     const s = slots[i];
-    const named = Boolean(s.header.spaceId || s.header.model);
     if (d.action === 'exclude') out(i, 'excluded', false, d.reason);
     else if (d.action === 'truncate-query' && target === model.dimensions) out(i, 'excluded', false, 'dim-mismatch-mixed');
     else if (s.dimension !== target) out(i, 'approximate', true, undefined, target);
-    else out(i, named ? (target < model.dimensions ? 'approximate' : 'ok') : 'unverified', true);
+    else out(i, target < model.dimensions ? 'approximate' : 'ok', true);
   }
   return { verdicts, queryCutTo: target < model.dimensions ? target : null };
 }

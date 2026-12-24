@@ -18,10 +18,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      # WHY 24: the engine package asks for Node 24 or later
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: "npm"
 
       - name: Install Dependencies
@@ -35,19 +36,26 @@ jobs:
         env:
           VECTOR_SHARED_APP_SECRET: ${{ secrets.VECTOR_SHARED_APP_SECRET }}
 
+      # WHY after the build: `npm run build` cleans build-dist first
+      - name: Generate Third-Party Notices
+        run: npm run notices
+
+      # WHY never: the step below is the only uploader, so each file is attached once
       - name: Build Windows Installer (.exe)
-        run: npm run dist
+        run: npm run dist -- --publish never
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VECTOR_SHARED_APP_SECRET: ${{ secrets.VECTOR_SHARED_APP_SECRET }}
 
       - name: Upload Installer to Release Assets
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
+          # WHY draft: the installer is tried before users are told about the update
+          draft: true
+          # WHY: a release without latest.yml or an installer must not look finished
+          fail_on_unmatched_files: true
           files: |
             dist/*.exe
-            dist/*.blockmap
             dist/latest.yml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

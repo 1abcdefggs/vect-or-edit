@@ -42,6 +42,24 @@ describe('save folder (built-in name and rename)', () => {
     expect(ws.path).toBe(path.join(documents, 'voe-workspace'));
   });
 
+  it('keeps Documents/VectOrEdit when it exists and voe-workspace does not', async () => {
+    const previous = path.join(documents, 'VectOrEdit');
+    fs.mkdirSync(previous);
+    fs.writeFileSync(path.join(previous, 'a.md'), 'a');
+    const ws = await getDefaultWorkspace(true);
+    expect(ws.path).toBe(previous);
+    expect(ws.isBuiltIn).toBe(true);
+    expect(fs.existsSync(path.join(documents, 'voe-workspace'))).toBe(false);
+    expect(fs.readFileSync(path.join(previous, 'a.md'), 'utf8')).toBe('a');
+  });
+
+  it('uses voe-workspace when both folders exist', async () => {
+    fs.mkdirSync(path.join(documents, 'VectOrEdit'));
+    fs.mkdirSync(path.join(documents, 'voe-workspace'));
+    const ws = await getDefaultWorkspace(true);
+    expect(ws.path).toBe(path.join(documents, 'voe-workspace'));
+  });
+
   it('renames in place: same location, new name, and a pointer is stored', async () => {
     const res = await renameDefaultWorkspace('MyNotes');
     expect(res.success).toBe(true);

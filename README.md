@@ -29,7 +29,7 @@
 
 **VectOrEdit** is a Windows desktop text editor for Markdown and plain text. It works with no setup: write, save and open files as usual. Optional features add dictionary-based search, meaning-based search with local embeddings, and AI assistance. The editor is built on the Monaco Editor and a native Rust engine.
 
-> **Note**: Vector search needs a dictionary generated beforehand, for example with `vect-or-generate`: a `kb_*.json` or `.venc` file, or a v4 package folder (add it by choosing its `manifest.json`). The editor does not create dictionaries. Without one loaded, it works as a plain text editor and vector search does not run.
+> **Note**: Vector search needs a dictionary generated beforehand, for example with `vect-or-generate`: a `kb_*.json` file, or a v4 package folder (add it by choosing its `manifest.json`). Encrypted dictionaries (`.venc`) are not supported in this release. The editor does not create dictionaries. Without one loaded, it works as a plain text editor and vector search does not run.
 
 ## Install
 
@@ -43,9 +43,9 @@
 
 ## Your Data and Privacy
 
-- **Documents and settings**: documents are saved in the workspace folder you choose. The default is `Documentsoe-workspace`. The settings file (`.settings.json`) is kept in the app's config folder unless you choose another place for it.
+- **Documents and settings**: documents are saved in the workspace folder you choose. The default is `Documents\voe-workspace`. The settings file (`.settings.json`) is kept in the app's config folder unless you choose another place for it.
 - **API keys**: encrypted with Electron safeStorage (an operating system feature) and stored in the app data folder, not in your documents or the settings file.
-- **Network**: the app connects to the network only when the embedding model is downloaded from Hugging Face (after you answer Yes in setup, or the first time it is needed), when you send a request to the cloud AI provider you chose, and when it checks GitHub Releases for updates. Dictionary search and the local embedding model run on your device.
+- **Network**: the app connects to the network only when the embedding model is downloaded from Hugging Face (the first time you turn **EMBED** on, after you confirm the download), when you send a request to the cloud AI provider you chose, and when it checks GitHub Releases for updates. Dictionary search and the local embedding model run on your device.
 - **AI is off by default**: no cloud AI is used until you choose a provider.
 
 ---
@@ -54,11 +54,11 @@
 
 ### First-run setup
 
-The first start shows three steps. Steps 1 and 2 have defaults. Step 3 needs a Yes or No answer before you can finish.
+The first start shows three steps: **Language & theme**, **Workspace** and **Dictionary setup**. Every choice has a default, so you can finish with **Get started** without changing anything.
 
-1. **Appearance**: display language (English or Japanese), color mode (System, Light or Dark), and theme. Each theme has a light and a dark face. You can change the mode and theme later.
-2. **Saving**: the workspace folder and its folder name (default `Documentsoe-workspace`). Change the place with **Change save location...**. Documents are saved in this folder; the settings file (`.settings.json`) stays in the app's config folder unless you choose another place for it. The file format is Markdown (`.md`) by default, or Text (`.txt`). AutoSave is on by default: it saves after you stop typing for 1.5 seconds and at each new line.
-3. **Embedding model**: answer Yes or No. Yes installs the embedding model from Hugging Face, and the install continues in the background after setup. No means no dictionary candidates appear. The writing assist (Gemini, OpenAI or Claude) is optional and separate from the embedding model. It is set to Not used by default.
+1. **Appearance**: display language (English or Japanese), light or dark (Match system, Light or Dark), and theme. Each theme has a light and a dark face. You can change the mode and theme later.
+2. **Workspace**: the workspace folder and its folder name (default `Documents\voe-workspace`). Change the place with **Change save location...**. Documents are saved in this folder (if you used an earlier version and `Documents\VectOrEdit` exists without `Documents\voe-workspace`, the earlier folder stays in use); the settings file (`.settings.json`) stays in the app's config folder unless you choose another place for it. **Keep app data and documents in one folder** is off by default. Auto save is on by default: it saves after you stop typing for 1.5 seconds and at each new line.
+3. **Dictionary setup**: shows the embedding model, its source and where it is installed. Nothing is downloaded during setup; you are asked the first time you turn **EMBED** on. The writing assist (Gemini, OpenAI or Claude) is optional and separate from the embedding model. It is set to Not used by default.
 
 You can change these choices later in Settings (Ctrl+,).
 
@@ -67,18 +67,18 @@ You can change these choices later in Settings (Ctrl+,).
 1. Start VectOrEdit. A new document opens.
 2. Type your text. Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save. The format button in the editor status bar sets Markdown (`.md`) or Text (`.txt`).
 3. Press <kbd>Ctrl</kbd>+<kbd>O</kbd> to open a file, or click **+** on the tab bar for a new tab.
-4. Optional: in the Knowledge section of the sidebar, click **Add files** to load a dictionary (`.json` or `.venc`). Then select a word and press <kbd>Alt</kbd>+<kbd>S</kbd> to search it.
+4. Optional: in the Knowledge section of the sidebar, click **Add files** to load a dictionary (`.json`). Then select a word and press <kbd>Alt</kbd>+<kbd>S</kbd> to search it.
 
 ---
 
 ## Terms
 
-- **Dictionary**: a `.json` or `.venc` file of terms used for search, or a v4 package folder (choose its `manifest.json`). Once loaded, it is a *knowledge slot*.
+- **Dictionary**: a `.json` file of terms used for search, or a v4 package folder (choose its `manifest.json`). Once loaded, it is a *knowledge slot*.
 - **Knowledge slot**: one loaded dictionary, listed in the Knowledge section of the sidebar.
 - **AI Chat switch**: the switch at the top of the editor. Turning it ON enables the AI features and opens the chat panel.
 - **EMBED**: the switch at the top of the sidebar for meaning-based search with local embeddings. It is separate from the AI Chat switch.
 - **Threshold**: the minimum match percentage (1–99%) for results in the sidebar; an empty field means automatic.
-- **Guideline**: a `.json` or `.venc` file of drafting rules, loaded in the Guidelines card.
+- **Guideline**: a `.json` file of drafting rules, loaded in the Guidelines card.
 - **LED**: a small status light that shows whether one part of the app is ready, such as the AI, the dictionary or the Guidelines.
 
 ---
@@ -87,7 +87,7 @@ You can change these choices later in Settings (Ctrl+,).
 
 ### 1. Vector Search & Semantic Suggestions
 
-- **Selection Popover**: Select a word or phrase, then right-click and choose **Search Knowledge**, or press <kbd>Alt</kbd>+<kbd>S</kbd>. The popover does not appear on selection by default. It shows cosine-similarity matches from the active knowledge base (`kb_*.json` / `.venc`).
+- **Selection Popover**: Select a word or phrase, then right-click and choose **Search Knowledge**, or press <kbd>Alt</kbd>+<kbd>S</kbd>. The popover does not appear on selection by default. It shows cosine-similarity matches from the active knowledge base (`kb_*.json`).
 - **Keyboard Trigger**: Press <kbd>Alt</kbd>+<kbd>S</kbd> on the current word or selection to query the vector engine.
 - **Insert Candidate**: Click any suggested term in the popover or sidebar to replace the selection with standard canonical terminology.
 
@@ -96,7 +96,7 @@ You can change these choices later in Settings (Ctrl+,).
 - **Open / Collapse Sidebar**: Press <kbd>Ctrl</kbd>+<kbd>B</kbd> or click the sidebar toggle button on the top-left of the sidebar.
 - **Embedding Toggle & Quick Settings**: Turn on **EMBED** in the sidebar to enable dictionary search. EMBED is independent of the LLM button, so either can be on or off on its own. The gear icon in the sidebar opens Settings on the Sidebar tab, which holds the vector and knowledge settings.
 - **Add Knowledge Slot**: Click **Add files** in the Knowledge section to dynamically load and merge domain JSON datasets.
-- **Load Presets / Guidelines**: Drop `.json` or `.venc` files onto the Guidelines card to load drafting rules and linting schemas.
+- **Load Presets / Guidelines**: Drop `.json` files onto the Guidelines card to load drafting rules and linting schemas.
 - **Filter**: The **Threshold** (1–99%, empty means automatic) in the sidebar hides matches below that similarity. **Result limit** (5, 10 or 20) sets how many matches show. Each dictionary’s info panel can set its own threshold and limit.
 
 ### 3. Settings & UI Customization
@@ -208,7 +208,7 @@ npm run build:win
 `vect-or-edit` follows the official **Electron Security Guidelines**:
 - **Context Isolation & Sandbox**: Renderer runs with complete process isolation.
 - **Typed IPC Bridge**: Direct `ipcRenderer.invoke` is strictly prohibited. Only explicit, typed methods (`engineAPI.search`) are exposed via `contextBridge`.
-- **Knowledge Vault & Decryption**: Encrypted `.venc` knowledge slots are decrypted in the main process with a password. The security design is kept in the internal project specification, which is not part of this repository.
+- **Knowledge Vault & Decryption**: Encrypted `.venc` dictionaries are not supported in this release. The design decrypts them in the main process with a password. The security design is kept in the internal project specification, which is not part of this repository.
 
 
 ---

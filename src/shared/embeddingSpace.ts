@@ -6,7 +6,7 @@
  */
 import { REGISTRY, type EmbeddingModelEntry } from './embeddingCatalog';
 
-/** What a dictionary header says about its vectors. Every field is optional: old dictionaries carry none of them. */
+/** What a dictionary header says about its vectors. Old dictionaries carry neither spaceId nor model. */
 export interface KbSpaceInfo {
   spaceId?: string | null;
   model?: string | null;
@@ -20,7 +20,7 @@ export interface ActiveModel {
   dimensions: number;
 }
 
-export type ExcludeReason = 'space-mismatch' | 'dim-mismatch-unknown-space' | 'dim-not-truncatable' | 'truncation-off';
+export type ExcludeReason = 'space-mismatch' | 'no-model' | 'dim-not-truncatable' | 'truncation-off';
 
 export type SpaceDecision =
   | { action: 'use' }
@@ -45,11 +45,12 @@ export function decideSpace(kb: KbSpaceInfo, model: ActiveModel, models: Models 
   const kbSpace = kb.spaceId || (kb.model ? spaceOfModelId(kb.model, models) : null);
   const modelSpace = spaceOfModelId(model.id, models);
 
-  if (kbSpace && kbSpace !== modelSpace) return { action: 'exclude', reason: 'space-mismatch' };
+  // WHY also at the same length: vectors of an unrecorded model may come from another one, and then mean nothing
+  if (!kbSpace) return { action: 'exclude', reason: 'no-model' };
+  if (kbSpace !== modelSpace) return { action: 'exclude', reason: 'space-mismatch' };
   if (kb.dimension === model.dimensions) return { action: 'use' };
 
-  // Different length: only a known, shared space can be reconciled, and only by truncation
-  if (!kbSpace) return { action: 'exclude', reason: 'dim-mismatch-unknown-space' };
+  // Different length in a shared space: reconciled only by truncation
   if (!isMatryoshkaSpace(kbSpace, models)) return { action: 'exclude', reason: 'dim-not-truncatable' };
   if (!allowTruncation) return { action: 'exclude', reason: 'truncation-off' };
   return kb.dimension > model.dimensions

@@ -321,6 +321,8 @@
     },
     {
       "id": "Xenova/multilingual-e5-base",
+      "hfId": "intfloat/multilingual-e5-base",
+      "revision": "1ec9243030a27d1a115d5c340572074c125b58b2",
       "spaceId": "F.embedding.e5base",
       "dimensions": 768,
       "sizeMB": 279,
@@ -434,13 +436,16 @@
         "verifiedAt": "2026-10-21"
       },
       "downloadsMonthly": 32221,
-      "prefixes": null,
-      "maxTokens": null,
+      "prefixes": {
+        "query": "query: ",
+        "passage": "passage: "
+      },
+      "maxTokens": 512,
       "crossLingual": null,
       "sourceUrls": {
         "model": "https://huggingface.co/Xenova/multilingual-e5-base"
       },
-      "checkedAt": "2026-10-21"
+      "checkedAt": "2026-12-24"
     },
     {
       "id": "onnx-community/gte-multilingual-base",
@@ -766,6 +771,8 @@
     },
     {
       "id": "Xenova/multilingual-e5-large",
+      "hfId": "intfloat/multilingual-e5-large",
+      "revision": "00fc3aeb3dbb95842de2ac1961d33c6319acf57b",
       "spaceId": "F.embedding.e5large",
       "dimensions": 1024,
       "sizeMB": 562,
@@ -879,13 +886,16 @@
         "verifiedAt": "2026-10-21"
       },
       "downloadsMonthly": 5613,
-      "prefixes": null,
-      "maxTokens": null,
+      "prefixes": {
+        "query": "query: ",
+        "passage": "passage: "
+      },
+      "maxTokens": 512,
       "crossLingual": null,
       "sourceUrls": {
         "model": "https://huggingface.co/Xenova/multilingual-e5-large"
       },
-      "checkedAt": "2026-10-21"
+      "checkedAt": "2026-12-24"
     },
     {
       "id": "onnx-community/Qwen3-Embedding-0.6B-ONNX",

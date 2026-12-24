@@ -79,9 +79,9 @@ export interface KnowledgeSlotCompat {
   kbDimension?: number;
   modelId?: string;
   modelDimension?: number;
-  /** ok: same space; approximate: cut to a shorter length; unverified: old dictionary, same length; unchecked: model not announced yet; excluded: not in the vector index; unreadable: the file could not be read at all */
-  state: 'ok' | 'approximate' | 'unverified' | 'unchecked' | 'excluded' | 'unreadable';
-  reason?: 'space-mismatch' | 'dim-mismatch-unknown-space' | 'dim-not-truncatable' | 'dim-mismatch-mixed' | 'dim-inconsistent' | 'no-vectors' | 'truncation-off' | 'missing' | 'locked' | 'format';
+  /** ok: same space; approximate: cut to a shorter length; unchecked: model not announced yet; excluded: not in the vector index; unreadable: the file could not be read at all */
+  state: 'ok' | 'approximate' | 'unchecked' | 'excluded' | 'unreadable';
+  reason?: 'space-mismatch' | 'no-model' | 'dim-not-truncatable' | 'dim-mismatch-mixed' | 'dim-inconsistent' | 'no-vectors' | 'truncation-off' | 'missing' | 'locked' | 'format';
   /** Set when a v4 package is refused: the locale key of the reason and its values */
   errorCode?: string;
   errorParams?: Record<string, string>;
@@ -115,7 +115,7 @@ export interface DefaultWorkspaceResponse {
   success: boolean;
   path?: string;
   exists?: boolean;
-  /** true when the save folder is the built-in Documents/VectOrEdit */
+  /** true when the save folder is the built-in folder */
   isBuiltIn?: boolean;
   canceled?: boolean;
   /** Why a folder name was refused (see src/shared/folderName.ts) */
@@ -148,7 +148,7 @@ export interface EngineAPI {
   chooseDefaultWorkspace: () => Promise<DefaultWorkspaceResponse>;
   /** Renames the save folder in place: same location, new name. Files are not moved. */
   renameDefaultWorkspace: (name: string) => Promise<DefaultWorkspaceResponse>;
-  /** Returns the save folder to the built-in Documents/VectOrEdit. */
+  /** Returns the save folder to the built-in folder. */
   resetDefaultWorkspace: () => Promise<DefaultWorkspaceResponse>;
   /** Keeps the save folder choice held when the first-run setup opened. The renderer passes no path. */
   snapshotDefaultWorkspace: () => Promise<void>;

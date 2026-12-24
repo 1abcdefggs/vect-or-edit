@@ -318,7 +318,7 @@ export function initAppData(): Promise<void> {
   });
 }
 
-/** Save folder for new documents: the folder the user chose, else Documents/VectOrEdit. */
+/** Save folder for new documents: the folder the user chose, else the built-in one (defaultWorkspaceRoot). */
 export async function getDefaultWorkspace(createIfMissing?: boolean): Promise<WorkspaceResult> {
   try {
     const chosen = await readChosenWorkspacePath();
@@ -400,7 +400,7 @@ export async function renameDefaultWorkspace(rawName: unknown): Promise<Workspac
   }
 }
 
-/** Returns to the built-in folder (Documents/VectOrEdit). */
+/** Returns to the built-in folder (defaultWorkspaceRoot). */
 export async function resetDefaultWorkspace(): Promise<WorkspaceResult> {
   try {
     await fsPromises.rm(path.join(configDir(), WORKSPACE_LOCATION_FILE), { force: true });
