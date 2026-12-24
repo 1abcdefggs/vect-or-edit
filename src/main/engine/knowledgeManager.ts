@@ -57,7 +57,7 @@ export function getSlotUseCounts(): { used: number; out: number } {
   let used = 0;
   for (const s of knowledgeSlots) {
     const st = (s as KnowledgeSlotExt).compat?.state;
-    if (st === 'ok' || st === 'approximate' || st === 'unverified' || st === 'unchecked') used++;
+    if (st === 'ok' || st === 'approximate' || st === 'unchecked') used++;
   }
   return { used, out: knowledgeSlots.length - used };
 }

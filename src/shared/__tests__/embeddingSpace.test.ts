@@ -30,11 +30,11 @@ describe('decideSpace', () => {
   it('another space is left out even when the length matches', () => {
     expect(decideSpace({ spaceId: 'org/other-384', dimension: 384 }, e5, models)).toEqual({ action: 'exclude', reason: 'space-mismatch' });
   });
-  it('old dictionary (no space): used when the length matches', () => {
-    expect(decideSpace({ dimension: 384 }, e5, models)).toEqual({ action: 'use' });
+  it('old dictionary (no space): left out also when the length matches', () => {
+    expect(decideSpace({ dimension: 384 }, e5, models)).toEqual({ action: 'exclude', reason: 'no-model' });
   });
   it('old dictionary (no space): left out when the length differs', () => {
-    expect(decideSpace({ dimension: 768 }, e5, models)).toEqual({ action: 'exclude', reason: 'dim-mismatch-unknown-space' });
+    expect(decideSpace({ dimension: 768 }, e5, models)).toEqual({ action: 'exclude', reason: 'no-model' });
   });
   it('same space, longer dictionary, Matryoshka: cut the dictionary', () => {
     expect(decideSpace({ spaceId: 'F.mrl', dimension: 768 }, mrl384, models)).toEqual({ action: 'truncate-kb', to: 384 });

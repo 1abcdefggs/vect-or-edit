@@ -37,6 +37,11 @@ let modalActionContext = { mode: 'open', saveCallback: null };
 
 export function showWorkspaceModal(mode = 'open', saveCallback = null) {
   modalActionContext = { mode, saveCallback };
+  // WHY asked each time: the folder depends on the user's choice and on what exists, so no fixed name is right
+  void getWorkspaceRoot().then((root) => {
+    const folder = document.getElementById('workspaceSetupFolder');
+    if (folder && root) folder.textContent = root.path;
+  });
   const modal = document.getElementById('workspaceSetupModal');
   const btnSaveNormally = document.getElementById('btnSaveNormally');
   if (btnSaveNormally) {

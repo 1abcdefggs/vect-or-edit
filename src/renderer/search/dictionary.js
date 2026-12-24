@@ -58,7 +58,7 @@ function slotCompatNote(slot) {
   // A refused package names its own reason
   if (c.errorCode) return t(c.errorCode, c.errorParams || {});
   if (c.state === 'excluded') {
-    const key = c.reason === 'space-mismatch' ? 'slot_compat_space' : c.reason === 'dim-mismatch-mixed' ? 'slot_compat_mixed' : c.reason === 'dim-inconsistent' ? 'slot_compat_inner' : c.reason === 'no-vectors' ? 'slot_compat_empty' : c.reason === 'truncation-off' ? 'slot_compat_trunc_off' : 'slot_compat_dim';
+    const key = c.reason === 'space-mismatch' ? 'slot_compat_space' : c.reason === 'no-model' ? 'slot_compat_no_model' : c.reason === 'dim-mismatch-mixed' ? 'slot_compat_mixed' : c.reason === 'dim-inconsistent' ? 'slot_compat_inner' : c.reason === 'no-vectors' ? 'slot_compat_empty' : c.reason === 'truncation-off' ? 'slot_compat_trunc_off' : 'slot_compat_dim';
     return slotText(key, 'Left out of vector search');
   }
   if (c.state === 'unreadable') {
@@ -66,7 +66,6 @@ function slotCompatNote(slot) {
     return slotText(key, 'Cannot be read: not in use');
   }
   if (c.state === 'approximate') return slotText('slot_compat_approx', 'Approximate: vectors are cut');
-  if (c.state === 'unverified') return slotText('slot_compat_unverified', 'Embedding model not recorded');
   return '';
 }
 

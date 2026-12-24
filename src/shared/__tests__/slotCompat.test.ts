@@ -18,12 +18,18 @@ describe('decideSlots', () => {
   it('says unchecked without a model and leaves out a file of another length than the first', () => {
     expect(decide([slot(384), slot(512)], null)).toEqual([{ state: 'unchecked' }, { state: 'excluded', reason: 'dim-mismatch-mixed' }]);
   });
-  it('separates other space, ok and unverified', () => {
+  it('separates other space, ok and no recorded model', () => {
     expect(decide([slot(384, { spaceId: 'other' }), slot(384, { model: 'm384' }), slot(384)], m384)).toEqual([
-      { state: 'excluded', reason: 'space-mismatch' }, { state: 'ok' }, { state: 'unverified' }]);
+      { state: 'excluded', reason: 'space-mismatch' }, { state: 'ok' }, { state: 'excluded', reason: 'no-model' }]);
   });
-  it('gives the length reasons: unknown space, not truncatable, truncation off', () => {
-    expect(decide([slot(100)], m384)).toEqual([{ state: 'excluded', reason: 'dim-mismatch-unknown-space' }]);
+  it('leaves a file without a recorded model out of the vectors, at any length; unchecked until a model is announced', () => {
+    for (const d of [100, 384]) {
+      const r = decideSlots([slot(d)], m384, true, models as never);
+      expect(r.verdicts[0]).toEqual({ compat: { state: 'excluded', reason: 'no-model' }, inIndex: false });
+    }
+    expect(decide([slot(384)], null)).toEqual([{ state: 'unchecked' }]);
+  });
+  it('gives the length reasons: not truncatable, truncation off', () => {
     expect(decide([slot(100, { model: 'm384' })], m384)).toEqual([{ state: 'excluded', reason: 'dim-not-truncatable' }]);
     expect(decide([slot(128, { model: 'mat' })], mat, false)).toEqual([{ state: 'excluded', reason: 'truncation-off' }]);
   });

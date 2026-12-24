@@ -1,7 +1,7 @@
 {
   "type": "module",
   "name": "vect-or-edit",
-  "version": "0.3.177",
+  "version": "0.3.178",
   "description": "Next-Generation Vector-Native Semantic Knowledge Editor & Real-Time Linter. Organizes knowledge in a 10-layer DIKWP-based semantic model.",
   "keywords": [
     "electron",
@@ -19,13 +19,13 @@
   ],
   "main": "out/main/index.js",
   "author": "1abcdefggs (https://github.com/1abcdefggs)",
-  "homepage": "https://github.com/vect-organization/vect-or-edit#readme",
+  "homepage": "https://github.com/1abcdefggs/vect-or-edit#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vect-organization/vect-or-edit.git"
+    "url": "git+https://github.com/1abcdefggs/vect-or-edit.git"
   },
   "bugs": {
-    "url": "https://github.com/vect-organization/vect-or-edit/issues"
+    "url": "https://github.com/1abcdefggs/vect-or-edit/issues"
   },
   "license": "MIT",
   "scripts": {
@@ -129,7 +129,11 @@
         "portable"
       ]
     },
+    "portable": {
+      "artifactName": "VectOrEdit-${version}.${ext}"
+    },
     "nsis": {
+      "artifactName": "VectOrEdit-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,

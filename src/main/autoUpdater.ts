@@ -8,12 +8,14 @@ const { autoUpdater } = electronUpdater;
 import { BrowserWindow } from 'electron';
 import { handleTrusted } from './ipcSecurity';
 import { installMode } from './storageRoots';
+import { REPOSITORY_URL } from '../shared/projectLinks';
 
 // Fake update events for UI testing. Enabled only when explicitly requested.
 const SIMULATE_UPDATER = process.env.VECTOR_UPDATER_SIMULATE === '1';
 
 // The portable build cannot replace itself. It only notifies, and the user downloads from the release page.
-export const RELEASES_URL = 'https://github.com/vect-organization/vect-or-edit/releases/latest';
+// WHY from the shared constant: the link and About cannot point at different repositories
+export const RELEASES_URL = `${REPOSITORY_URL}/releases/latest`;
 
 export function setupAutoUpdater(mainWindow: BrowserWindow) {
   autoUpdater.autoDownload = false;

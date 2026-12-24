@@ -10,12 +10,17 @@ const NAMES = ['vect-engine-v4.win32-x64-msvc.node', 'vect-or-engine.win32-x64-m
 const temps: string[] = [];
 
 /** A project folder whose engine package holds only the given files */
-function project(files: string[]): string {
+function project(files: string[], notices = true): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-files-'));
   temps.push(dir);
   const pkg = path.join(dir, 'node_modules/@1abcdefggs/vect-or-engine');
   fs.mkdirSync(pkg, { recursive: true });
   for (const file of files) fs.writeFileSync(path.join(pkg, file), '');
+  // WHY by default: the engine cases must fail only for a missing module
+  if (notices) {
+    fs.mkdirSync(path.join(dir, 'build-dist'));
+    fs.writeFileSync(path.join(dir, 'build-dist/THIRD_PARTY_NOTICES.txt'), '');
+  }
   return dir;
 }
 
@@ -33,6 +38,10 @@ describe('engine files check before packaging', () => {
 
   it.each(NAMES)('stops when %s is missing', async (missing) => {
     await expect(pack(project(NAMES.filter((n) => n !== missing)))).rejects.toThrow(missing);
+  });
+
+  it('stops when the third-party notices are missing', async () => {
+    await expect(pack(project(NAMES, false))).rejects.toThrow('THIRD_PARTY_NOTICES.txt');
   });
 
   it('is run by electron-builder', () => {

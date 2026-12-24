@@ -34,7 +34,13 @@ async function readStatus(): Promise<StartupStatusResult | null> {
 }
 
 function drawRows(pre: HTMLElement, rows: TreeRow[]): void {
-  drawRows(pre, rows);
+  pre.replaceChildren(...rows.map((row) => {
+    const line = document.createElement('span');
+    line.className = `startup-tree__line ${row.active ? 'is-active' : 'is-idle'}`;
+    // WHY textContent: a row holds paths from this PC, which must never be read as HTML
+    line.textContent = `${'  '.repeat(row.indent)}${row.ok ? '✓' : '·'} ${row.text}\n`;
+    return line;
+  }));
 }
 
 /** The STEP 2 part: the working folder, from the same real checks as the start screen. */
@@ -73,10 +79,5 @@ export async function renderStartupTree(): Promise<void> {
     { text: `${t('startup_tree_workspace')}  ${pathOf('workspace')}`, ok: has('workspace'), active: true, indent: 0 },
   ];
 
-  pre.replaceChildren(...rows.map((row) => {
-    const line = document.createElement('span');
-    line.className = `startup-tree__line ${row.active ? 'is-active' : 'is-idle'}`;
-    line.textContent = `${'  '.repeat(row.indent)}${row.ok ? '✓' : '·'} ${row.text}\n`;
-    return line;
-  }));
+  drawRows(pre, rows);
 }

@@ -28,6 +28,8 @@ const APP_DIRNAME = 'App';
 const DATA_DIRNAME = 'Data';
 const WORKSPACE_DIRNAME = 'Workspace';
 const DEFAULT_WORKSPACE_DIRNAME = 'voe-workspace';
+/** The built-in name of earlier releases (0.3.149 and before) */
+const PREVIOUS_WORKSPACE_DIRNAME = 'VectOrEdit';
 
 /** The folder holding Data and Workspace; null means the installed default places */
 let chosenRoot: string | null = null;
@@ -491,8 +493,14 @@ export const tmpDir = (): string => room('tmp');
 export const embeddingModelsDir = (): string => room('Vector', 'EmbeddingModels');
 
 /** The built-in workspace; the user can choose another one (fileSystem.ts) */
-export const defaultWorkspaceRoot = (): string =>
-  chosenRoot ? path.join(chosenRoot, WORKSPACE_DIRNAME) : path.join(app.getPath('documents'), DEFAULT_WORKSPACE_DIRNAME);
+export function defaultWorkspaceRoot(): string {
+  if (chosenRoot) return path.join(chosenRoot, WORKSPACE_DIRNAME);
+  const documents = app.getPath('documents');
+  const current = path.join(documents, DEFAULT_WORKSPACE_DIRNAME);
+  const previous = path.join(documents, PREVIOUS_WORKSPACE_DIRNAME);
+  // WHY: an update must not move where someone who never chose a folder saves. Nothing is moved or deleted
+  return !fs.existsSync(current) && isDirectory(previous) ? previous : current;
+}
 
 export const guidelinesDir = (workspace: string): string => path.join(workspace, 'Vector', 'Collection', 'Guidelines');
 export const knowledgeDir = (workspace: string): string => path.join(workspace, 'Vector', 'Collection', 'Knowledge');

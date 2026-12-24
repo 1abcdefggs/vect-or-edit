@@ -7,7 +7,7 @@ export interface WorkspaceRoot {
   path: string;
   /** false until the folder has been created */
   exists: boolean;
-  /** true when it is the built-in Documents/VectOrEdit */
+  /** true when it is the built-in folder */
   isBuiltIn: boolean;
 }
 

@@ -7,9 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.178] - 2026-12-24
+
+### Added
+- The embedding registry records the original model id, revision, prefixes and token limit of multilingual-e5-base and multilingual-e5-large
+
+### Changed
+- A dictionary that does not record its embedding model is left out of vector search, also when the vector length matches. Text search still uses it, the file is not changed, and it can be made again in Studio
+- If no save folder was chosen, `Documents\VectOrEdit` exists and `Documents\voe-workspace` does not, documents keep going to `Documents\VectOrEdit`
+- Repository, release, homepage and issue links point to github.com/1abcdefggs
+- The release workflow runs on Node 24, attaches one installer, one portable file and `latest.yml` with fixed names, and creates the release as a draft
+- README matches the current first-start screens and states that encrypted dictionaries (`.venc`) are not supported in this release
+
+### Fixed
+- Releases include the third-party notices; packaging stops when the notices file is missing
+- The folder rows of the first-run setup and the start screen are drawn (the drawing function called itself without end)
+- The "Set Default Workspace" dialog names the folder that is really created
+- The default folder name in the README is readable again
+
+## [0.3.177] - 2026-12-24
+
 ### Added
 - Catppuccin theme (MIT): Latte as the light face, Mocha as the dark face
 - Gruvbox theme (MIT): Light Medium and Dark Medium faces
+
 ## [0.3.176] - 2026-12-24
 
 ### Changed
