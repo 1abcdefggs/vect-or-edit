@@ -40,6 +40,10 @@ jobs:
       - name: Generate Third-Party Notices
         run: npm run notices
 
+      # WHY after the build: `npm run build` cleans build-dist first
+      - name: Fetch Bundled Dictionaries
+        run: npm run dictionaries
+
       # WHY never: the step below is the only uploader, so each file is attached once
       - name: Build Windows Installer (.exe)
         run: npm run dist -- --publish never

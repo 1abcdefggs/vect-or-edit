@@ -29,7 +29,7 @@
 
 **VectOrEdit** is a Windows desktop text editor for Markdown and plain text. It works with no setup: write, save and open files as usual. Optional features add dictionary-based search, meaning-based search with local embeddings, and AI assistance. The editor is built on the Monaco Editor and a native Rust engine.
 
-> **Note**: Vector search needs a dictionary generated beforehand, for example with `vect-or-generate`: a `kb_*.json` file, or a v4 package folder (add it by choosing its `manifest.json`). Encrypted dictionaries (`.venc`) are not supported in this release. The editor does not create dictionaries. Without one loaded, it works as a plain text editor and vector search does not run.
+> **Note**: To search your own terms, add a dictionary generated beforehand, for example with `vect-or-generate`: a `kb_*.json` file, or a v4 package folder (add it by choosing its `manifest.json`). Encrypted dictionaries (`.venc`) are not supported in this release. The editor does not create dictionaries. An English dictionary, Open English WordNet 2026, comes with the app and is loaded at the first start; you can remove it from the Knowledge section.
 
 ## Install
 

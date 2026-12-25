@@ -14,4 +14,10 @@ exports.default = async function checkEngineFiles(context) {
   const missing = REQUIRED.filter((name) => !fs.existsSync(path.join(dir, name)));
   if (missing.length) throw new Error(`Engine package is missing ${missing.join(', ')} in ${dir}`);
   if (!fs.existsSync(path.join(context.packager.projectDir, NOTICES))) throw new Error(`${NOTICES} is missing: run npm run notices`);
+  // WHY here: a missing dictionary folder is only logged too
+  const list = path.join(context.packager.projectDir, 'resources/bundled-dictionaries.json');
+  for (const { folder } of fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, 'utf8')) : []) {
+    const manifest = `build-dist/dictionaries/${folder}/manifest.json`;
+    if (!fs.existsSync(path.join(context.packager.projectDir, manifest))) throw new Error(`${manifest} is missing: run npm run dictionaries`);
+  }
 };

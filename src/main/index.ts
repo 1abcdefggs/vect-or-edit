@@ -50,7 +50,7 @@ import { saveUserNote, restoreUserNotesSlot } from './engine/userNotes';
 import { handleValidateDocument } from './ipcHandlers';
 import { searchHost } from './search/searchHost';
 import { checkSearchRequest, guidelineAlerts } from './engine/searchRequest';
-import { restoreDictionaryList, saveDictionaryList } from './engine/dictionaryList';
+import { bundledSlots, resetDictionaryList, restoreDictionaryList, saveDictionaryList } from './engine/dictionaryList';
 import { checkUserNote } from '../shared/userNote';
 import { addUserFonts, listUserFonts, readUserFont, removeUserFont } from './userFonts';
 import { cancelSend } from './ai/sendCancel';
@@ -634,16 +634,20 @@ if (!gotTheLock) {
       return { success: false, error: 'Slot not found' };
     });
 
-    handleTrusted('engine:clearAllKnowledgeSlots', async () => {
-      clearKnowledgeSlots();
-      await saveDictionaryList();
+    handleTrusted('engine:clearAllKnowledgeSlots', async (_event, toFirstStart?: boolean) => {
+      if (toFirstStart === true) {
+        await resetDictionaryList();
+      } else {
+        clearKnowledgeSlots();
+        await saveDictionaryList();
+      }
       const totalCount = await reloadCombinedKnowledgeIndex();
       sendEngineStatus({
         count: totalCount,
-        fileName: 'No Knowledge Base',
+        fileName: knowledgeSlots.map(s => s.name).join(', ') || 'No Knowledge Base',
         profileName: getActiveProfile()?.domain_name || null
       });
-      return { success: true, slots: [], totalCount: 0 };
+      return { success: true, slots: slotsForRenderer(), totalCount };
     });
 
     handleTrusted('engine:resetGoalProfile', () => {
@@ -729,6 +733,7 @@ if (!gotTheLock) {
         const placedFiles = await placeImportedFiles(mainWindow, files, mode, workspace);
         if (!placedFiles) return { success: false, canceled: true };
 
+        const shipped = bundledSlots();
         clearKnowledgeSlots();
         for (const { source, target } of placedFiles) copiedFrom.set(target, source);
 
@@ -765,6 +770,8 @@ if (!gotTheLock) {
           }
         }
 
+        // An import of the bundled folder itself has made its slot already
+        knowledgeSlots.push(...shipped.filter((s) => !knowledgeSlots.some((k) => k.filePath === s.filePath)));
         await saveDictionaryList();
         const totalCount = await reloadCombinedKnowledgeIndex(copiedFrom);
 

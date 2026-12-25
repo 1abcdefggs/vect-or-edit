@@ -53,7 +53,7 @@ async function deleteModelFiles() {
 export async function resetApp({ dev }) {
   if (!dev) {
     // The main process keeps the loaded slots and the guideline in memory, so a reload alone would bring them back
-    await clearAllKnowledgeSlots();
+    await clearAllKnowledgeSlots(true);
     await resetGoalProfile();
     await clearAllApiKeys();
     // The fetched model list is a cache of the provider's answer: the first run fetches it again

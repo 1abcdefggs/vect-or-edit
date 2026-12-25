@@ -130,10 +130,10 @@ const BUNDLED_ASSETS = [
     licenseFile: 'resources/search/LICENSE-SemCor.txt'
   },
   {
-    name: 'Open English WordNet (training data of the query matrices, resources/search/*.f16)',
+    name: 'Open English WordNet (bundled dictionary resources/dictionaries/open-english-wordnet, and training data of the query matrices, resources/search/*.f16)',
     license: 'CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)',
     source: 'https://github.com/globalwordnet/english-wordnet',
-    note: 'Modified: used to train matrices, no text included. The licence file of Open English WordNet, with the Princeton WordNet notice, follows.',
+    note: 'Modified: converted to the dictionary format, with vectors added (changes in the NOTICE.md of its folder); used to train matrices, no text included in them. The licence file of Open English WordNet, with the Princeton WordNet notice, follows.',
     // WHY a copy of the whole file: it asks that its notice and disclaimer appear on all copies, modifications included
     licenseFile: 'resources/search/LICENSE-OEWN.txt'
   },
