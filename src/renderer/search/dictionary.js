@@ -774,10 +774,10 @@ export async function resetGoalProfile() {
   refreshLinter();
 }
 
-export async function clearAllKnowledgeSlots() {
+export async function clearAllKnowledgeSlots(toFirstStart = false) {
   if (window.engineAPI && window.engineAPI.clearAllKnowledgeSlots) {
     try {
-      const res = await window.engineAPI.clearAllKnowledgeSlots();
+      const res = await window.engineAPI.clearAllKnowledgeSlots(toFirstStart);
       if (res && res.success) {
         await updateSemanticStateDisplay();
         refreshLinter();

@@ -44,6 +44,16 @@ describe('engine files check before packaging', () => {
     await expect(pack(project(NAMES, false))).rejects.toThrow('THIRD_PARTY_NOTICES.txt');
   });
 
+  it('stops when a bundled dictionary is missing', async () => {
+    const dir = project(NAMES);
+    fs.mkdirSync(path.join(dir, 'resources'));
+    fs.writeFileSync(path.join(dir, 'resources/bundled-dictionaries.json'), '[{"folder":"wordnet"}]');
+    await expect(pack(dir)).rejects.toThrow('build-dist/dictionaries/wordnet/manifest.json');
+    fs.mkdirSync(path.join(dir, 'build-dist/dictionaries/wordnet'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'build-dist/dictionaries/wordnet/manifest.json'), '{}');
+    await expect(pack(dir)).resolves.toBeUndefined();
+  });
+
   it('is run by electron-builder', () => {
     const { build } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
     expect(build.beforePack).toBe('scripts/check-engine-files.cjs');

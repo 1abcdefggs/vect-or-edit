@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.180] - 2026-12-25
+
+### Added
+- Open English WordNet 2026 (107,535 concepts, English) comes with the app and is added at the first start, also after an update. Text search works at once; search by meaning needs the default embedding model. It stays when other files are imported. Once removed from the list it does not come back, except after a reset of the app
+
 ## [0.3.179] - 2026-12-24
 
 ### Added

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 let root = '';
-vi.mock('electron', () => ({ app: { getPath: () => root } }));
+vi.mock('electron', () => ({ app: { getPath: () => root, isPackaged: false, getAppPath: () => path.join(root, 'app') } }));
 vi.mock('../engine/rustEngine', () => ({ getEngine: () => null, getVault: () => null }));
 vi.mock('../search/searchHost', async () => (await import('./fakeSearchHost')).module);
 vi.mock('../embeddingModelStore', () => ({ getModelFolderState: () => ({ path: 'models' }) }));
@@ -12,17 +12,93 @@ vi.mock('../storageRoots', async (original) => ({ ...(await original<object>()),
 vi.mock('../fileSystem', () => ({ getDefaultWorkspace: async () => ({ success: true, path: path.join(root, 'ws') }) }));
 
 const { knowledgeSlots, clearKnowledgeSlots } = await import('../engine/knowledgeManager');
-const { restoreDictionaryList, saveDictionaryList } = await import('../engine/dictionaryList');
+const { bundledSlots, resetDictionaryList, restoreDictionaryList, saveDictionaryList } = await import('../engine/dictionaryList');
 const { userNotesPath } = await import('../engine/userNotes');
 
 const file = () => path.join(root, 'config', 'dictionaries.json');
 const slot = (filePath: string, extra = {}) => ({ id: filePath, name: path.basename(filePath), filePath, itemCount: 1, ...extra });
 
-beforeEach(() => {
+beforeEach(async () => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'vect-list-'));
   clearKnowledgeSlots();
+  // WHY: a restore without a list file forgets the bundled dictionaries of the test before
+  await restoreDictionaryList();
 });
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+describe('bundled dictionaries', () => {
+  const bundled = () => path.join(root, 'app', 'build-dist', 'dictionaries', 'wordnet');
+  const ship = () => {
+    fs.mkdirSync(bundled(), { recursive: true });
+    fs.writeFileSync(path.join(bundled(), 'manifest.json'), '{}');
+  };
+
+  it('are added at the first start and stay after it', async () => {
+    ship();
+    await restoreDictionaryList();
+    expect(knowledgeSlots.map((s) => s.filePath)).toEqual([bundled()]);
+    clearKnowledgeSlots();
+    await restoreDictionaryList();
+    expect(knowledgeSlots.map((s) => s.filePath)).toEqual([bundled()]);
+  });
+
+  it('come after the dictionaries of an earlier version', async () => {
+    ship();
+    fs.mkdirSync(path.join(root, 'config'));
+    const own = path.join(root, 'own.json');
+    fs.writeFileSync(file(), JSON.stringify({ version: 1, dictionaries: [{ path: own }] }));
+    await restoreDictionaryList();
+    expect(knowledgeSlots.map((s) => s.filePath)).toEqual([own, bundled()]);
+  });
+
+  it('do not come back once removed', async () => {
+    ship();
+    await restoreDictionaryList();
+    clearKnowledgeSlots();
+    await saveDictionaryList();
+    await restoreDictionaryList();
+    expect(knowledgeSlots).toHaveLength(0);
+  });
+
+  it('come back after a reset of the app, alone', async () => {
+    ship();
+    await restoreDictionaryList();
+    clearKnowledgeSlots();
+    knowledgeSlots.push(slot(path.join(root, 'own.json')));
+    await saveDictionaryList();
+    await resetDictionaryList();
+    expect(knowledgeSlots.map((s) => s.filePath)).toEqual([bundled()]);
+    clearKnowledgeSlots();
+    await restoreDictionaryList();
+    expect(knowledgeSlots.map((s) => s.filePath)).toEqual([bundled()]);
+  });
+
+  it('are told apart from the dictionaries of the user, and saved as part of the app', async () => {
+    ship();
+    await restoreDictionaryList();
+    knowledgeSlots.push(slot(path.join(root, 'own.json')));
+    await saveDictionaryList();
+    expect(bundledSlots().map((s) => s.filePath)).toEqual([bundled()]);
+    // The app folder of this test lies in the data root: the row still belongs to the app
+    expect(JSON.parse(fs.readFileSync(file(), 'utf8')).dictionaries[0]).toMatchObject({ root: 'app', inRoot: 'wordnet' });
+  });
+
+  it('follow the app to another folder, and leave no row when the app no longer has them', async () => {
+    ship();
+    await restoreDictionaryList();
+    const before = root;
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'vect-list-'));
+    fs.cpSync(before, root, { recursive: true });
+    clearKnowledgeSlots();
+    await restoreDictionaryList();
+    expect(knowledgeSlots.map((s) => s.filePath)).toEqual([bundled()]);
+    fs.rmSync(before, { recursive: true, force: true });
+    fs.rmSync(bundled(), { recursive: true });
+    clearKnowledgeSlots();
+    await restoreDictionaryList();
+    expect(knowledgeSlots).toHaveLength(0);
+  });
+});
 
 describe('the dictionary list file', () => {
   it('keeps the paths in list order, without passwords and without the user notes', async () => {

@@ -242,7 +242,8 @@ export interface EngineAPI {
   addUserNote: (note: { name: string; definition: string }) => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; noteCount?: number; error?: string; errorCode?: string }>;
   addKnowledgeSlot: (customPath?: string, vencPassword?: string, importMode?: 'copy' | 'reference') => Promise<{ success: boolean; canceled?: boolean; importMode?: 'copy' | 'reference' | null; slots?: KnowledgeSlot[]; totalCount?: number; activeGoal?: any; error?: string; requiresPassword?: boolean; filePath?: string; locked?: { filePath: string; importMode: 'copy' | 'reference' | null }[]; copyFailure?: { errorCode: string; errorParams: Record<string, string>; error: string } | null; errorCode?: string; errorParams?: Record<string, string>; refused?: { errorCode: string; errorParams: Record<string, string>; error: string }[] }>;
   removeKnowledgeSlot: (slotId: string) => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; error?: string }>;
-  clearAllKnowledgeSlots: () => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; error?: string }>;
+  /** Empties the list; toFirstStart: the dictionaries shipped with the app come back, as at the first start */
+  clearAllKnowledgeSlots: (toFirstStart?: boolean) => Promise<{ success: boolean; slots?: KnowledgeSlot[]; totalCount?: number; error?: string }>;
   minimizeWindow: () => Promise<boolean>;
   maximizeWindow: () => Promise<boolean>;
   isLowMemory: () => Promise<boolean>;
