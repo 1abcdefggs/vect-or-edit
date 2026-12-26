@@ -433,16 +433,6 @@
   border-color: var(--accent-color, #38bdf8) !important;
 }
 
-/* Header Control Divider */
-.header-control-divider {
-  width: 1px;
-  height: 16px;
-  flex: 0 0 1px;
-  margin: 0 4px;
-  background: var(--border-color, rgba(148, 163, 184, 0.4));
-  opacity: 0.8;
-}
-
 
 #theme-select,
 .theme-select,

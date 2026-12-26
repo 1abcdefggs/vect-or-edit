@@ -1,10 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const showConfirmModal = vi.fn();
 const showChoiceModalWithCheckbox = vi.fn();
 const syncSettingsToBackend = vi.fn();
 vi.mock('../confirmModal', () => ({
-  showConfirmModal: (...args: unknown[]) => showConfirmModal(...args),
   showChoiceModalWithCheckbox: (...args: unknown[]) => showChoiceModalWithCheckbox(...args)
 }));
 vi.mock('../../settings/settingsState', () => ({ syncSettingsToBackend: () => syncSettingsToBackend() }));
@@ -22,7 +20,6 @@ const { STORAGE_KEYS } = await import('../../../core/constants');
 describe('closeGuard', () => {
   beforeEach(() => {
     store.clear();
-    showConfirmModal.mockReset();
     showChoiceModalWithCheckbox.mockReset();
     syncSettingsToBackend.mockReset();
   });
@@ -30,19 +27,19 @@ describe('closeGuard', () => {
   it('asks first by default, and closes only when confirmed', async () => {
     expect(isCloseConfirmEnabled()).toBe(true);
 
-    showConfirmModal.mockResolvedValueOnce(false);
+    showChoiceModalWithCheckbox.mockResolvedValueOnce({ id: null, checked: false });
     expect(await confirmClose('about')).toBe(false);
 
-    showConfirmModal.mockResolvedValueOnce(true);
+    showChoiceModalWithCheckbox.mockResolvedValueOnce({ id: 'close', checked: false });
     expect(await confirmClose('about')).toBe(true);
-    expect(showConfirmModal).toHaveBeenCalledTimes(2);
+    expect(showChoiceModalWithCheckbox).toHaveBeenCalledTimes(2);
   });
 
   it('closes at once, without a modal, when the setting is off', async () => {
     store.set(STORAGE_KEYS.CONFIRM_BEFORE_CLOSE, 'off');
     expect(isCloseConfirmEnabled()).toBe(false);
     expect(await confirmClose('settings')).toBe(true);
-    expect(showConfirmModal).not.toHaveBeenCalled();
+    expect(showChoiceModalWithCheckbox).not.toHaveBeenCalled();
   });
 
   it('keeps asking for any value other than off', async () => {
@@ -74,10 +71,21 @@ describe('closeGuard', () => {
     expect(syncSettingsToBackend).not.toHaveBeenCalled();
   });
 
-  it('keeps the global switch in charge of every other target', async () => {
-    showConfirmModal.mockResolvedValueOnce(true);
-    await confirmClose('about');
-    expect(showConfirmModal).toHaveBeenCalledTimes(1);
+  it.each([
+    ['about', 'CONFIRM_ABOUT_CLOSE'],
+    ['toast', 'CONFIRM_TOAST_CLOSE'],
+    ['slot', 'CONFIRM_SLOT_CLOSE'],
+  ] as const)('offers "Don\'t show again" for %s and saves it only on a confirmed close', async (target, name) => {
+    showChoiceModalWithCheckbox.mockResolvedValueOnce({ id: null, checked: true });
+    expect(await confirmClose(target)).toBe(false);
+    expect(store.has(STORAGE_KEYS[name])).toBe(false);
+
+    showChoiceModalWithCheckbox.mockResolvedValueOnce({ id: 'close', checked: true });
+    expect(await confirmClose(target)).toBe(true);
+    expect(store.get(STORAGE_KEYS[name])).toBe('off');
+
+    expect(await confirmClose(target)).toBe(true);
+    expect(showChoiceModalWithCheckbox).toHaveBeenCalledTimes(2);
   });
 
   it('applies the saved tab choice only to the value off', () => {

@@ -39,6 +39,7 @@ import { bindSaveLocationControls } from './saveLocation.js';
 import { bindDataRootChoice } from '../ai/dataRootChoice.js';
 import { getDefaultDocumentFormat, getDefaultNameTokens } from '../../editor/tabs/tabState.js';
 import { confirmClose } from '../notifications/closeGuard.js';
+import { initZoomNoticeSettings } from './zoomNoticeSettings.js';
 import { showConfirmModal, showChoiceModal } from '../notifications/confirmModal.js';
 import { resetApp } from './resetApp.js';
 import { initWindowFeatureSettings } from './windowFeatureSettings.js';
@@ -442,10 +443,15 @@ export function initSettings(updateEditorCb) {
         localStorage.removeItem(STORAGE_KEYS.CONFIRM_TAB_CLOSE);
         localStorage.removeItem(STORAGE_KEYS.CONFIRM_SETTINGS_CLOSE);
         localStorage.removeItem(STORAGE_KEYS.CONFIRM_APP_EXIT);
+        localStorage.removeItem(STORAGE_KEYS.CONFIRM_ABOUT_CLOSE);
+        localStorage.removeItem(STORAGE_KEYS.CONFIRM_TOAST_CLOSE);
+        localStorage.removeItem(STORAGE_KEYS.CONFIRM_SLOT_CLOSE);
       }
       setAndSync(STORAGE_KEYS.CONFIRM_BEFORE_CLOSE, confirmCloseSelect.value);
     });
   }
+
+  initZoomNoticeSettings();
 
   // Front UI Elements
   const fontFamilySelect = document.getElementById('fontFamilySelect');

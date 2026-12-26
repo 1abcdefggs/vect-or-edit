@@ -22,6 +22,7 @@ import {
 import { showWorkspaceModal } from './topBarRenderer.js';
 import { showAiSetupModal } from '../ai/aiSetupController.js';
 import { showToast } from '../notifications/toastManager.js';
+import { stepInterfaceZoom } from '../zoomController.js';
 import { announceOpenedEncoding } from '../../editor/ui/statusBarManager.js';
 import { commitTabToFile } from '../../editor/io/tabCommit.js';
 import { isAutoSaveEnabled, setAutoSaveEnabled } from '../../editor/ui/autoSaveManager.js';
@@ -366,39 +367,17 @@ export function registerAppCommands(): void {
     {
       id: 'view.zoomIn',
       category: 'View',
-      handler: () => {
-        if (window.engineAPI?.getZoomFactor && window.engineAPI?.setZoomFactor) {
-          const current = window.engineAPI.getZoomFactor();
-          const next = Math.min(3.0, Math.round((current + 0.1) * 10) / 10);
-          window.engineAPI.setZoomFactor(next);
-          localStorage.setItem('app_zoom_factor', next.toString());
-          showToast(t('toast_zoom', { percent: Math.round(next * 100) }), 'info');
-        }
-      }
+      handler: () => stepInterfaceZoom('in')
     },
     {
       id: 'view.zoomOut',
       category: 'View',
-      handler: () => {
-        if (window.engineAPI?.getZoomFactor && window.engineAPI?.setZoomFactor) {
-          const current = window.engineAPI.getZoomFactor();
-          const next = Math.max(0.5, Math.round((current - 0.1) * 10) / 10);
-          window.engineAPI.setZoomFactor(next);
-          localStorage.setItem('app_zoom_factor', next.toString());
-          showToast(t('toast_zoom', { percent: Math.round(next * 100) }), 'info');
-        }
-      }
+      handler: () => stepInterfaceZoom('out')
     },
     {
       id: 'view.resetZoom',
       category: 'View',
-      handler: () => {
-        if (window.engineAPI?.setZoomFactor) {
-          window.engineAPI.setZoomFactor(1.0);
-          localStorage.setItem('app_zoom_factor', '1.0');
-          showToast(t('toast_zoom', { percent: 100 }), 'info');
-        }
-      }
+      handler: () => stepInterfaceZoom('reset')
     },
     {
       id: 'view.toggleLang',

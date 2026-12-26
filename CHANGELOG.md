@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Interface scale popup: a close button, a button back to 100%, a "Default" word beside 100, a mark at the value it opened with, and the editor font size with a sample at its real size
+- Ctrl with plus, minus or zero changes the interface scale from anywhere in 10% steps; the scale button can be opened from the keyboard, with arrow keys and Home on the thumb
+- The interface scale notice has a "Don't show this again" check box, and the settings page sets whether it is shown, where, and for how long
+- The questions before closing a notification, the About window or a knowledge slot have a "Don't show this again" check box
+
+### Changed
+- "Window zoom" is now called "Interface scale" everywhere
+- Interface scale popup: the columns and a table of uses sit side by side, the scale numbers are always shown, and the slider thumb has a rounded tip and corners
+- The theme and scale buttons in the title bar have the same height and label style
+- View menu zoom items use the same limit, storage and display as the popup and show their keys
+- Notifications show the colour of their kind on the whole border instead of the left side
+
+### Fixed
+- The popup's invisible margin no longer covers the title bar, so the settings gear can be reached from the scale button
+- The scale notice is not shown over the open scale popup
+- In a narrow or enlarged window, the check button of a notification without actions stays on the line of its text
+
+### Removed
+- Five vertical dividers between the controls of the title bar, editor toolbar and side panel
+
 ## [0.3.180] - 2026-12-25
 
 ### Added

@@ -59,6 +59,9 @@
 }
 
 .toast-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex: 0 0 auto;
   white-space: nowrap;
 }
@@ -73,13 +76,13 @@
 }
 
 @media (max-width: 700px) {
-  .app-toast {
+  /* Only toasts with action buttons wrap: otherwise the round check left the text's line although it fitted */
+  .app-toast:has(.toast-action-btn) {
     align-items: flex-start;
     flex-wrap: wrap;
   }
 
-  .toast-message {
-    min-width: 0;
+  .app-toast:has(.toast-action-btn) .toast-message {
     flex-basis: calc(100% - 34px);
   }
 
@@ -88,6 +91,31 @@
     justify-content: flex-end;
     padding-left: 26px;
   }
+}
+
+/* The other place the zoom notice can take, clear of the status bar */
+.app-toast.toast-at-bottom {
+  top: auto;
+  bottom: 48px;
+}
+
+/* The check box takes its own row below the text. WHY: beside it the text got 46px and broke into four lines */
+.app-toast:has(.toast-dont-show) {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.toast-dont-show {
+  order: 1;
+  flex: 1 0 100%;
+  /* Starts where the text starts: icon (16px) + gap (12px) */
+  padding-left: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-12);
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 @keyframes slideDownToast {
@@ -101,20 +129,21 @@
   }
 }
 
+/* The kind's colour goes all round; 2px so it still reads at a glance without the former 4px side bar */
 .app-toast.toast-success {
-  border-left: 4px solid var(--success-color) !important;
+  border: 2px solid var(--success-color) !important;
 }
 
 .app-toast.toast-warning {
-  border-left: 4px solid var(--warn-color) !important;
+  border: 2px solid var(--warn-color) !important;
 }
 
 .app-toast.toast-error {
-  border-left: 4px solid var(--error-color) !important;
+  border: 2px solid var(--error-color) !important;
 }
 
 .app-toast.toast-info {
-  border-left: 4px solid var(--accent-color) !important;
+  border: 2px solid var(--accent-color) !important;
 }
 
 .app-toast.toast-fadeout {
