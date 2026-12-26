@@ -81,6 +81,14 @@ export const STORAGE_KEYS = {
   CONFIRM_SETTINGS_CLOSE: 'vect_confirm_settings_close',
   /** 'off' once "Don't show again" is ticked on the exit question; the global switch above clears it */
   CONFIRM_APP_EXIT: 'vect_confirm_app_exit',
+  // 'off' = that close question is not asked (its "Don't show again" checkbox)
+  CONFIRM_ABOUT_CLOSE: 'vect_confirm_about_close',
+  CONFIRM_TOAST_CLOSE: 'vect_confirm_toast_close',
+  CONFIRM_SLOT_CLOSE: 'vect_confirm_slot_close',
+  // The notice shown after the interface scale changes: 'on' | 'off', 'top' | 'bottom', seconds as text
+  ZOOM_NOTICE: 'vect_zoom_notice',
+  ZOOM_NOTICE_POSITION: 'vect_zoom_notice_position',
+  ZOOM_NOTICE_SECONDS: 'vect_zoom_notice_seconds',
   AI_SETUP_COMPLETED: 'vect_ai_setup_completed',
   LOCAL_EMBEDDING_MODEL: 'vect_local_embedding_model',
   /** JSON array of downloaded embedding model ids, used only without a model folder (the page in a plain browser); removed after the migration (searchLocalAi.js) */
@@ -137,4 +145,8 @@ export const DEFAULTS = {
   AUTO_SAVE_NEWLINE: true,
   CONFIRM_BEFORE_CLOSE: 'on',
   CONFIRM_TAB_CLOSE: 'on',
+  // The place and time the notice had before it could be changed
+  ZOOM_NOTICE: 'on',
+  ZOOM_NOTICE_POSITION: 'top',
+  ZOOM_NOTICE_SECONDS: '10',
 } as const;

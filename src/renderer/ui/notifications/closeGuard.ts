@@ -1,14 +1,14 @@
 import { t } from '../../core/i18n.js';
 import { readStorage } from '../../core/storage.js';
 import { STORAGE_KEYS, DEFAULTS } from '../../core/constants.js';
-import { showConfirmModal, showChoiceModalWithCheckbox } from './confirmModal.js';
+import { showChoiceModalWithCheckbox } from './confirmModal.js';
 import { syncSettingsToBackend } from '../settings/settingsState.js';
 
 /**
  * One place for "are you sure?" on every × that closes something, so a stray click cannot close it.
  * The user can turn it off in Settings (System tab): the × then closes at once.
  */
-export type CloseTarget = 'app' | 'tab' | 'settings' | 'update' | 'about' | 'toast' | 'slot';
+export type CloseTarget = 'app' | 'tab' | 'settings' | 'about' | 'toast' | 'slot';
 
 export function isCloseConfirmEnabled(): boolean {
   try {
@@ -53,13 +53,16 @@ async function confirmCleanTabClose(params: Record<string, string>): Promise<boo
   return true;
 }
 
-/** The targets with a "Don't show again" checkbox, and the key that stores it ('off' = do not ask) */
-const DONT_ASK_KEY: Partial<Record<CloseTarget, string>> = {
+/** The key that stores each target's "Don't show again" checkbox ('off' = do not ask); tabs keep their own path */
+const DONT_ASK_KEY: Record<Exclude<CloseTarget, 'tab'>, string> = {
   settings: STORAGE_KEYS.CONFIRM_SETTINGS_CLOSE,
   app: STORAGE_KEYS.CONFIRM_APP_EXIT,
+  about: STORAGE_KEYS.CONFIRM_ABOUT_CLOSE,
+  toast: STORAGE_KEYS.CONFIRM_TOAST_CLOSE,
+  slot: STORAGE_KEYS.CONFIRM_SLOT_CLOSE,
 };
 
-/** Same question as before, with the checkbox; only a confirmed close saves the choice */
+/** The question with the checkbox; the title is the question itself. Only a confirmed close saves the choice */
 async function confirmWithDontAsk(target: CloseTarget, skipKey: string, params: Record<string, string>): Promise<boolean> {
   const { id, checked } = await showChoiceModalWithCheckbox({
     urgent: target === 'app',
@@ -83,17 +86,6 @@ export async function confirmClose(target: CloseTarget, params: Record<string, s
   if (!isCloseConfirmEnabled()) return true;
   if (target === 'tab') return confirmCleanTabClose(params);
   const skipKey = DONT_ASK_KEY[target];
-  if (skipKey) {
-    if (readStorage(skipKey) === 'off') return true;
-    return confirmWithDontAsk(target, skipKey, params);
-  }
-  return showConfirmModal({
-    urgent: target === 'app',
-    // The title is the question itself; a second line would only repeat it
-    title: t(`close_confirm_${target}`, params),
-    message: '',
-    confirmText: t(target === 'app' ? 'menu_file_exit' : 'btn_close_confirm'),
-    cancelText: t('btn_keep_open'),
-    type: 'warning'
-  });
+  if (readStorage(skipKey) === 'off') return true;
+  return confirmWithDontAsk(target, skipKey, params);
 }

@@ -73,7 +73,7 @@
             <div data-setting-text data-label-key="vis_h_menu_edit" data-label-text="Edit" data-desc-key="settings_menu_edit_desc" data-desc-text="Undo, redo and the clipboard for the document" data-menu-items="menuDropdownEdit"></div>
           </div>
           <div data-setting-row data-vis-target="h_menu_view">
-            <div data-setting-text data-label-key="vis_h_menu_view" data-label-text="View" data-desc-key="settings_menu_view_desc" data-desc-text="The sidebar and log panel, zoom, theme and language" data-menu-items="menuDropdownView"></div>
+            <div data-setting-text data-label-key="vis_h_menu_view" data-label-text="View" data-desc-key="settings_menu_view_desc" data-desc-text="The sidebar and log panel, interface scale, theme and language" data-menu-items="menuDropdownView"></div>
           </div>
           <div data-setting-row data-vis-target="h_menu_window">
             <div data-setting-text data-label-key="vis_h_menu_window" data-label-text="Window" data-desc-key="settings_menu_window_desc" data-desc-text="Minimize, maximize and close the window" data-menu-items="menuDropdownWindow"></div>
@@ -327,15 +327,38 @@
 
 
         <div class="settings-section-card">
-          <h4 data-card-heading data-icon="zoom_in" data-key="monaco_group_display" data-text="Window zoom"></h4>
+          <h4 data-card-heading data-icon="zoom_in" data-key="monaco_group_display" data-text="Display size"></h4>
           <p class="card-section-desc" data-i18n="monaco_group_display_desc">Adjust display language and overall UI size.</p>
           <div data-setting-row>
-            <div data-setting-text data-label-key="setting_ui_scaling" data-label-text="UI Scaling (Zoom)" data-desc-key="setting_ui_scaling_desc" data-desc-text="Adjust the overall size of the application UI."></div>
+            <div data-setting-text data-label-key="setting_ui_scaling" data-label-text="Interface scale" data-desc-key="setting_ui_scaling_desc" data-desc-text="Adjust the overall size of the application UI."></div>
             <div class="zoom-slider-control">
               <input id="modalZoomSlider" class="header-zoom-slider" type="range" min="0.5" max="3" step="0.05" value="1"
                 data-i18n-title="tip_set_zoom" data-i18n-aria="setting_ui_scaling" data-ui-control="slider">
               <span id="modalZoomPercent" class="header-zoom-text">100%</span>
             </div>
+          </div>
+          <div data-setting-row class="setting-row--new-group">
+            <div data-setting-text data-label-key="setting_zoom_notice" data-label-text="Scale notice" data-desc-key="setting_zoom_notice_desc" data-desc-text="Show the new percentage for a moment after the interface scale changes. It is not shown while the scale popup is open." data-reason-id="zoomNoticeOffReason" data-reason-ui="set:zoom-notice-off-reason" data-reason-key="zoom_notice_off_reason" data-reason-text="Position and time are not available while the scale notice is off."></div>
+            <select id="modalZoomNoticeSelect" class="toolbar-select" data-ui-control="switch" data-i18n-title="tip_set_zoom_notice">
+              <option value="on" selected data-i18n="opt_toggle_on">On</option>
+              <option value="off" data-i18n="opt_toggle_off">Off</option>
+            </select>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="setting_zoom_notice_position" data-label-text="Scale notice position" data-desc-key="setting_zoom_notice_position_desc" data-desc-text="Where the floating notice appears. With the LOGS panel open, it is shown at the top of that panel instead."></div>
+            <select id="modalZoomNoticePositionSelect" class="toolbar-select" data-ui-control="segmented" data-i18n-title="tip_set_zoom_notice_position">
+              <option value="top" selected data-i18n="zoom_notice_position_top">Top</option>
+              <option value="bottom" data-i18n="zoom_notice_position_bottom">Bottom</option>
+            </select>
+          </div>
+          <div data-setting-row>
+            <div data-setting-text data-label-key="setting_zoom_notice_seconds" data-label-text="Scale notice time" data-desc-key="setting_zoom_notice_seconds_desc" data-desc-text="How long the notice stays. It stays while the pointer is on it."></div>
+            <select id="modalZoomNoticeSecondsSelect" class="toolbar-select" data-i18n-title="tip_set_zoom_notice_seconds">
+              <option value="3" data-i18n="zoom_notice_seconds_3">3 seconds</option>
+              <option value="5" data-i18n="zoom_notice_seconds_5">5 seconds</option>
+              <option value="10" selected data-i18n="zoom_notice_seconds_10">10 seconds</option>
+              <option value="20" data-i18n="zoom_notice_seconds_20">20 seconds</option>
+            </select>
           </div>
         </div>
 

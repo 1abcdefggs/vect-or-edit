@@ -61,7 +61,7 @@
   </div>
 
   <div class="app-header__toolbar header-toolbar">
-    <!-- One frame for how the window looks: color mode, theme, zoom (thin dividers, no outlines; the tint shows they are buttons) -->
+    <!-- One frame for how the window looks: color mode, theme, interface scale (no outlines; the tint shows they are buttons) -->
     <div class="header-frame">
     <!-- Appearance mode: a three-position switch, Light | Auto | Dark. The lit position is the mode (settingsFacade.js) -->
     <div id="colorModeSwitch" class="color-mode-switch" role="radiogroup" data-ui="hdr:color-mode" data-i18n-title="tip_header_color_mode">
@@ -76,8 +76,6 @@
       </button>
     </div>
 
-    <span class="header-control-divider" aria-hidden="true"></span>
-
     <!-- Global Theme Selector -->
     <div class="app-header__theme-select-wrapper" data-ui="hdr:theme-select" data-i18n-title="tip_header_theme">
       <span class="material-symbols-outlined theme-select-icon"
@@ -85,23 +83,29 @@
       <select id="themeSelect" class="app-header__theme-select theme-select" data-option-style="theme" data-i18n-title="common_theme"></select>
     </div>
 
-    <span class="header-control-divider" aria-hidden="true"></span>
-
     <!-- Zoom / UI Scaling Relative Adjustment (Mouse Wheel, Click Reset) -->
     <div id="headerZoomBadge" class="app-header__zoom-group header-zoom-group" data-ui="hdr:zoom-select" data-tip-exempt="hover hint on this control explains it">
-      <span class="material-symbols-outlined header-zoom-icon">zoom_in</span>
-      <span id="headerZoomPercent" class="header-zoom-text">100%</span>
-      <!-- Zoom popup (hover or click). The label stays English: "Window zoom" (style_rules.csv zoom-label) -->
+      <button id="headerZoomButton" type="button" class="header-zoom-button" aria-haspopup="dialog" data-i18n-aria="header_zoom_hint" data-tip-exempt="hover hint on this control explains it">
+        <span class="material-symbols-outlined header-zoom-icon" aria-hidden="true">zoom_in</span>
+        <span id="headerZoomPercent" class="header-zoom-text">100%</span>
+      </button>
+      <!-- Interface scale popup (hover, click or keyboard). Its title is translated (header_zoom_hint) -->
       <span class="header-zoom-hint">
-        <span class="header-zoom-hint__label"><span class="material-symbols-outlined">search</span><span data-i18n="header_zoom_hint">Zoom</span></span>
+        <span class="header-zoom-hint__head">
+          <span class="header-zoom-hint__label"><span class="material-symbols-outlined" aria-hidden="true">zoom_in</span><span data-i18n="header_zoom_hint"></span></span>
+          <button id="headerZoomClose" type="button" class="header-zoom-close" data-i18n-title="tip_close" data-i18n-aria="tip_close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+        </span>
         <label class="header-zoom-extend"><input id="headerZoomExtend" type="checkbox" data-i18n-title="tip_header_zoom_extend"><span data-i18n="header_zoom_extend"></span><!-- Under the switch, only while it is on (zoomController.ts sets hidden) --><span id="headerZoomWrapHelp" class="header-zoom-extend__note" data-i18n="header_zoom_help_wrap" hidden></span></label>
+        <span class="header-zoom-body">
         <span class="header-zoom-tracks">
           <!-- 50-150%: the bar and the scale (ticks, numbers); zoomController.ts fills the scale and moves the thumb -->
           <span class="header-zoom-track">
             <span class="header-zoom-bar" aria-hidden="true"></span>
             <span class="header-zoom-scale" aria-hidden="true"></span>
-            <span id="headerZoomThumb" class="header-zoom-thumb" role="slider" aria-valuemin="50" aria-valuemax="300"
-              data-i18n-title="tip_header_zoom_slider" data-i18n-aria="tip_header_zoom_slider" tabindex="-1"><span class="header-zoom-thumb__value"></span></span>
+            <!-- zoomController.ts moves this into the scale, beside the number 100 -->
+            <span id="headerZoomDefaultMark" class="header-zoom-default-mark" data-i18n="header_zoom_default"></span>
+            <span id="headerZoomThumb" class="header-zoom-thumb" role="slider" aria-valuemin="50" aria-valuemax="150"
+              data-i18n-title="tip_header_zoom_slider" data-i18n-aria="tip_header_zoom_slider" tabindex="0"><span class="header-zoom-thumb__value"></span></span>
           </span>
           <!-- 150-300%: shown only while the 300% switch is on (zoomController.ts sets hidden) -->
           <span class="header-zoom-track" hidden>
@@ -109,14 +113,22 @@
             <span class="header-zoom-scale" aria-hidden="true"></span>
           </span>
         </span>
-        <!-- Short usage notes in the free space under the sliders -->
-        <ul class="header-zoom-help">
-          <li data-i18n="header_zoom_help_reset"></li>
-          <li data-i18n="header_zoom_help_wheel"></li>
-          <li data-i18n="header_zoom_help_drag"></li>
-          <li data-i18n="header_zoom_help_column"></li>
-          <li data-i18n="header_zoom_help_escape"></li>
-        </ul>
+        <!-- Right of the columns (below them in a narrow window): back to the default, then what to do and how -->
+        <span class="header-zoom-panel">
+          <button id="headerZoomReset" type="button" class="header-zoom-reset" data-i18n="header_zoom_reset" data-tip-exempt="its text says what it does"></button>
+          <span class="header-zoom-help">
+            <span data-i18n="header_zoom_use_here"></span><span data-i18n="header_zoom_way_here"></span>
+            <span data-i18n="header_zoom_use_anywhere"></span><span data-i18n="header_zoom_way_anywhere"></span>
+            <span data-i18n="header_zoom_use_step"></span><span data-i18n="header_zoom_way_step"></span>
+            <span data-i18n="header_zoom_use_pick"></span><span data-i18n="header_zoom_way_pick"></span>
+            <span data-i18n="header_zoom_use_default"></span><span data-i18n="header_zoom_way_default"></span>
+            <span data-i18n="header_zoom_use_undo"></span><span data-i18n="header_zoom_way_undo"></span>
+          </span>
+        </span>
+        </span>
+        <!-- Last in the popup: the sample grows with the scale and then moves nothing -->
+        <span id="headerZoomFont" class="header-zoom-font"></span>
+        <span id="headerZoomSample" class="header-zoom-sample" data-i18n="header_zoom_sample"></span>
       </span>
     </div>
     </div>

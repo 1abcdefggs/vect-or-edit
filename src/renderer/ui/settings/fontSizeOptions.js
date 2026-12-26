@@ -7,6 +7,8 @@
 export const FONT_SIZE_PRESETS = [10, 12, 14, 16, 18, 20, 24, 32];
 export const FONT_SIZE_MIN = 8;
 export const FONT_SIZE_MAX = 72;
+/** Sent with the size whenever it is shown anew; the interface scale popup follows it. */
+export const FONT_SIZE_SHOWN_EVENT = 'app:editorFontSizeChanged';
 
 /** An own value kept inside the range and rounded to a whole pixel; null when it is not a number. */
 export function clampFontSize(value) {
@@ -61,5 +63,7 @@ export function showFontSize(px, { toolbarSelect, choices, input }) {
     });
   }
   if (input) input.value = String(size);
+  // Every path that sets the editor size passes here, so listeners need no polling (window is absent in node tests)
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(FONT_SIZE_SHOWN_EVENT, { detail: size }));
   return size;
 }

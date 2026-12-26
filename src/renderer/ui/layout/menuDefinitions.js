@@ -37,9 +37,9 @@ export const MENU_DROPDOWNS = {
     { id: 'menuItemToggleSidebar', command: 'view.toggleSidebar', tip: 'tip_menu_toggle_sidebar', label: 'menu_view_toggle_sidebar', accelerator: 'Ctrl+B' },
     { id: 'menuItemToggleLogs', command: 'view.toggleLogs', tip: 'tip_menu_toggle_logs', label: 'menu_view_toggle_logs', accelerator: 'Ctrl+J' },
     { separator: true },
-    { id: 'menuItemZoomIn', command: 'view.zoomIn', tip: 'tip_menu_zoom_in', label: 'menu_view_zoom_in' },
-    { id: 'menuItemZoomOut', command: 'view.zoomOut', tip: 'tip_menu_zoom_out', label: 'menu_view_zoom_out' },
-    { id: 'menuItemResetZoom', command: 'view.resetZoom', tip: 'tip_menu_reset_zoom', label: 'menu_view_reset_zoom' },
+    { id: 'menuItemZoomIn', command: 'view.zoomIn', tip: 'tip_menu_zoom_in', label: 'menu_view_zoom_in', accelerator: 'Ctrl++' },
+    { id: 'menuItemZoomOut', command: 'view.zoomOut', tip: 'tip_menu_zoom_out', label: 'menu_view_zoom_out', accelerator: 'Ctrl+-' },
+    { id: 'menuItemResetZoom', command: 'view.resetZoom', tip: 'tip_menu_reset_zoom', label: 'menu_view_reset_zoom', accelerator: 'Ctrl+0' },
     { separator: true },
     { id: 'menuItemToggleTheme', command: 'view.toggleTheme', tip: 'tip_menu_toggle_theme', label: 'menu_view_toggle_theme' },
     { id: 'menuItemToggleLang', command: 'view.toggleLang', tip: 'tip_menu_toggle_lang', label: 'menu_view_toggle_lang', ui: 'hdr:menu-view-lang', settingsJump: { tab: 'tabAppearance', card: 'grp_menu_bar' } }

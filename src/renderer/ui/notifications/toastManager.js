@@ -3,11 +3,13 @@ import { confirmClose } from './closeGuard.js';
 import { t } from '../../core/i18n.js';
 import { icons } from '../../core/icons.js';
 
-export function showToast(message, type = 'info', action = null) {
+// options: durationMs, position ('top' | 'bottom'), notice (a name to find this toast by), dontShow { label, onChange }
+export function showToast(message, type = 'info', action = null, options = {}) {
   // Toasts without action buttons go to the LOGS strip when the panel is open.
   const hasActions = Array.isArray(action) ? action.length > 0 : !!(action && action.label);
-  const stripDuration = (type === 'warning' || type === 'error') ? 16000 : 10000;
-  if (!hasActions && showLogToastStrip(message, type, stripDuration)) return;
+  // Auto-dismiss: 10s for info/success, 16s for warning/error (plenty of time to read), unless the caller says otherwise
+  const duration = options.durationMs ?? ((type === 'warning' || type === 'error') ? 16000 : 10000);
+  if (!hasActions && showLogToastStrip(message, type, duration)) return;
 
   const existing = document.getElementById('appToast');
   if (existing) existing.remove();
@@ -15,6 +17,8 @@ export function showToast(message, type = 'info', action = null) {
   const toast = document.createElement('div');
   toast.id = 'appToast';
   toast.className = `app-toast toast-${type}`;
+  if (options.position === 'bottom') toast.classList.add('toast-at-bottom');
+  if (options.notice) toast.dataset.notice = options.notice;
 
   let iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
   if (type === 'success') {
@@ -40,7 +44,6 @@ export function showToast(message, type = 'info', action = null) {
 
   const actionsEl = document.createElement('div');
   actionsEl.className = 'toast-actions';
-  actionsEl.style.cssText = 'display: flex; align-items: center; gap: 6px; flex-shrink: 0;';
   actionsList.forEach((act, idx) => {
     const isSecondary = act.secondary || act.type === 'secondary';
     const btn = document.createElement('button');
@@ -59,6 +62,16 @@ export function showToast(message, type = 'info', action = null) {
   closeEl.innerHTML = icons.check;
 
   toast.append(iconEl, messageEl, actionsEl, closeEl);
+  if (options.dontShow) {
+    const label = document.createElement('label');
+    label.className = 'toast-dont-show';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    // Saved on the tick itself: the toast leaves on its own, so there may be no confirming press
+    box.addEventListener('change', () => options.dontShow.onChange(box.checked));
+    label.append(box, document.createTextNode(options.dontShow.label));
+    toast.insertBefore(label, closeEl);
+  }
   document.body.appendChild(toast);
 
   actionsList.forEach((act, idx) => {
@@ -72,8 +85,6 @@ export function showToast(message, type = 'info', action = null) {
     }
   });
 
-  // Auto-dismiss: 10s for info/success, 16s for warning/error (plenty of time to read)
-  const duration = (type === 'warning' || type === 'error') ? 16000 : 10000;
   let timer = null;
 
   const dismiss = () => {
