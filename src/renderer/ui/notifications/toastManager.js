@@ -1,9 +1,8 @@
 import { showLogToastStrip } from './logToastStrip.js';
 import { confirmClose } from './closeGuard.js';
 import { t } from '../../core/i18n.js';
-import { icons } from '../../core/icons.js';
 
-// options: durationMs, position ('top' | 'bottom'), notice (a name to find this toast by), dontShow { label, onChange }
+// options: durationMs, position ('top' | 'bottom'), notice (a name to find this toast by), dontShow { label, onChange }, inProgress (the work the message reports is still running)
 export function showToast(message, type = 'info', action = null, options = {}) {
   // Toasts without action buttons go to the LOGS strip when the panel is open.
   const hasActions = Array.isArray(action) ? action.length > 0 : !!(action && action.label);
@@ -29,11 +28,16 @@ export function showToast(message, type = 'info', action = null, options = {}) {
     iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
   }
 
+  // WHY a turning arc instead of the kind's icon: a still "i" or check does not tell that the work goes on
+  if (options.inProgress) {
+    iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-9-9"/></svg>';
+  }
+
   const actionsList = Array.isArray(action) ? action : (action && action.label ? [action] : []);
   // The message and the action labels are plain text: they are set with textContent, never parsed as HTML.
   // Only the icon (a fixed string chosen above) goes through innerHTML.
   const iconEl = document.createElement('span');
-  iconEl.className = 'toast-icon';
+  iconEl.className = options.inProgress ? 'toast-icon is-in-progress' : 'toast-icon';
   iconEl.style.cssText = 'display: flex; align-items: center; flex-shrink: 0;';
   iconEl.innerHTML = iconSvg;
 
@@ -57,9 +61,9 @@ export function showToast(message, type = 'info', action = null, options = {}) {
 
   const closeEl = document.createElement('button');
   closeEl.className = 'toast-close-btn';
-  // A check, not a cross: pressing it says the message was read (a fixed icon string, safe for innerHTML)
   closeEl.type = 'button';
-  closeEl.innerHTML = icons.check;
+  // WHY a word, not a check mark: the round check read as a "done" status, not as something to press
+  closeEl.textContent = t('tip_close');
 
   toast.append(iconEl, messageEl, actionsEl, closeEl);
   if (options.dontShow) {
@@ -108,8 +112,6 @@ export function showToast(message, type = 'info', action = null, options = {}) {
 
   const closeBtn = toast.querySelector('.toast-close-btn');
   if (closeBtn) {
-    closeBtn.title = t('tip_toast_ack');
-    closeBtn.setAttribute('aria-label', t('tip_toast_ack'));
     closeBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
       if (await confirmClose('toast')) dismiss();
