@@ -224,6 +224,95 @@
   flex-shrink: 0;
 }
 
+/* Information panel of a dictionary (search/slotInfo.js) */
+.slot-info {
+  padding: 6px 8px 8px 12px;
+  color: var(--text-main);
+  font-size: var(--fs-11);
+  line-height: 1.5;
+}
+
+.slot-info[hidden] { display: none; }
+
+.slot-info__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.slot-info__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.slot-info__badge {
+  padding: 0 8px;
+  border: var(--border-width) solid currentColor;
+  border-radius: 999px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.slot-info__badge.is-ok { color: var(--success-color, #10b981); }
+.slot-info__badge.is-part { color: var(--warn-color); }
+.slot-info__badge.is-off { color: var(--error-color, #ef4444); }
+
+.slot-info .slot-info__reason {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-main);
+  font-size: var(--fs-11);
+}
+
+/* Name and value side by side; the names share one column */
+.slot-info__facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 10px;
+  margin: 6px 0;
+}
+
+.slot-info__facts dt { color: var(--text-muted); }
+.slot-info__facts dd { margin: 0; overflow-wrap: anywhere; }
+.slot-info__facts a { color: var(--accent-text, var(--accent-color)); }
+
+.slot-info__fold { margin-top: 4px; }
+.slot-info__fold summary { cursor: pointer; color: var(--text-main); }
+
+.slot-info__notice {
+  padding: 4px 0 4px 12px;
+  overflow-wrap: anywhere;
+}
+
+.slot-info .slot-info__notice p {
+  margin: 0 0 6px;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: pre-line;
+}
+
+.slot-info .slot-info__notice .slot-info__notice-title {
+  margin-top: 8px;
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+.slot-info__notice ul {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+
+/* On a narrow panel the value goes below its name */
+@container suggestion-sidebar (width < 300px) {
+  .slot-info__facts { grid-template-columns: minmax(0, 1fr); }
+  .slot-info__facts dd { margin-bottom: 4px; }
+}
+
 /* Narrow sidebar: keep only the "+" icon on the add buttons (title tooltip still shows the full action).
    With the label the header content needs about 250px, which a 280px container still holds */
 .semantic-control-container {

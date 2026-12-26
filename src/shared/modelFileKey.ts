@@ -16,13 +16,22 @@ const FILE_SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/;
 const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i;
 const MAX_FILE_DEPTH = 3;
 
+/** The model itself, by far the biggest file */
+export const MODEL_WEIGHTS_FILE = 'onnx/model_quantized.onnx';
+
 /**
  * The files a model needs before it counts as downloaded: the worker loads dtype 'q8' (search/worker.js), which is
  * onnx/model_quantized.onnx, and the tokenizer. Keep in step with the pipeline options in worker.js.
  */
 export const REQUIRED_MODEL_FILES: readonly string[] = [
-  'config.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model_quantized.onnx'
+  'config.json', 'tokenizer.json', 'tokenizer_config.json', MODEL_WEIGHTS_FILE
 ];
+
+/** The model's page, for people */
+export const modelPageUrl = (modelId: string): string => MODEL_FILE_HOST + modelId;
+
+/** The address the worker downloads a model file from. The same form is read back by parseModelFileKey */
+export const modelFileUrl = (modelId: string, file: string): string => `${modelPageUrl(modelId)}/resolve/main/${file}`;
 
 export interface ModelFileKey {
   modelId: string;

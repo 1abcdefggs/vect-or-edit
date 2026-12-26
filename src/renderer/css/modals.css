@@ -2500,6 +2500,30 @@
   border-color: #909090;
 }
 
+/* Question before a model is installed (ui/ai/embedInstallQuestion.js): what, from where, to where */
+.install-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 0;
+  font-size: var(--fs-13);
+}
+.install-facts dt { color: var(--text-muted); }
+.install-facts dd { margin: 0; }
+/* An address or a path has no spaces: it breaks anywhere, and can be selected */
+.install-facts__path { overflow-wrap: anywhere; user-select: text; font-family: var(--font-mono, monospace); }
+.install-facts__note { color: var(--text-muted); }
+.install-facts__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.install-facts__actions button {
+  padding: 4px 10px;
+  font-size: var(--fs-13);
+  color: var(--text-main);
+  background: var(--hover-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm, 4px);
+  cursor: pointer;
+}
+
 /* Confirm dialog: a check row, and a list of file names */
 .confirm-check-row {
   display: flex;

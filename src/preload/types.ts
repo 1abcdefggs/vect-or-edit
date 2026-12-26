@@ -250,7 +250,7 @@ export interface EngineAPI {
   closeWindow: () => Promise<boolean>;
   getSlotInfo: (slotId: string) => Promise<{
     /** Sources of a v4 package (manifest.sources) */
-    sources?: { id: string; label?: string; license?: string; url?: string; citation?: string; publisher?: string; creator?: string }[];
+    sources?: { id: string; label?: string; license?: string; url?: string; citation?: string; publisher?: string; creator?: string; version?: string }[];
     /** NOTICE.md of a v4 package, plain text */
     notice?: string;
     errorCode?: string;

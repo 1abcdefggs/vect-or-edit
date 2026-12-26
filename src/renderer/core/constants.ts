@@ -109,6 +109,8 @@ export const STORAGE_KEYS = {
   EMBEDDING_TRUNCATION: 'vect_embedding_truncation',
   /** 'closed': the right panel (suggestion sidebar) starts closed; anything else starts it open */
   SIDEBAR_START_STATE: 'vect_sidebar_start_state',
+  /** 'open' | 'closed': the row of the right panel that folds the explanation and the model; nothing stored = first use, open */
+  SIDEBAR_ABOUT: 'vect_sidebar_about',
   /** 'on': selecting text in the editor opens a closed right panel; anything else (default) leaves it closed */
   SIDEBAR_OPEN_ON_SELECTION: 'vect_sidebar_open_on_selection'
 } as const;

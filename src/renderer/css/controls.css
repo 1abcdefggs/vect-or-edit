@@ -396,7 +396,7 @@
   gap: 8px;
 }
 
-/* The whole pill is the switch track; both ends share the same 4px corner radius */
+/* Both ends share the same 4px corner radius */
 .ai-chip-pill.ai-switch-pill {
   border-radius: var(--radius-sm, 4px) !important;
 }
@@ -405,75 +405,22 @@
   gap: 6px;
 }
 
-.ai-switch-pill .toggle-switch {
-  width: 46px;
-  height: 22px;
-}
-
-/* The knob is the current state: it carries its own word (OFF or ON) and slides across the track */
-.ai-switch-pill .toggle-switch__knob {
-  top: 2px;
-  left: 2px;
-  width: 24px;
-  height: 18px;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--text-main, #ffffff);
-  color: var(--bg-primary, #0f172a);
-  font-size: var(--fs-9);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  user-select: none;
-}
-
-.ai-switch-pill .toggle-switch__knob::after {
-  content: 'OFF';
-}
-
-.ai-switch-pill[aria-checked="true"] .toggle-switch__knob {
-  left: 20px;
-}
-
-.ai-switch-pill[aria-checked="true"] .toggle-switch__knob::after {
-  content: 'ON';
-}
-
-/* One outline per control: the pill's border is the only frame. The inner track has no fill or border of its own,
-   so the knob moves inside the pill and the pill reads as one switch. The state shows in the knob side and the lit word. */
-.ai-switch-pill .toggle-switch {
-  border: none;
-  background: transparent;
-}
-
 .ai-switch-pill {
   border-color: var(--accent-color, #38bdf8) !important;
   color: var(--text-main, #ffffff) !important;
 }
 
-/* The other word stays readable at full strength, not dimmed. */
-.ai-switch-pill .toggle-switch-word {
-  opacity: 1;
-  color: var(--text-main);
-  padding: 1px 5px;
-  border: 1px solid transparent;
-  border-radius: 4px;
+/* WHY the shared look (OFF, track, ON; the word of the state is lit, the track is filled when ON): with the state on the
+   knob and the other word beside it, "OFF" was the largest word while it was ON. The state is on the pill, so the
+   filled track is repeated here for the pill */
+.ai-switch-pill[aria-checked="true"] .toggle-switch {
+  border-color: var(--accent-color);
+  background: var(--accent-color);
 }
 
-/* The selected state is on the knob, so its outside word is hidden; only the other word stays beside the track */
-.ai-switch-pill .toggle-switch-word.is-lit {
-  display: none;
-}
-
-/* The track's empty side (under the knob's travel) is closed up: the other word tucks into it,
-   so the OFF and ON words sit about the same distance from the knob in both states. 24px = gap 6px + 18px travel. */
-.ai-switch-pill .toggle-switch-word[data-side="on"] {
-  margin-left: -24px;
-}
-
-.ai-switch-pill .toggle-switch-word[data-side="off"] {
-  margin-right: -24px;
+.ai-switch-pill[aria-checked="true"] .toggle-switch__knob {
+  left: calc(var(--switch-width) - 2 * var(--border-width, 1px) - var(--switch-inset) - var(--switch-knob));
+  background: #ffffff;
 }
 
 /* ==========================================================================

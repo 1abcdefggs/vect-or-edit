@@ -22,6 +22,8 @@
   direction: ltr;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* WHY: the icon is a word (such as "neurology") that the font draws as a picture; without this, copying a text takes the word along */
+  user-select: none;
   text-rendering: optimizeLegibility;
   font-feature-settings: "liga";
 }

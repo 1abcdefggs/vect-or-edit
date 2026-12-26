@@ -22,7 +22,7 @@
 }
 
 /* Headings */
-:root.theme-chrome :is(.semantic-module-title, .sidebar-fold__head, .sidebar-fold__label, .settings-nav-item, .settings-section-card h4) {
+:root.theme-chrome :is(.semantic-module-title, .sidebar-band__head, .sidebar-fold__label, .settings-nav-item, .settings-section-card h4) {
   color: var(--sideBarSectionHeader-foreground);
 }
 

@@ -76,7 +76,7 @@ body.resizing-sidebar .workspace-resizer {
 .sidebar-vector-title > span {
   flex: none;
 }
-/* While the model is being installed, "preparing" stands where the name is and the knob shows neither OFF nor ON.
+/* While the model is being installed, "preparing" stands where the name is and neither OFF nor ON is lit.
    WHY both texts in one grid cell: the cell is as wide as the longer one in every state, so nothing moves or overlaps.
    Before the narrow rule below, which hides the whole cell */
 #btnSidebarEmbeddingModel .ai-switch-pill__name {
@@ -101,12 +101,14 @@ body.resizing-sidebar .workspace-resizer {
   visibility: visible;
 }
 
-#btnSidebarEmbeddingModel[data-installing="true"] .toggle-switch__knob::after {
-  content: '\2026';
+/* Neither word is lit while it is prepared: it is not ON yet */
+#btnSidebarEmbeddingModel[data-installing="true"] .toggle-switch-word {
+  color: var(--text-muted);
+  opacity: 0.55;
 }
 
 /* Top row: open/close button, embedding switch (with its name), JSON copy button and gear need 358px of content width
-   (measured with the Japanese name, 2026-11-19); below that the switch keeps only its icon, track and state dot, as the editor's LLM switch does */
+   (measured with the Japanese name, 2026-11-19); below that the switch keeps only its icon and track, as the editor's LLM switch does */
 @container suggestion-sidebar (width < 358px) {
   #btnSidebarEmbeddingModel .ai-switch-pill__name {
     display: none;
@@ -217,25 +219,51 @@ body.resizing-sidebar .workspace-resizer {
 }
 
 /* Text under a heading starts where the heading text starts: icon (--icon-size) + label gap (10px) + heading padding (2px) */
-.sidebar-fold {
+.suggestion-sidebar {
   --sidebar-title-inset: calc(var(--icon-size) + 10px + var(--spacing-md));
 }
 
-/* A flat section of the right panel with a minus at the right end of its heading (same toggle as the module cards; app/appActionEvents.js) */
-.sidebar-fold__head {
+/* The row that folds the explanation, the model and the collection's description: the whole row is the button */
+.sidebar-about-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
+  /* No side padding: its icon stands on one line with the icons of the headings below */
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--text-main);
+  font: inherit;
+  font-size: var(--fs-16);
+  font-weight: 700;
+  text-align: start;
   cursor: pointer;
 }
 
-/* The same 2px side padding on every heading, so the minus buttons end on one line (.collection-group-header has it, the plain heading did not) */
-.sidebar-fold > .sidebar-fold__head {
+.sidebar-about-row:hover {
+  background: var(--bg-hover, rgba(127, 127, 127, 0.12));
+}
+
+.sidebar-about-row:focus-visible {
+  outline: 2px solid var(--accent-color, #38bdf8);
+  outline-offset: -2px;
+}
+
+/* A heading inside the folded part: icon and name */
+.sidebar-band__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* The same 2px side padding on every heading, so the icons stand on one line */
+.sidebar-band__head {
   padding: 0 var(--spacing-md);
 }
 
-/* Every heading of the right panel: label at the left, minus at the right (Embedding model and Collection share one place) */
 /* Vector features title in the top row: no side padding, so its text starts right after the collapse button (owner 2026-11-30) */
 .sidebar-header .semantic-module-title {
   padding: 0;
@@ -251,9 +279,8 @@ body.resizing-sidebar .workspace-resizer {
 
 /* Heading icons share the size of the collapse button icon (--icon-size, 24px).
    !important and the extra class level beat module-cards.css, which forces card-title icons to --icon-size-ui (18px) */
-.sidebar-band .sidebar-fold__head .sidebar-fold__icon,
-.sidebar-band .sidebar-fold__head .collection-group-icon,
-.sidebar-fold .sidebar-fold__head .sidebar-fold__icon {
+.sidebar-band .sidebar-band__head .sidebar-fold__icon,
+.sidebar-band .sidebar-band__head .collection-group-icon {
   font-size: var(--icon-size) !important;
 }
 
@@ -268,44 +295,9 @@ body.resizing-sidebar .workspace-resizer {
   display: none;
 }
 
-/* Guidelines | Knowledge tabs: one line, the chosen part's body shows (dictionary.js setSidebarTab) */
-.sidebar-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 0 2px 6px;
-}
-
-.sidebar-tab {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: none;
-  color: var(--text-muted, inherit);
-  font: inherit;
-  cursor: pointer;
-}
-
-.sidebar-tab.active {
-  border-color: var(--accent-color, #38bdf8);
-  color: var(--accent-color, #38bdf8);
-}
-
 .tab-knowledge #guidelineModuleCard,
 .tab-guideline #knowledgeModuleCard {
   display: none;
-}
-
-.sidebar-tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.sidebar-tab__icon {
-  font-size: var(--icon-size);
 }
 
 /* The restore button keeps its label on one line; it is not one of the equal tabs */
@@ -322,11 +314,6 @@ body.resizing-sidebar .workspace-resizer {
 /* With the tabs, the tab name is the card's name: the card heading shows only its buttons (the count badge stays) */
 #sidebarCollectionBand.tab-guideline #guidelineModuleCard .semantic-module-title,
 #sidebarCollectionBand.tab-knowledge #knowledgeModuleCard .semantic-module-title > :not(#knowledgeSlotsCountBadge) {
-  display: none;
-}
-
-/* After a dictionary is added with the switch ON, the Collection description is hidden (dictionary.js) */
-.sidebar-dict-added .sidebar-collection-desc {
   display: none;
 }
 
@@ -388,78 +375,120 @@ body.resizing-sidebar .workspace-resizer {
 }
 
 /* Body of the embedding model block: starts under the heading, aligned with the heading text (after the icon and its gap) */
-.sidebar-band--model .sidebar-fold__body {
+.sidebar-band--model .sidebar-band__body {
   padding: 8px 2px 0 var(--sidebar-title-inset);
 }
 
 .sidebar-band--model .sidebar-model-row,
-.sidebar-band--model .sidebar-model-field,
 .sidebar-band--model .sidebar-module-status {
   padding-inline: 0;
 }
 
 /* How it works: the explanation at body size (16px), with 8px above and twice that (16px) below, like the bands */
-#sidebarHowSection .sidebar-fold__body {
-  padding: 8px 2px 32px var(--sidebar-title-inset);
+.sidebar-how,
+.sidebar-embed-off-block {
+  padding: 8px 2px 16px var(--sidebar-title-inset);
 }
 
-#sidebarHowSection .sidebar-module-status {
+.sidebar-how .sidebar-module-status,
+.sidebar-embed-off-block .sidebar-module-status {
   font-size: var(--fs-16);
   padding: 0;
 }
 
-/* Embedding switch states: the body classes are set by syncSidebarEmbedState (ui/ai/aiToolbarController.js).
-   An inactive block is greyed and says why in text (grey alone is not enough). */
-.sidebar-embed-off-note,
-.sidebar-collection-note {
-  display: none;
+/* An icon inside a sentence (core/iconTokens.ts): as high as the text, in the colour of the heading it stands for */
+.text-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 2px;
+  font-size: 1.2em;
+  line-height: 1;
+  vertical-align: -0.2em;
+  color: var(--accent-color, #38bdf8);
 }
 
-body.sidebar-embed-off .sidebar-embed-off-note {
-  display: block;
-  font-size: var(--fs-14);
-  line-height: 1.5;
+/* Embedding switch states: the body classes are set by syncSidebarEmbedState (ui/ai/aiToolbarController.js).
+   An inactive block is greyed; the text at the top of the panel says why, once for all blocks (grey alone is not enough). */
+.sidebar-collection-note {
+  display: none;
 }
 
 body.sidebar-embed-nomodel .sidebar-collection-note {
   display: block;
 }
 
-/* Band explanations (Collection notes and the model OFF note) share one size: --fs-14 */
+/* Band explanations (the Collection notes) share one size: --fs-14 */
 .sidebar-band > .sidebar-module-status {
   font-size: var(--fs-14);
   line-height: 1.5;
 }
 
 /* Notes that sit under a heading (outside its body) start at the heading text too */
-.sidebar-band > .sidebar-embed-off-note,
 .sidebar-band > .sidebar-collection-desc,
-.sidebar-band > .sidebar-collection-desc-off,
 .sidebar-band > .sidebar-collection-note {
   padding-inline: var(--sidebar-title-inset) 12px;
 }
 
 body.sidebar-embed-off #sidebarModelBand .sidebar-fold__label,
-body.sidebar-embed-off #sidebarModelBand .sidebar-fold__icon,
-body.sidebar-collection-inactive #sidebarCollectionBand .sidebar-fold__label,
-body.sidebar-collection-inactive #sidebarCollectionBand .sidebar-fold__icon,
-body.sidebar-collection-inactive #sidebarCollectionBand .collection-group-icon {
+body.sidebar-embed-off #sidebarModelBand .sidebar-fold__icon {
   color: var(--text-muted);
 }
 
-/* Label and value pair of the Dimensions line in the embedding model block */
-.sidebar-model-field {
+/* Threshold and result limit: each with its own explanation right below it */
+.search-filter {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-muted);
   font-size: var(--fs-12);
-  color: var(--text-main);
 }
 
-.sidebar-model-field__label {
-  color: var(--text-muted);
-  min-width: 4.5em;
+.search-filter label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* A hint: smaller than the label above it. WHY both classes: ".sidebar-header p" (layout.css) would set the size of the labels */
+.search-filter .search-filter__help {
+  margin: 0 0 6px;
+  font-size: var(--fs-10);
+  line-height: 1.5;
+}
+
+/* The similarity threshold sorts only the results by meaning: without the embedding it is dimmed and says why (aiToolbarController.js makes it inert) */
+.search-filter[inert] label { opacity: 0.45; }
+.search-filter[inert] .search-filter__help:not(.search-filter__reason),
+.search-filter:not([inert]) .search-filter__reason { display: none; }
+
+/* About the model in use: one line, then tags that wrap on a narrow panel */
+.sidebar-model-desc {
+  margin-top: 6px;
+}
+
+.sidebar-model-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar-model-tags[hidden] {
+  display: none;
+}
+
+.sidebar-model-tags li {
+  padding: 1px 8px;
+  border: var(--border-width) solid var(--border-color);
+  border-radius: 999px;
+  color: var(--text-main);
+  font-size: var(--fs-12);
+  line-height: 1.6;
 }
 
 .sidebar-module-status[hidden] {
@@ -467,30 +496,71 @@ body.sidebar-collection-inactive #sidebarCollectionBand .collection-group-icon {
 }
 
 /* ==========================================================================
-   AI chat in the sidebar: the tab row and the chat pane (ui/ai/chatPlacement.js)
-   The tab row sits under the top row of the sidebar. Collection and AI chat share the panel; one is shown at a time.
+   Folder tabs of the sidebar: Collection | AI chat (ui/ai/chatPlacement.js) and Guidelines | Knowledge (search/dictionary.js)
+   WHY the line is drawn by the tabs and the two ends, not by the row: the shown tab leaves its bottom edge out, so it joins
+   the content below on any background colour, with nothing to cover up
    ========================================================================== */
+#suggestionSidebar {
+  /* WHY mixed: in some light themes --border-color alone is too faint to show which tab is open */
+  --tab-line: color-mix(in srgb, var(--border-color), var(--text-muted) 45%);
+}
+
 .sidebar-tabs {
   display: flex;
-  gap: var(--spacing-xs);
   margin-top: var(--spacing-xs);
-  border-bottom: var(--border-width) solid var(--border-color);
+}
+
+/* The top row runs to both edges of the panel, and its line is the header's lower edge: two lines would lie 5px apart */
+#sidebarTabs {
+  margin-inline: calc(-1 * var(--spacing-md));
+}
+
+.suggestion-sidebar > .sidebar-header:has(> #sidebarTabs:not([hidden])) {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+#sidebarTabs::before,
+#sidebarTabs::after {
+  flex-basis: var(--spacing-md);
+}
+
+/* The lower row stands on its card: the card's top edge is the tab line */
+.collection-group-body > .sidebar-tabs {
+  margin-bottom: -8px;
+}
+
+.collection-group-body > .semantic-module-card {
+  border-color: var(--tab-line);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+}
+
+.sidebar-tabs::before,
+.sidebar-tabs::after {
+  content: '';
+  flex: 0 0 var(--spacing-xs);
+  border-bottom: var(--border-width) solid var(--tab-line);
 }
 
 .sidebar-tab {
   display: inline-flex;
+  flex: 1 1 0;
   align-items: center;
+  justify-content: center;
   gap: var(--spacing-xs);
+  min-width: 0;
   height: var(--icon-btn-size);
   padding: 0 var(--spacing-sm);
-  border: none;
-  border-bottom: var(--accent-line) solid transparent;
+  border: var(--border-width) solid transparent;
+  border-bottom-color: var(--tab-line);
+  border-radius: 6px 6px 0 0;
   background: transparent;
   color: var(--text-main);
   font-family: inherit;
   font-size: var(--fs-13);
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
 .sidebar-tab .material-symbols-outlined {
@@ -503,13 +573,22 @@ body.sidebar-collection-inactive #sidebarCollectionBand .collection-group-icon {
 }
 
 .sidebar-tab:focus-visible {
-  outline: var(--border-width) solid var(--accent-color, #38bdf8);
+  outline: 2px solid var(--accent-color, #38bdf8);
+  outline-offset: -4px;
 }
 
-/* The shown tab: bold with the accent line, so the state does not rest on colour alone */
+/* The shown tab: bold and framed, open at the bottom, so the state does not rest on colour alone */
 .sidebar-tab.active {
+  border-color: var(--tab-line);
+  border-bottom-color: transparent;
+  background: transparent;
   font-weight: 700;
-  border-bottom-color: var(--accent-text);
+}
+
+/* A narrow panel keeps the names whole: the icons go first (the names say the same), then the side space */
+@container suggestion-sidebar (width < 300px) {
+  .sidebar-tab { padding-inline: var(--spacing-xs); }
+  .sidebar-tab .material-symbols-outlined { display: none; }
 }
 
 /* The dot of the chat tab: lit while the chat is on; accent and bold when a reply came while the other tab was shown */
@@ -608,20 +687,14 @@ body.chat-in-sidebar .llm-dock-label {
 :root[data-theme="dark"] .sidebar-band--model { background: rgba(255, 255, 255, 0.04); }
 :root[data-theme="dark"] .sidebar-band--collection { background: rgba(255, 255, 255, 0.08); }
 
-/* OFF swaps the explanation text: the ON text is hidden and the OFF sentence shows in its place */
-.sidebar-how-off-desc,
-.sidebar-collection-desc-off { display: none; }
-body.sidebar-embed-off .sidebar-how-off-desc { display: block; }
-body.sidebar-embed-off #sidebarHowSection .sidebar-module-status:not(.sidebar-how-off-desc) { display: none; }
-body.sidebar-embed-off .sidebar-collection-desc-off { display: block; }
-body.sidebar-embed-off .sidebar-collection-desc { display: none; }
+/* The text and the button of the OFF state */
+body:not(.sidebar-embed-off) .sidebar-embed-off-block { display: none; }
+.sidebar-embed-off-block .settings-btn { margin-top: 8px; }
+
+/* The description and the tabs below it are one block in one colour: no wide gap between them */
+.sidebar-collection-about { padding-bottom: 0; }
 
 /* Right sidebar text uses the brand face (Source Serif 4, same as the header). Icons set their own icon face, so they are unchanged. */
 #suggestionSidebar {
   font-family: var(--font-brand);
-}
-
-/* How it works: the heading row (icon, title, minus) is not shown; its height stays so the explanation keeps its place */
-#sidebarHowSection .sidebar-fold__head > * {
-  visibility: hidden;
 }

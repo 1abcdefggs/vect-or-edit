@@ -8,12 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The question before the embedding model is installed shows the model, the address it is downloaded from (to copy, with a link to the model page), the size and the folder it is stored in
 - Interface scale popup: a close button, a button back to 100%, a "Default" word beside 100, a mark at the value it opened with, and the editor font size with a sample at its real size
 - Ctrl with plus, minus or zero changes the interface scale from anywhere in 10% steps; the scale button can be opened from the keyboard, with arrow keys and Home on the thumb
 - The interface scale notice has a "Don't show this again" check box, and the settings page sets whether it is shown, where, and for how long
 - The questions before closing a notification, the About window or a knowledge slot have a "Don't show this again" check box
 
 ### Changed
+- Side panel, "How it works": the explanation names the embedding model and the collection with the icons of their headings; the calculation is in its tooltip. A second line says how to search with selected text
+- Copying a text no longer takes along the hidden names of the icons in it
+- Side panel: both tab rows are drawn as folder tabs, a full-width line with the shown tab framed and open to its content
+- Side panel with embedding off: one text at the top says what works, with a button that turns it on; it was said three times in different words
+- Side panel: the explanation, the embedding model and the description of the collection fold into one row, "How it works and model"; it is open the first time and then stays as it was left. The Guidelines and Knowledge tabs are always in sight, also with embedding off
+- Side panel: the embedding model shows one line about it and tags for language, size, dimensions and license instead of the dimensions alone
+- Embedding switch and AI chat switch: OFF, switch and ON as in the settings page, with the word of the state lit; the extra status dot of the embedding switch is gone
+- Side panel: the similarity threshold is not available while embedding is off, with the reason, and the threshold and the result limit each have their explanation right below
+- Information of a dictionary: the state is a badge beside the name, the version of the package and of the source data have their own names, license, source, citation and model stand there once, the technical fields and the full notice are folded, and the notice is shown without its Markdown marks
+- Side panel header: no vertical line before the settings gear; the space marks the boundary
 - "Window zoom" is now called "Interface scale" everywhere
 - Interface scale popup: the columns and a table of uses sit side by side, the scale numbers are always shown, and the slider thumb has a rounded tip and corners
 - The theme and scale buttons in the title bar have the same height and label style
@@ -33,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Open English WordNet 2026 (107,535 concepts, English) comes with the app and is added at the first start, also after an update. Text search works at once; search by meaning needs the default embedding model. It stays when other files are imported. Once removed from the list it does not come back, except after a reset of the app
+
 
 ## [0.3.179] - 2026-12-24
 

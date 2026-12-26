@@ -29,6 +29,8 @@ export interface V4Source {
   citation?: string;
   publisher?: string;
   creator?: string;
+  /** Version of the data the package was made from, not of the package */
+  version?: string;
 }
 
 export interface V4Info {
@@ -57,8 +59,8 @@ export interface V4Content {
 const MANIFEST = 'manifest.json';
 // WHY bounded: the text goes to the window as one string; 256 KB holds a long attribution list
 const NOTICE_MAX_BYTES = 256 * 1024;
-// WHY these keys: the display fields of manifest sources[].meta that attribution licences ask for
-const SOURCE_KEYS = ['label', 'license', 'url', 'citation', 'publisher', 'creator'] as const;
+// WHY these keys: the display fields of manifest sources[].meta that attribution licences ask for, and the version of the data
+const SOURCE_KEYS = ['label', 'license', 'url', 'citation', 'publisher', 'creator', 'version'] as const;
 export const isObject = (v: unknown): v is Record<string, any> => v !== null && typeof v === 'object' && !Array.isArray(v);
 export const objs = (x: unknown): any[] => (Array.isArray(x) ? x.filter(isObject) : []);
 export const str = (v: unknown): string => (typeof v === 'string' ? v : '');

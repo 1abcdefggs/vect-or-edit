@@ -16,7 +16,9 @@ import { showToast } from '../notifications/toastManager.js';
 import { showConfirmModal } from '../notifications/confirmModal.js';
 import { shouldSendOnKey } from './chatInputKeys.js';
 import { openModelQuickMenu } from './modelQuickMenu.js';
+import { askEmbedInstall } from './embedInstallQuestion.js';
 import { isChatShown, hideChat } from './chatPlacement.js';
+import { initSidebarAboutFold, noteSidebarAboutSeen, openSidebarAboutForModel } from '../layout/sidebarAboutFold.js';
 import { queryLlmChat } from '../../search/searchProviders.js';
 import { buildChatMarkdown, chatExportFileName } from './chatExport.js';
 import { applyAiOutputToEditor, insertTextIntoEditor } from '../../editor/editorManager.js';
@@ -65,7 +67,6 @@ export function initAiControls() {
 
   const btnEditorAiToggle = document.getElementById('btnEditorAiToggle');
   const editorAiStatusDot = document.getElementById('editorAiStatusDot');
-  const activeAiModelStatusDot = document.getElementById('activeAiModelStatusDot');
 
   function updateSettingsOverview(state = aiManager.getState()) {
     const embeddingStatus = document.getElementById('settingsEmbeddingStatus');
@@ -135,10 +136,6 @@ export function initAiControls() {
       btnSidebarEmbeddingModel.style.color = '';
       drawAiSwitch(btnSidebarEmbeddingModel, state.embed);
     }
-    if (activeAiModelStatusDot) {
-      activeAiModelStatusDot.style.opacity = state.embedConfigured ? '1' : '0.45';
-      activeAiModelStatusDot.style.color = state.embed ? 'var(--success-color, #10b981)' : 'var(--text-muted, #94a3b8)';
-    }
 
     syncSidebarEmbedState(state);
 
@@ -165,30 +162,16 @@ export function initAiControls() {
     }
   }
 
-  // Right panel with the embedding switch OFF: How it works opens (it explains the feature), the model block folds and
-  // says why it is off. ON: How it works folds (already read), the model block opens. Set on each switch change.
-  // OFF: How it works open, model and Collection closed and grey. ON with no model set: model open, Collection closed
-  // and grey (it opens when a model is set). ON with a model: model and Collection open.
+  // Right panel: OFF shows its text and button; ON without a model opens the row that holds the model choice
   function syncSidebarEmbedState(state) {
     const off = !state.embed;
     const noModel = !off && !state.embedConfigured;
-    const collectionInactive = off || noModel;
     document.body.classList.toggle('sidebar-embed-off', off);
     document.body.classList.toggle('sidebar-embed-nomodel', noModel);
-    document.body.classList.toggle('sidebar-collection-inactive', collectionInactive);
-    // How it works opens when OFF and is left as the user set it when ON (it stays open after switching ON)
-    // After a dictionary is added with the switch ON (dictionary.js sets sidebar-dict-added), How and the model block stay folded
-    const dictAdded = document.body.classList.contains('sidebar-dict-added');
-    const sections = [
-      ...(off ? [[document.getElementById('sidebarHowSection'), false]] : dictAdded ? [[document.getElementById('sidebarHowSection'), true]] : []),
-      [document.getElementById('sidebarModelBand'), off || dictAdded],
-      [document.getElementById('sidebarCollectionBand'), collectionInactive],
-    ];
-    for (const [el, collapsed] of sections) {
-      if (!el) continue;
-      el.classList.toggle('collapsed', collapsed);
-      el.querySelector('.semantic-module-toggle')?.setAttribute('aria-expanded', String(!collapsed));
-    }
+    // WHY not the result limit: it also counts for the text search
+    document.getElementById('sidebarScoreFilter')?.toggleAttribute('inert', off || noModel);
+    if (noModel) openSidebarAboutForModel();
+    else if (!off) noteSidebarAboutSeen();
   }
 
   updateSidebarEmbeddingLabel();
@@ -200,6 +183,7 @@ export function initAiControls() {
   }
   const sidebarEmbedButton = document.getElementById('btnSidebarEmbeddingModel');
   drawAiSwitch(sidebarEmbedButton, aiManager.getState().embed);
+  initSidebarAboutFold();
   syncSidebarEmbedState(aiManager.getState());
   // The model download reports its progress as app:aiModelProgress; the switch is "preparing" until the model is ready or failed.
   // Only the attribute is set here: the pill shows it by CSS (sidebar.css)
@@ -259,16 +243,18 @@ export function initAiControls() {
       }
       if (!state.embedConfigured) {
         // No ready model yet: ask at the moment of use, then install it (the setup controller does the download)
-        showConfirmModal({
-          message: t('embed_install_confirm'),
-          cancelText: t('common_cancel'),
-          type: 'info'
-        }).then((ok) => {
+        void askEmbedInstall().then((ok) => {
           if (ok) window.dispatchEvent(new CustomEvent('app:requestEmbedModelInstall'));
         });
         return;
       }
       aiManager.setEmbed(true, 'sidebar');
+    });
+    // WHY a press on the switch itself: the button beside the OFF text must always do what the switch does, the install question included
+    document.getElementById('btnSidebarEmbedOn')?.addEventListener('click', () => {
+      btnSidebarEmbeddingModel.click();
+      // The button is gone once it is ON; the keyboard goes on from the switch
+      if (aiManager.getState().embed) btnSidebarEmbeddingModel.focus();
     });
   }
 
