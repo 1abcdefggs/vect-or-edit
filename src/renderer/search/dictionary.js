@@ -1,3 +1,4 @@
+import { foldSidebarAbout } from '../ui/layout/sidebarAboutFold.js';
 import { resendLastSearch } from './vectorSearch.js';
 import { refreshLinter } from '../editor/editorManager.js';
 import { icons } from '../core/icons.js';
@@ -12,6 +13,7 @@ import { showToast } from '../ui/notifications/toastManager.js';
 import { setSettingRowLocked, setDictionaryCount } from '../ui/settings/settingsLocks.js';
 import { versionConflicts, decideSlots } from '../../shared/slotCompat';
 import { setNamedSlots, slotDomainCache } from './dictionaryNames.js';
+import { renderSlotInfo, slotInfoHead } from './slotInfo.js';
 
 /** The version line of one slot row; a second loaded version of the same name is said in text, not by colour */
 function slotVersionNote(slot, conflictingNames) {
@@ -86,97 +88,6 @@ export async function loadSlotDomain(slot) {
   // WHY: result cards drawn before the name arrived still show the file name
   if (domain) window.dispatchEvent(new CustomEvent('app:dictionaryNamesChanged'));
   return domain;
-}
-
-// The header of one dictionary (domain, version, dimension, ...), as a small table. Entries are never shown.
-async function renderSlotInfo(container, slot) {
-  container.textContent = '';
-  const note = document.createElement('div');
-  note.style.cssText = 'color: var(--text-muted); margin-bottom: 4px;';
-  container.appendChild(note);
-
-  let res;
-  try {
-    res = await window.engineAPI.getSlotInfo(slot.id);
-  } catch (err) {
-    res = { success: false, error: String(err) };
-  }
-  if (!res?.success) {
-    note.textContent = res?.errorCode ? t(res.errorCode, res.errorParams || {}) : (res?.error || slotText('kb_info_failed', 'Could not read this dictionary.'));
-    return;
-  }
-  if (res.encrypted) {
-    note.textContent = slotText('kb_info_encrypted', 'Encrypted. Not supported in this release.');
-  } else {
-    note.textContent = slotText('kb_info_note', 'Header only. The entries are not shown here.');
-  }
-
-  // Every header field the file carries, under the name the dictionary format gives it (nothing is picked or hidden here)
-  const h = res.header || {};
-  const fmtValue = (v) => {
-    if (v === null || v === undefined || v === '') return null;
-    if (typeof v === 'boolean') return v ? 'yes' : 'no';
-    if (typeof v === 'object') return JSON.stringify(v);
-    return String(v);
-  };
-  const rows = res.encrypted ? [
-    [slotText('kb_info_items', 'Items'), res.itemCount],
-  ] : [
-    ...Object.keys(h).map((key) => [key, fmtValue(h[key])]),
-    [slotText('kb_info_items', 'Items'), res.itemCount],
-    // A v4 package names its sources; the fields that attribution licences ask for get their own rows
-    ...(res.sources || []).flatMap((s) => [
-      [slotText('kb_info_source', 'Source'), [s.label || s.id, s.license, s.url].filter(Boolean).join(' · ')],
-      ...[
-        [slotText('kb_info_citation', 'Citation'), s.citation],
-        [slotText('kb_info_publisher', 'Publisher'), s.publisher],
-        [slotText('kb_info_creator', 'Creator'), s.creator],
-      ].filter(([, value]) => value),
-    ]),
-    // The third field keeps the line breaks of the notice
-    ...(res.notice ? [[slotText('kb_info_notice', 'Notice'), res.notice, true]] : []),
-  ];
-
-  const table = document.createElement('table');
-  table.style.cssText = 'width: 100%; border-collapse: collapse;';
-  rows.forEach(([label, value, keepLines]) => {
-    const tr = document.createElement('tr');
-    const th = document.createElement('td');
-    th.style.cssText = 'color: var(--text-muted); padding: 2px 8px 2px 0; white-space: nowrap; vertical-align: top;';
-    th.textContent = label;
-    const td = document.createElement('td');
-    td.style.cssText = 'padding: 2px 0; word-break: break-word;';
-    // WHY textContent only: the text comes from a file of the dictionary and must never be read as HTML
-    td.textContent = value === null || value === undefined || value === '' ? '—' : String(value);
-    if (keepLines) td.style.whiteSpace = 'pre-wrap';
-    tr.appendChild(th);
-    tr.appendChild(td);
-    table.appendChild(tr);
-  });
-  container.appendChild(table);
-
-  // Why the file is in or out of the vector search: its model, the selected model, and the state (after the header rows)
-  const c = slot.compat;
-  if (c && (c.kbModel || c.modelId)) {
-    const dim = (m, d) => (m ? `${m}${d ? ` (${d})` : ''}` : '—');
-    const extra = [
-      [slotText('kb_info_file_model', 'Model of this file'), dim(c.kbModel, c.kbDimension)],
-      [slotText('kb_info_selected_model', 'Selected model'), dim(c.modelId, c.modelDimension)],
-      [slotText('kb_info_state', 'State'), slotCompatNote(slot) || slotText('kb_info_state_ok', 'In use')],
-    ];
-    extra.forEach(([label, value]) => {
-      const tr = document.createElement('tr');
-      const th = document.createElement('td');
-      th.style.cssText = 'color: var(--text-muted); padding: 2px 8px 2px 0; white-space: nowrap; vertical-align: top;';
-      th.textContent = label;
-      const td = document.createElement('td');
-      td.style.cssText = 'padding: 2px 0; word-break: break-word;';
-      td.textContent = value;
-      tr.appendChild(th);
-      tr.appendChild(td);
-      table.appendChild(tr);
-    });
-  }
 }
 
 /** The settings page's Guidelines and Knowledge cards say in text whether anything is loaded (not only by colour) */
@@ -463,18 +374,18 @@ export async function updateSemanticStateDisplay() {
 
           rightContainer.appendChild(btnDel);
 
-          // Info: the dictionary header (domain, version, dimension, ...) under the row, read on first open
+          // Info: the panel under the row (slotInfo.js), read on first open
           const btnInfo = document.createElement('button');
           btnInfo.type = 'button';
           btnInfo.className = 'toolbar-btn';
           btnInfo.style.cssText = 'background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 2px 4px; font-size: var(--fs-11); line-height: 1;';
           btnInfo.textContent = slotText('kb_info_btn', 'Info');
-          btnInfo.title = slotText('kb_info_tip', 'Show the dictionary header');
+          btnInfo.title = t('kb_info_tip');
           rightContainer.insertBefore(btnInfo, btnDel);
 
           // The info panel: opens by itself right after the file is added, stays open across re-renders, closes with its own button
           const detailsEl = document.createElement('div');
-          detailsEl.style.cssText = 'padding: 6px 8px 8px 26px; font-size: var(--fs-11); color: var(--text-main);';
+          detailsEl.className = 'slot-info';
           detailsEl.dataset.slotInfo = '';
           const bodyEl = document.createElement('div');
           const showInfo = (open) => {
@@ -487,11 +398,14 @@ export async function updateSemanticStateDisplay() {
           const btnCloseInfo = document.createElement('button');
           btnCloseInfo.type = 'button';
           btnCloseInfo.className = 'toolbar-btn';
-          btnCloseInfo.style.cssText = 'float: right; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 0 4px; font-size: var(--fs-11);';
-          btnCloseInfo.textContent = slotText('kb_info_close', 'Close');
-          btnCloseInfo.title = slotText('kb_info_close_tip', 'Close the dictionary header');
+          btnCloseInfo.style.cssText = 'background: transparent; white-space: nowrap; flex-shrink: 0; border: none; color: var(--text-muted); cursor: pointer; padding: 0 4px; font-size: var(--fs-11);';
+          btnCloseInfo.textContent = t('kb_info_close');
+          btnCloseInfo.title = t('kb_info_close_tip');
           btnCloseInfo.addEventListener('click', (e) => { e.stopPropagation(); showInfo(false); });
-          detailsEl.appendChild(btnCloseInfo);
+          const topRow = document.createElement('div');
+          topRow.className = 'slot-info__top';
+          topRow.append(slotInfoHead(slotDomain(slot) || slot.name, slot, compatNote), btnCloseInfo);
+          detailsEl.appendChild(topRow);
           // Per-dictionary overrides: empty means the global Min and Limit apply to this dictionary
           const filterRow = document.createElement('div');
           filterRow.style.cssText = 'display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 4px 0;';
@@ -649,17 +563,6 @@ function promptForPassword(filePath) {
   });
 }
 
-/**
- * After a dictionary is added with the AI switch ON: fold the How section and the Embedding model body above the
- * Collection so only their headings remain, and hide the Collection description. Only when the switch is ON.
- */
-function foldSidebarForDictionaries() {
-  if (document.body.classList.contains('sidebar-embed-off')) return;
-  document.getElementById('sidebarHowSection')?.classList.add('collapsed');
-  document.getElementById('sidebarModelBand')?.classList.add('collapsed');
-  document.body.classList.add('sidebar-dict-added');
-}
-
 /** Loading a dictionary widens the right sidebar (policy: ui/layout/sidebarResizer.ts) */
 function widenForDictionaryLoad() {
   void widenSidebarForDictionary();
@@ -674,7 +577,7 @@ function refusedText(refused) {
 async function reportAddResult(res) {
   if (res?.success) {
     await updateSemanticStateDisplay();
-    foldSidebarForDictionaries();
+    foldSidebarAbout();
     widenForDictionaryLoad();
     // A file that was left out the moment it was added: say so now, with the reason
     const added = Array.isArray(res.slots) ? res.slots[res.slots.length - 1] : null;
@@ -811,7 +714,7 @@ export async function importDictionary(customPaths) {
       const res = await window.engineAPI.importKnowledgeBase(customPaths);
       if (res && res.success) {
         await updateSemanticStateDisplay();
-        foldSidebarForDictionaries();
+        foldSidebarAbout();
         widenForDictionaryLoad();
         resendLastSearch();
         refreshLinter();

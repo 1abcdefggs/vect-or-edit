@@ -30,7 +30,6 @@
             <span class="toggle-switch"><span class="toggle-switch__knob"></span></span>
             <span class="toggle-switch-word" data-side="on">ON</span>
           </span>
-          <span id="activeAiModelStatusDot" style="color: var(--text-muted, #94a3b8); font-size: var(--fs-10); transition: color 0.3s ease;">●</span>
         </button>
 
         <!-- Settings Gear Icon -->
@@ -57,56 +56,59 @@
   <div class="sidebar-scroll">
   <div class="sidebar-header sidebar-header--cards">
     <div class="semantic-control-container" style="margin-top: 6px; display: flex; flex-direction: column; gap: 0;">
-      <!-- What Vector features do, under the title: a small heading row with its own minus; a thin rule separates it from the model block -->
-      <section id="sidebarHowSection" class="sidebar-fold">
-        <div class="collection-group-header semantic-module-title sidebar-fold__head">
+      <!-- Shown only while the switch is OFF, outside the row below so that it is always in sight -->
+      <div class="sidebar-embed-off-block">
+        <p class="sidebar-module-status" data-i18n="sidebar_how_off_desc">Embedding is off. Searching for words close in meaning is not available. Searching for matching text works.</p>
+        <button type="button" id="btnSidebarEmbedOn" class="settings-btn" data-i18n-title="tip_embed_toggle" data-i18n="btn_sidebar_embed_on">Turn on</button>
+      </div>
+      <!-- One row that folds what is read once: the explanation, the model and what the collection is (ui/layout/sidebarAboutFold.js) -->
+      <section id="sidebarAboutFold" class="sidebar-fold">
+        <button type="button" id="btnSidebarAbout" class="sidebar-about-row" aria-expanded="true" aria-controls="sidebarAboutBody" data-i18n-title="tip_module_toggle">
           <span class="sidebar-fold__label">
             <span class="material-symbols-outlined sidebar-fold__icon" aria-hidden="true">help</span>
-            <span data-i18n="sidebar_how_title">How it works</span>
+            <span data-i18n="sidebar_about_title">How it works and model</span>
           </span>
-          <button type="button" class="semantic-module-toggle" data-i18n-title="tip_module_toggle" data-i18n-aria="tip_module_toggle" aria-expanded="true"><span class="material-symbols-outlined semantic-module-toggle-open" data-svg-icon="minus" aria-hidden="true"></span><span class="material-symbols-outlined semantic-module-toggle-closed" data-svg-icon="unfold" aria-hidden="true"></span></button>
-        </div>
-        <div class="sidebar-fold__body">
-          <p class="sidebar-module-status" data-i18n="sidebar_model_embedding_desc">How embedding works: the input and each dictionary word are placed as coordinates, cosine similarity gives a similarity score, and the candidates are sorted by it.</p>
-          <p class="sidebar-module-status sidebar-how-off-desc" data-i18n="sidebar_how_off_desc">Off: AI (vector search) stops. The steps below apply when it is on.</p>
-        </div>
-      </section>
+          <span class="semantic-module-toggle" aria-hidden="true"><span class="material-symbols-outlined semantic-module-toggle-open" data-svg-icon="minus"></span><span class="material-symbols-outlined semantic-module-toggle-closed" data-svg-icon="unfold"></span></span>
+        </button>
+        <div id="sidebarAboutBody" class="sidebar-fold__body">
+      <div class="sidebar-how">
+          <p class="sidebar-module-status" data-i18n="sidebar_model_embedding_desc" data-i18n-title="tip_sidebar_how_embedding"></p>
+          <p class="sidebar-module-status" data-i18n="sidebar_how_select_desc">Select part of the text, then right-click or press Alt+S to search with it.</p>
+      </div>
       <!-- Embedding model in use: Guidelines and Knowledge search with it, so it sits above Collection. The button opens the model list of the settings page -->
-      <div id="sidebarModelBand" class="sidebar-model-info sidebar-fold sidebar-band sidebar-band--model">
-        <div class="collection-group-header semantic-module-title sidebar-fold__head">
+      <div id="sidebarModelBand" class="sidebar-model-info sidebar-band sidebar-band--model">
+        <div class="collection-group-header semantic-module-title sidebar-band__head">
           <span class="sidebar-fold__label">
             <span class="material-symbols-outlined sidebar-fold__icon" aria-hidden="true">neurology</span>
             <span data-i18n="sidebar_embedding_model_title">Embedding model</span>
           </span>
-          <button type="button" class="semantic-module-toggle" data-i18n-title="tip_module_toggle" data-i18n-aria="tip_module_toggle" aria-expanded="true"><span class="material-symbols-outlined semantic-module-toggle-open" data-svg-icon="minus" aria-hidden="true"></span><span class="material-symbols-outlined semantic-module-toggle-closed" data-svg-icon="unfold" aria-hidden="true"></span></button>
         </div>
-        <p class="sidebar-module-status sidebar-embed-off-note" data-i18n="sidebar_embed_off_note">Vector search is off. Turn it on with the switch above to use the embedding model.</p>
-        <div class="sidebar-fold__body">
+        <div class="sidebar-band__body">
         <div class="sidebar-model-row">
           <select id="sidebarEmbeddingModelSelect" class="toolbar-select" data-i18n-title="tip_sidebar_change_embedding_model"></select>
           <button type="button" id="btnSidebarChangeEmbeddingModel" class="settings-btn sidebar-model-change" data-ui="sbr:embedding-model-change" data-i18n-title="tip_sidebar_change_embedding_model"><span class="material-symbols-outlined sidebar-model-change__icon" aria-hidden="true">tune</span><span data-i18n="btn_sidebar_change_model">Change</span></button>
         </div>
-        <!-- Model details: shown only while a model is set (settingsFacade sets the value and unhides the row) -->
-        <div class="sidebar-model-field" id="sidebarEmbeddingModelDimsRow" hidden>
-          <span class="sidebar-model-field__label" data-i18n="sidebar_model_dim_label">Dimensions</span>
-          <span id="sidebarEmbeddingModelDims"></span>
-        </div>
+        <!-- About the model in use, from the registry (ui/ai/modelFacts.js); settingsFacade fills it -->
+        <p id="sidebarModelDesc" class="sidebar-module-status sidebar-model-desc" hidden></p>
+        <ul id="sidebarModelTags" class="sidebar-model-tags" hidden></ul>
         </div>
       </div>
-      <!-- Collection: the parent of the Guidelines and Knowledge cards (same name as the settings card) -->
-      <section id="sidebarCollectionBand" class="collection-group sidebar-fold sidebar-band sidebar-band--collection" data-ui="sbr:collection" aria-labelledby="collectionGroupTitle">
-        <div class="collection-group-header semantic-module-title sidebar-fold__head">
+      <div class="sidebar-band sidebar-band--collection sidebar-collection-about">
+        <div class="collection-group-header semantic-module-title sidebar-band__head">
           <span class="sidebar-fold__label">
             <svg class="collection-group-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="4" height="16" rx="1"></rect><rect x="9" y="4" width="4" height="16" rx="1"></rect><path d="M16.5 4.5 20.5 5.5 17.5 20 13.5 19z"></path></svg>
             <span id="collectionGroupTitle" data-i18n="sidebar_overview_title">Collection</span>
           </span>
-          <button type="button" class="semantic-module-toggle" data-i18n-title="tip_module_toggle" data-i18n-aria="tip_module_toggle" aria-expanded="true"><span class="material-symbols-outlined semantic-module-toggle-open" data-svg-icon="minus" aria-hidden="true"></span><span class="material-symbols-outlined semantic-module-toggle-closed" data-svg-icon="unfold" aria-hidden="true"></span></button>
         </div>
         <p class="sidebar-module-status sidebar-collection-desc" data-i18n="sidebar_collection_desc">Load writing rules (Guidelines) and dictionaries (Knowledge) to use them here.</p>
-        <p class="sidebar-module-status sidebar-collection-desc-off" data-i18n="sidebar_collection_desc_off">Dictionary text search still works when off.</p>
-        <!-- Shown when the embedding model is not set yet: Collection opens once a model is set -->
+      </div>
+        </div>
+      </section>
+      <!-- Collection: the parent of the Guidelines and Knowledge cards (same name as the settings card). Always in sight; its heading is in the row above -->
+      <section id="sidebarCollectionBand" class="collection-group sidebar-band sidebar-band--collection" data-ui="sbr:collection" aria-labelledby="collectionGroupTitle">
+        <!-- Shown when the embedding model is not set yet -->
         <p class="sidebar-module-status sidebar-collection-note" data-i18n="sidebar_collection_needs_model">Set an embedding model above to use Guidelines and Knowledge.</p>
-        <div class="collection-group-body sidebar-fold__body">
+        <div class="collection-group-body">
         <!-- One line for both parts: Guidelines | Knowledge. Only the chosen part's body shows (dictionary.js, sidebarTab) -->
         <div class="sidebar-tabs" role="tablist">
           <button type="button" role="tab" class="sidebar-tab" data-sidebar-tab="guideline" data-i18n-title="sidebar_tab_guidelines"><span class="material-symbols-outlined sidebar-tab__icon" aria-hidden="true">rule_folder</span><span data-i18n="sidebar_tab_guidelines">Guidelines</span></button>
@@ -172,14 +174,17 @@
           <!-- 3. Search Filters: Smartly displayed only when knowledge is loaded -->
           <div id="searchFiltersContainer"
             style="display: none; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 6px; margin-top: 2px;">
-            <div
-              style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; white-space: nowrap; font-size: var(--fs-12); color: var(--text-muted);">
-              <label style="display: flex; align-items: center; gap: 4px;" data-ui="sbr:score-filter" data-i18n-title="tip_min_score">
+            <div id="sidebarScoreFilter" class="search-filter">
+              <label data-ui="sbr:score-filter" data-i18n-title="tip_min_score">
                 <span data-i18n="label_min_score">Min:</span>
                 <input type="number" id="numMinScore" data-stepper min="1" max="99" value="" placeholder="auto" data-i18n-placeholder="min_score_auto"
                   style="width: 54px; background: var(--bg-secondary); color: var(--text-main); border: var(--border-width) solid var(--border-color); border-radius: 4px; padding: 2px 4px; font-size: var(--fs-12);" data-i18n-title="tip_min_score">%
               </label>
-              <label style="display: flex; align-items: center; gap: 4px;" data-ui="sbr:limit-select" data-i18n-title="tip_suggestion_limit">
+              <p class="search-filter__help" data-i18n="filter_help_threshold">Items below the similarity threshold (%) are hidden; empty means automatic.</p>
+              <p class="search-filter__help search-filter__reason" data-i18n="filter_threshold_off_reason">Not in use while embedding is off: it applies to results found by meaning.</p>
+            </div>
+            <div class="search-filter">
+              <label data-ui="sbr:limit-select" data-i18n-title="tip_suggestion_limit">
                 <span data-i18n="label_limit">Limit:</span>
                 <select id="selSearchLimit"
                   style="background: var(--bg-secondary); color: var(--text-main); border: var(--border-width) solid var(--border-color); border-radius: 4px; padding: 2px 4px; font-size: var(--fs-12);" data-i18n-title="tip_suggestion_limit">
@@ -188,11 +193,7 @@
                   <option value="20">20</option>
                 </select>
               </label>
-            </div>
-
-            <div class="filter-help" style="display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-10); line-height: 1.5; color: var(--text-muted);">
-              <span data-i18n="filter_help_threshold">Items below the similarity threshold (%) are hidden; empty means automatic.</span>
-              <span data-i18n="filter_help_limit">The maximum number of matched items to show.</span>
+              <p class="search-filter__help" data-i18n="filter_help_limit">The maximum number of matched items to show.</p>
             </div>
 
             <div data-ui="sbr:metadata-toggle"

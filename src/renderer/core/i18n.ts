@@ -4,7 +4,7 @@ import { STORAGE_KEYS, DEFAULTS } from './constants';
 import { formatTipText } from './tipFormat';
 import jaLocale from '../locales/ja.json';
 import enLocale from '../locales/en.json';
-import { GEAR_TOKEN, withGearIcons } from './gearToken';
+import { hasIconToken, withIcons } from './iconTokens';
 import { APP_NAME } from './appName';
 
 const LOCALES: Record<string, Record<string, string>> = {
@@ -106,7 +106,7 @@ function linkify(text: string): DocumentFragment {
   while ((match = re.exec(text)) !== null) {
     // Append text before the link
     if (match.index > last) {
-      frag.append(withGearIcons(text.slice(last, match.index)));
+      frag.append(withIcons(text.slice(last, match.index)));
     }
 
     // Create and append the link
@@ -128,7 +128,7 @@ function linkify(text: string): DocumentFragment {
 
   // Append remaining text
   if (last < text.length) {
-    frag.append(withGearIcons(text.slice(last)));
+    frag.append(withIcons(text.slice(last)));
   }
 
   return frag;
@@ -160,8 +160,8 @@ export function applyI18n(): void {
           el.placeholder = i18n[key];
         } else if (el.classList.contains('setting-desc') && el.closest('.setting-item') && !el.hasAttribute('data-no-list')) {
           renderAsList(el, i18n[key]);
-        } else if (i18n[key].includes(GEAR_TOKEN)) {
-          el.replaceChildren(withGearIcons(i18n[key]));
+        } else if (hasIconToken(i18n[key])) {
+          el.replaceChildren(withIcons(i18n[key]));
         } else {
           el.textContent = i18n[key];
         }

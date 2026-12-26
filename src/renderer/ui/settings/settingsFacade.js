@@ -17,7 +17,9 @@ import { migrateStoredMinScore } from '../../search/minScoreSetting.js';
 import { setSettingRowLocked } from './settingsLocks.js';
 import { showToast } from '../notifications/toastManager.js';
 import { notifyEmbeddingModelsChanged, isLocalAiLoading, isLocalAiReadyState } from '../../search/searchLocalAi.js';
-import { EMBEDDING_MODELS, getActiveModelId, getDownloadedModelIds, getEmbeddingModel } from '../../search/embeddingModels.js';
+import { EMBEDDING_MODELS, getActiveModelId, getDownloadedModelIds } from '../../search/embeddingModels.js';
+import { REGISTRY } from '../../../shared/embeddingCatalog';
+import { modelFacts } from '../ai/modelFacts.js';
 import { bindEmbeddingModelEvents, renderEmbeddingModelList } from './embeddingModelList.js';
 import { initModelFolderSettings } from './modelFolderSettings.js';
 import { initEmbeddingSourceController } from './embeddingSourceController.js';
@@ -1379,16 +1381,26 @@ export function initSettings(updateEditorCb) {
         else sidebarSelect.value = getActiveModelId();
       };
     }
-    const sidebarDimEl = document.getElementById('sidebarEmbeddingModelDims');
-    if (sidebarDimEl) {
-      const dim = getEmbeddingModel(modelId)?.dim;
-      sidebarDimEl.textContent = dim ? String(dim) : '';
-      const dimRow = document.getElementById('sidebarEmbeddingModelDimsRow');
-      if (dimRow) dimRow.hidden = !dim;
+    const facts = modelFacts(REGISTRY.models.find(m => m.id === modelId), currentLang);
+    const descEl = document.getElementById('sidebarModelDesc');
+    if (descEl) {
+      descEl.textContent = facts ? t(facts.descKey) : '';
+      descEl.hidden = !facts;
+    }
+    const tagsEl = document.getElementById('sidebarModelTags');
+    if (tagsEl) {
+      tagsEl.replaceChildren(...(facts?.tags ?? []).map((tag) => {
+        const li = document.createElement('li');
+        li.textContent = tag.text ?? t(tag.key, tag.params);
+        if (tag.titleKey) li.title = t(tag.titleKey);
+        return li;
+      }));
+      tagsEl.hidden = !facts?.tags.length;
     }
   };
   renderKnowledgeModelName();
   window.addEventListener('app:embeddingModelsChanged', renderKnowledgeModelName);
+  window.addEventListener('app:languageChanged', renderKnowledgeModelName);
 
   const btnModalImportDict = document.getElementById('btnModalImportDict');
   if (btnModalImportDict) {

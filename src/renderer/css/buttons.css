@@ -506,9 +506,6 @@ button.btn-phi {
   #quickEditorToneSelect {
     display: none !important;
   }
-  .editor-header-sep {
-    display: none !important;
-  }
 }
 
 /* Unified AI Chip Toggle Button Component (Editor AI & Suggestion AI) */

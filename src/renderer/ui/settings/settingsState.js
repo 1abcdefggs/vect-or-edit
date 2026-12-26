@@ -18,8 +18,9 @@ export function isEmbedConfigured() {
 // Per-installation state that must not travel through .settings.json: a restored "setup completed" flag
 // must not skip first-run setup after a reset.
 // The draft mode depends on the install kind (portable copies start in memory only), so it stays on this installation too.
+// The row of the right panel is how the window was left, not a setting: from the file an older state would come back at each start.
 // The model list lives in config/model-cache.json (core/modelCacheStore.js), not here.
-const LOCAL_ONLY_KEYS = [STORAGE_KEYS.AI_SETUP_COMPLETED, STORAGE_KEYS.DRAFT_MODE, STORAGE_KEYS.CACHED_GEMINI_MODELS];
+const LOCAL_ONLY_KEYS = [STORAGE_KEYS.AI_SETUP_COMPLETED, STORAGE_KEYS.DRAFT_MODE, STORAGE_KEYS.CACHED_GEMINI_MODELS, STORAGE_KEYS.SIDEBAR_ABOUT];
 
 /** A value that is an absolute path on this PC (Windows drive or leading slash): it means nothing on another PC. */
 const ABSOLUTE_PATH = /^(?:[A-Za-z]:[\\/]|\/)/;
