@@ -1054,7 +1054,6 @@
   "btn_save_and_close": "保存して閉じる",
   "btn_close_without_saving": "保存せずに閉じる",
   "tip_close": "閉じる",
-  "tip_toast_ack": "確認",
   "about_tagline": "次世代のベクトルネイティブ意味知識エディタ＆リアルタイムリンター。10層のDIKWPベースの意味モデルで知識を整理する",
   "settings_group_logs": "システムログ",
   "settings_group_logs_desc": "ウィンドウ下部のログパネルと同じシステムログ。各行はアプリの実行中に実際に記録された出来事で、要約や例ではない",

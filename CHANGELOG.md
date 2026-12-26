@@ -19,11 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The theme and scale buttons in the title bar have the same height and label style
 - View menu zoom items use the same limit, storage and display as the popup and show their keys
 - Notifications show the colour of their kind on the whole border instead of the left side
+- The round check button of a notification is now a "Close" button, and notifications about work still running show a spinning icon
 
 ### Fixed
 - The popup's invisible margin no longer covers the title bar, so the settings gear can be reached from the scale button
 - The scale notice is not shown over the open scale popup
-- In a narrow or enlarged window, the check button of a notification without actions stays on the line of its text
+- In a narrow or enlarged window, the close button of a notification without actions stays on the line of its text
 
 ### Removed
 - Five vertical dividers between the controls of the title bar, editor toolbar and side panel

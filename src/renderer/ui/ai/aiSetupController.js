@@ -454,7 +454,8 @@ async function queueLocalModelInstall() {
       onProgress({ detail: { status: 'ready' } });
       return;
     }
-    showToast(t(isCached ? 'setup_ai_cached' : 'setup_ai_queued', { model: model.split('/').pop() }), 'info');
+    // WHY only when not cached: "already installed" reports no running work
+    showToast(t(isCached ? 'setup_ai_cached' : 'setup_ai_queued', { model: model.split('/').pop() }), 'info', null, { inProgress: !isCached });
     // WHY: a load already under way reports to this install too; a second request would announce the model twice
     if (loadingEmbeddingModel() !== model) window.dispatchEvent(new CustomEvent('app:requestLocalAiInit', { detail: { model } }));
   });

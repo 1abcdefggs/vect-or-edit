@@ -76,7 +76,7 @@
 }
 
 @media (max-width: 700px) {
-  /* Only toasts with action buttons wrap: otherwise the round check left the text's line although it fitted */
+  /* Only toasts with action buttons wrap: otherwise the close button left the text's line although it fitted */
   .app-toast:has(.toast-action-btn) {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -151,34 +151,43 @@
   transform: translate(-50%, -10px) !important;
 }
 
-/* Acknowledge control (check mark): a solid round button so it reads as clickable on the toast */
+/* WHY an outlined word: it reads as something to press, and stays quieter than the filled action buttons */
 .toast-close-btn {
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
-  padding: 0;
   margin-left: 4px;
-  /* Solid fill: the mark stays readable whatever sits behind the toast, in both window modes */
-  background: var(--overlay-fg);
+  padding: 4px 10px;
+  background: transparent;
   border: 1px solid var(--overlay-fg);
-  color: var(--overlay-bg);
+  color: var(--overlay-fg);
   cursor: pointer;
-  font-size: var(--fs-16);
+  font-size: var(--fs-12);
   font-weight: 600;
-  line-height: 1;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  line-height: 1.2;
+  border-radius: var(--radius-sm, 4px);
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
-.toast-close-btn:hover,
+/* WHY inverted on hover: a faint tint is hard to see on the overlay surface */
+.toast-close-btn:hover {
+  background: var(--overlay-fg);
+  color: var(--overlay-bg);
+}
+
 .toast-close-btn:focus-visible {
-  color: var(--overlay-fg);
-  background: var(--overlay-hover);
-  border-color: var(--overlay-fg);
-  outline: none;
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.toast-icon.is-in-progress svg {
+  animation: spin 0.8s linear infinite;
+}
+
+/* WHY: with "reduce motion" the open arc stays as a still progress mark */
+@media (prefers-reduced-motion: reduce) {
+  .toast-icon.is-in-progress svg {
+    animation: none;
+  }
 }
 
 .toast-action-btn {

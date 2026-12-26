@@ -930,7 +930,6 @@
   "btn_save_and_close": "Save and close",
   "btn_close_without_saving": "Close without saving",
   "tip_close": "Close",
-  "tip_toast_ack": "OK",
   "about_tagline": "Next-Generation Vector-Native Semantic Knowledge Editor & Real-Time Linter. Organizes knowledge in a 10-layer DIKWP-based semantic model.",
   "settings_group_logs": "System log",
   "settings_group_logs_desc": "The same system log as the log panel at the bottom of the window. Each line is a real event the app recorded while it ran, not a summary or an example.",

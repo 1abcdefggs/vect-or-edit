@@ -1338,7 +1338,7 @@ export function initSettings(updateEditorCb) {
   const embeddingModelList = document.getElementById('embeddingModelList');
   const useEmbeddingModel = (modelId) => {
     setAndSync(STORAGE_KEYS.LOCAL_EMBEDDING_MODEL, modelId);
-    showToast(`Selected ${modelId.split('/').pop()}. Initializing...`, 'info');
+    showToast(`Selected ${modelId.split('/').pop()}. Initializing...`, 'info', null, { inProgress: true }); // WHY: the model is still loading
     window.dispatchEvent(new CustomEvent('app:requestLocalAiInit', { detail: { model: modelId } }));
     notifyEmbeddingModelsChanged();
   };
